@@ -9,7 +9,7 @@ async function guestToken() {
   const name = "guest-image-upload";
   const guestApp = getApps().some(a => a.name === name) ? getApp(name) : initializeApp(app.options, name);
   const guestAuth = getAuth(guestApp);
-  if (guestApp.options.projectId === "demo-kenditasarla-rules" && process.env.NEXT_PUBLIC_CHECKOUT_EMULATOR === "1" && !guestAuth.emulatorConfig) connectAuthEmulator(guestAuth,"http://127.0.0.1:19099",{disableWarnings:true});
+  if ((guestApp.options.projectId === "demo-kenditasarla-rules" || process.env.NEXT_PUBLIC_FIREBASE_EMULATOR === "1" || process.env.NEXT_PUBLIC_CHECKOUT_EMULATOR === "1") && !guestAuth.emulatorConfig) connectAuthEmulator(guestAuth,"http://127.0.0.1:19099",{disableWarnings:true});
   await setPersistence(guestAuth, inMemoryPersistence);
   const guest = guestAuth.currentUser ?? (await signInAnonymously(guestAuth)).user;
   return guest.getIdToken();

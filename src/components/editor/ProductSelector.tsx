@@ -30,22 +30,59 @@ export default function ProductSelector({ onSelectProduct }: ProductSelectorProp
   const [loading, setLoading] = useState(false);
 
   const getCategoryLabel = (labelKey: string) => {
-    try {
-      const val = tNav(labelKey);
-      if (val && !val.includes('.')) return val;
-    } catch { }
+    if (tNav.has(labelKey)) {
+      return tNav(labelKey);
+    }
     const fallbackMap: Record<string, Record<string, string>> = {
       tshirts: { ar: 'تيشيرتات', en: 'T-Shirts', tr: 'Tişörtler' },
       hoodies: { ar: 'هوديز', en: 'Hoodies', tr: 'Kapüşonlular' },
       hats: { ar: 'قبعات', en: 'Hats', tr: 'Şapkalar' },
       mugs: { ar: 'أكواب', en: 'Mugs', tr: 'Kupalar' },
-      phone_cases: { ar: 'أغلفة هواتف', en: 'Phone Cases', tr: 'Telefon Kılıfları' },
+      phone_cases: { ar: 'كفرات الهواتف', en: 'Phone Cases', tr: 'Telefon Kılıfları' },
     };
     return fallbackMap[labelKey]?.[locale] || labelKey;
   };
 
   useEffect(() => {
     async function fetchProducts() {
+      if (activeCategory === 'phone_cases') {
+        setLoading(true);
+        try {
+          const res = await fetch('/api/phone-cases?mode=blank&limit=60', { cache: 'no-store' });
+          if (res.ok) {
+            const json = await res.json();
+            const cards = Array.isArray(json.cards) ? json.cards : [];
+            const mapped = cards.map((card: any) => {
+              const firstColor =
+                card.colors?.find((c: any) => c.variantId === card.defaultVariantId) ||
+                card.colors?.[0];
+              const modelName =
+                locale === 'tr' ? card.modelName_tr : locale === 'en' ? card.modelName_en : card.modelName_ar;
+              const brandName =
+                locale === 'tr' ? card.brandName_tr : locale === 'en' ? card.brandName_en : card.brandName_ar;
+              const qs = new URLSearchParams({
+                brandId: card.brandId || '',
+                modelId: card.modelId || '',
+                variantId: firstColor?.variantId || card.defaultVariantId || '',
+                color: firstColor?.hex || card.defaultColorHex || '',
+              });
+              return {
+                id: `${card.productId}?${qs.toString()}`,
+                name: `${brandName ? `${brandName} — ` : ''}${modelName}`,
+                price: firstColor?.price ?? card.minPrice ?? 0,
+                image: firstColor?.blankImageUrl || firstColor?.imageUrlForMode || 'https://via.placeholder.com/400x500?text=Phone+Case',
+              };
+            });
+            setProducts(mapped);
+            return;
+          }
+        } catch (err) {
+          console.error("Error fetching phone cases for selector:", err);
+        } finally {
+          setLoading(false);
+        }
+      }
+
       if (!db) return;
       setLoading(true);
       try {
@@ -87,7 +124,7 @@ export default function ProductSelector({ onSelectProduct }: ProductSelectorProp
           matchedDocs.map(async (doc) => {
             const data = doc.data();
             // ALWAYS request 'blank' to show clean mockups without prints or stickers
-            const frontImage = await getProductFrontImage(doc.id, 'blank');
+            const frontImage = await getProductFrontImage(doc.id, 'blank', undefined, data);
             return {
               id: doc.id,
               name: data[`name_${locale}`] || data.name_en || data.name_ar || 'Product',
@@ -112,7 +149,7 @@ export default function ProductSelector({ onSelectProduct }: ProductSelectorProp
 
       {/* Sidebar Categories */}
       <div className="w-full md:w-64 bg-gray-50 p-6 border-b md:border-b-0 md:border-r md:rtl:border-l md:rtl:border-r-0 border-border">
-        <h2 className="text-xl font-bold text-gray-900 mb-6">{t('selectCategory', { fallback: 'Select Category' })}</h2>
+        <h2 className="text-xl font-bold text-gray-900 mb-6">{t('selectCategory')}</h2>
         <div className="flex md:flex-col gap-2 overflow-x-auto pb-4 md:pb-0 scrollbar-hide">
           {CATEGORIES.map(cat => (
             <button
@@ -134,8 +171,8 @@ export default function ProductSelector({ onSelectProduct }: ProductSelectorProp
       <div className="flex-1 p-6 md:p-8 bg-gray-50/50">
         <div className="flex justify-between items-end mb-8">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">{t('chooseProductToDesign', { fallback: 'Choose a product to design' })}</h2>
-            <p className="text-gray-500 mt-1">{t('chooseProductDesc', { fallback: 'Select any product below to start adding your custom text, images, and stickers.' })}</p>
+            <h2 className="text-2xl font-bold text-gray-900">{t('chooseProductToDesign')}</h2>
+            <p className="text-gray-500 mt-1">{t('chooseProductDesc')}</p>
           </div>
         </div>
 
@@ -170,7 +207,7 @@ export default function ProductSelector({ onSelectProduct }: ProductSelectorProp
 
                 <div className="absolute inset-0 bg-[var(--color-primary)]/90 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl">
                   <ArrowRight className="text-white w-10 h-10 mb-2 rtl:rotate-180" />
-                  <span className="text-white font-bold">{t('startDesigning', { fallback: 'Start Designing' })}</span>
+                  <span className="text-white font-bold">{t('startDesigning')}</span>
                 </div>
               </div>
             ))}
@@ -180,8 +217,8 @@ export default function ProductSelector({ onSelectProduct }: ProductSelectorProp
             <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
               <ShoppingBag className="w-10 h-10 text-gray-400" />
             </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">{t('noProductsFound', { fallback: 'No products found' })}</h3>
-            <p className="text-gray-500">{t('checkAnotherCategory', { fallback: 'Please check another category.' })}</p>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">{t('noProductsFound')}</h3>
+            <p className="text-gray-500">{t('checkAnotherCategory')}</p>
           </div>
         )}
       </div>

@@ -1,0 +1,818 @@
+[
+  {
+    "name": "text-content",
+    "pass": true,
+    "state": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Montserrat, Arial, sans-serif",
+        "fontSize": 40,
+        "bold": "bold",
+        "italic": "normal",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ]
+  },
+  {
+    "name": "font-picker",
+    "pass": true,
+    "fonts": [
+      "أبCairo",
+      "أبAlexandria",
+      "أبTajawal",
+      "أبAlmarai",
+      "أبChanga",
+      "أبLalezar",
+      "أبAmiri",
+      "أبAref Ruqaa",
+      "أبMarhey",
+      "أبReadex Pro",
+      "أبReem Kufi",
+      "أبEl Messiri",
+      "أبRubik",
+      "AaBebas Neue",
+      "AaAnton",
+      "AaOswald",
+      "AaPermanent Marker",
+      "AaRighteous",
+      "AaPacifico",
+      "AaMontserrat",
+      "AaPlayfair Display",
+      "AaInter",
+      "AaRoboto",
+      "AaUbuntu",
+      "AaOpen Sans",
+      "AaArial"
+    ],
+    "state": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "bold",
+        "italic": "normal",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ]
+  },
+  {
+    "name": "text-format-tab",
+    "pass": true
+  },
+  {
+    "name": "mobile-font-size-increase",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "bold",
+        "italic": "normal",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 44,
+        "bold": "bold",
+        "italic": "normal",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "mobile-font-size-decrease",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 44,
+        "bold": "bold",
+        "italic": "normal",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "bold",
+        "italic": "normal",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "mobile-text-bold",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "bold",
+        "italic": "normal",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "normal",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "mobile-text-italic",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "normal",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "mobile-text-underline",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": false,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "mobile-text-align-right",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "right",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "mobile-text-align-center",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "right",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "mobile-text-align-left",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "center",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "left",
+        "fill": "#000000",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "text-color",
+    "pass": true,
+    "state": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "left",
+        "fill": "#EF4444",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ]
+  },
+  {
+    "name": "text-effects-tab",
+    "pass": true
+  },
+  {
+    "name": "mobile-text-stroke-toggle",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "left",
+        "fill": "#EF4444",
+        "stroke": null,
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "left",
+        "fill": "#EF4444",
+        "stroke": "#FFFFFF",
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "mobile-text-shadow-toggle",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "left",
+        "fill": "#EF4444",
+        "stroke": "#FFFFFF",
+        "shadow": false,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "left",
+        "fill": "#EF4444",
+        "stroke": "#FFFFFF",
+        "shadow": true,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "text-done",
+    "pass": true
+  },
+  {
+    "name": "mobile-action-duplicate",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-action-duplicate')\u001b[22m\n"
+  },
+  {
+    "name": "controls-open",
+    "pass": true
+  },
+  {
+    "name": "mobile-controls-nudge-up",
+    "pass": true,
+    "before": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "left",
+        "fill": "#EF4444",
+        "stroke": "#FFFFFF",
+        "shadow": true,
+        "left": 920,
+        "top": 380,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "after": [
+      {
+        "id": "text_1795296750401_0pyx1",
+        "type": "i-text",
+        "text": "Phase 09A.1",
+        "font": "Arial",
+        "fontSize": 40,
+        "bold": "normal",
+        "italic": "italic",
+        "underline": true,
+        "align": "left",
+        "fill": "#EF4444",
+        "stroke": "#FFFFFF",
+        "shadow": true,
+        "left": 920,
+        "top": 375,
+        "scaleX": 7.130959910791403,
+        "scaleY": 7.130959910791403,
+        "angle": 0,
+        "flipX": false,
+        "flipY": false,
+        "opacity": 1,
+        "locked": false,
+        "visible": true
+      }
+    ],
+    "changed": true
+  },
+  {
+    "name": "mobile-controls-nudge-left",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-controls-nudge-left')\u001b[22m\n"
+  },
+  {
+    "name": "mobile-controls-nudge-right",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-controls-nudge-right')\u001b[22m\n"
+  },
+  {
+    "name": "mobile-controls-nudge-down",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-controls-nudge-down')\u001b[22m\n"
+  },
+  {
+    "name": "mobile-controls-center-h",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-controls-center-h')\u001b[22m\n"
+  },
+  {
+    "name": "mobile-controls-center-v",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-controls-center-v')\u001b[22m\n"
+  },
+  {
+    "name": "mobile-controls-fit-btn",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-controls-fit-btn')\u001b[22m\n"
+  },
+  {
+    "name": "mobile-controls-snap-left",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-controls-snap-left')\u001b[22m\n"
+  },
+  {
+    "name": "mobile-controls-snap-center",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-controls-snap-center')\u001b[22m\n"
+  },
+  {
+    "name": "mobile-controls-snap-right",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-controls-snap-right')\u001b[22m\n"
+  },
+  {
+    "name": "mobile-controls-fill-panorama",
+    "pass": false,
+    "error": "locator.scrollIntoViewIfNeeded: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('mobile-controls-fill-panorama')\u001b[22m\n"
+  }
+]

@@ -1,0 +1,2279 @@
+{
+  "label": "before",
+  "base": "http://localhost:3101",
+  "timestamp": "2026-11-21T21:26:47.159Z",
+  "tests": [
+    {
+      "name": "quantity-mugs-375",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 750,
+          "width": 162.5,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">145 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n435 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-mugs-430",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 877,
+          "width": 190,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<div data-testid=\"mobile-sticky-order-bar\" class=\"lg:hidden fixed bottom-0 left-0 right-0 z-[110] min-h-14 pb-[env(safe-area-inset-bottom,0px)] bg-slate-950 text-white px-3.5 flex items-center justify-between border-t border-slate-800 shadow-2xl select-none\"><div class=\"flex flex-col cursor-pointer min-h-[44px] justify-center\"><div class=\"flex item"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n435 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-mugs-360",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 738,
+          "width": 155,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">145 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n435 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-mugs-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 290.25,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n435 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-mugs-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 626.75,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n435 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-tshirts-375",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 750,
+          "width": 162.5,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-tshirts-430",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 877,
+          "width": 190,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<div class=\"flex items-baseline gap-1.5\"><span class=\"text-[9.5px] text-slate-400 font-bold uppercase\">Toplam:</span><span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span></div>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-tshirts-360",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 738,
+          "width": 155,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-tshirts-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 290.25,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-tshirts-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 625.75,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hoodies-375",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 750,
+          "width": 162.5,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hoodies-430",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 877,
+          "width": 190,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<div class=\"flex items-baseline gap-1.5\"><span class=\"text-[9.5px] text-slate-400 font-bold uppercase\">Toplam:</span><span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span></div>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hoodies-360",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 738,
+          "width": 155,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hoodies-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 290.25,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hoodies-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 625.75,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hats-375",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 750,
+          "width": 162.5,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hats-430",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 877,
+          "width": 190,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<div data-testid=\"mobile-sticky-order-bar\" class=\"lg:hidden fixed bottom-0 left-0 right-0 z-[110] min-h-14 pb-[env(safe-area-inset-bottom,0px)] bg-slate-950 text-white px-3.5 flex items-center justify-between border-t border-slate-800 shadow-2xl select-none\"><div class=\"flex flex-col cursor-pointer min-h-[44px] justify-center\"><div class=\"flex item"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hats-360",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 738,
+          "width": 155,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hats-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 290.25,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hats-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 626.75,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-phone_cases-375",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 750,
+          "width": 162.5,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-phone_cases-430",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 877,
+          "width": 190,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<div data-testid=\"mobile-sticky-order-bar\" class=\"lg:hidden fixed bottom-0 left-0 right-0 z-[110] min-h-14 pb-[env(safe-area-inset-bottom,0px)] bg-slate-950 text-white px-3.5 flex items-center justify-between border-t border-slate-800 shadow-2xl select-none\"><div class=\"flex flex-col cursor-pointer min-h-[44px] justify-center\"><div class=\"flex item"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-phone_cases-360",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 738,
+          "width": 155,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-phone_cases-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 290.25,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-phone_cases-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 626.75,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-generic-375",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 750,
+          "width": 162.5,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-generic-430",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 877,
+          "width": 190,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<div data-testid=\"mobile-sticky-order-bar\" class=\"lg:hidden fixed bottom-0 left-0 right-0 z-[110] min-h-14 pb-[env(safe-area-inset-bottom,0px)] bg-slate-950 text-white px-3.5 flex items-center justify-between border-t border-slate-800 shadow-2xl select-none\"><div class=\"flex flex-col cursor-pointer min-h-[44px] justify-center\"><div class=\"flex item"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-generic-360",
+      "pass": false,
+      "before": {
+        "rect": {
+          "x": 17,
+          "y": 738,
+          "width": 155,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<span class=\"font-heading font-black text-amber-400 text-base\">120 ₺</span>"
+      },
+      "applied": false,
+      "retained": false,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-generic-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 290.25,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-generic-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 626.75,
+          "width": 113.546875,
+          "height": 38
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" class=\"flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "gallery-print",
+      "pass": false,
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#mobileNavGraphicsBtn')\u001b[22m\n"
+    },
+    {
+      "name": "gallery-sticker",
+      "pass": false,
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#mobileNavGraphicsBtn')\u001b[22m\n"
+    },
+    {
+      "name": "performance-/tr-0",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr-1",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr-2",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/products-0",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/products-1",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/products-2",
+      "pass": true
+    },
+    {
+      "name": "single-click-0",
+      "pass": true,
+      "url": "http://localhost:3101/tr/design-studio/phase09a1-mugs?color=black&size=Standard&quantity=1&face=front",
+      "urlMs": 93,
+      "canvasMs": 905,
+      "immediateFeedback": false
+    },
+    {
+      "name": "performance-/tr/products/phase09a1-mugs-0",
+      "pass": true
+    },
+    {
+      "name": "single-click-1",
+      "pass": true,
+      "url": "http://localhost:3101/tr/design-studio/phase09a1-mugs?color=black&size=Standard&quantity=1&face=front",
+      "urlMs": 74,
+      "canvasMs": 895,
+      "immediateFeedback": false
+    },
+    {
+      "name": "performance-/tr/products/phase09a1-mugs-1",
+      "pass": true
+    },
+    {
+      "name": "single-click-2",
+      "pass": true,
+      "url": "http://localhost:3101/tr/design-studio/phase09a1-mugs?color=black&size=Standard&quantity=1&face=front",
+      "urlMs": 93,
+      "canvasMs": 933,
+      "immediateFeedback": false
+    },
+    {
+      "name": "performance-/tr/products/phase09a1-mugs-2",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/design-studio/phase09a1-mugs-0",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/design-studio/phase09a1-mugs-1",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/design-studio/phase09a1-mugs-2",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/cart-0",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/cart-1",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/cart-2",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/checkout-0",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/checkout-1",
+      "pass": true
+    },
+    {
+      "name": "performance-/tr/checkout-2",
+      "pass": true
+    }
+  ],
+  "performance": [
+    {
+      "route": "/tr",
+      "run": 0,
+      "contentMs": 342,
+      "nav": {
+        "name": "http://localhost:3101/tr",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 317.09999999962747,
+        "navigationId": 5955,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.5,
+        "domainLookupStart": 0.5,
+        "domainLookupEnd": 0.5,
+        "connectStart": 0.5,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.5,
+        "requestStart": 5.5,
+        "responseStart": 130.19999999925494,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 130.19999999925494,
+        "responseEnd": 133,
+        "transferSize": 19501,
+        "encodedBodySize": 19201,
+        "decodedBodySize": 76553,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 235.7999999988824,
+        "domContentLoadedEventStart": 235.89999999850988,
+        "domContentLoadedEventEnd": 235.89999999850988,
+        "domComplete": 317,
+        "loadEventStart": 317.09999999962747,
+        "loadEventEnd": 317.09999999962747,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "low"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 344,
+          "duration": 0,
+          "navigationId": 5955,
+          "paintTime": 231.39999999850988,
+          "presentationTime": 344
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 344,
+          "duration": 0,
+          "navigationId": 5955,
+          "paintTime": 231.39999999850988,
+          "presentationTime": 344
+        }
+      ],
+      "js": 302210,
+      "commits": 4,
+      "longTasks": [],
+      "resources": 42,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr",
+      "run": 1,
+      "contentMs": 278,
+      "nav": {
+        "name": "http://localhost:3101/tr",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 253.39999999850988,
+        "navigationId": 8300,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.599999999627471,
+        "domainLookupStart": 0.599999999627471,
+        "domainLookupEnd": 0.599999999627471,
+        "connectStart": 0.599999999627471,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.599999999627471,
+        "requestStart": 4.099999999627471,
+        "responseStart": 60.69999999925494,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 60.69999999925494,
+        "responseEnd": 63.79999999888241,
+        "transferSize": 19501,
+        "encodedBodySize": 19201,
+        "decodedBodySize": 76553,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 170.19999999925494,
+        "domContentLoadedEventStart": 170.2999999988824,
+        "domContentLoadedEventEnd": 170.39999999850988,
+        "domComplete": 253.19999999925494,
+        "loadEventStart": 253.39999999850988,
+        "loadEventEnd": 253.39999999850988,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "low"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 236,
+          "duration": 0,
+          "navigationId": 8300,
+          "paintTime": 163.89999999850988,
+          "presentationTime": 236
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 236,
+          "duration": 0,
+          "navigationId": 8300,
+          "paintTime": 163.89999999850988,
+          "presentationTime": 236
+        }
+      ],
+      "js": 302210,
+      "commits": 4,
+      "longTasks": [],
+      "resources": 42,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr",
+      "run": 2,
+      "contentMs": 287,
+      "nav": {
+        "name": "http://localhost:3101/tr",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 256.5,
+        "navigationId": 7960,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 1.099999999627471,
+        "domainLookupStart": 1.099999999627471,
+        "domainLookupEnd": 1.099999999627471,
+        "connectStart": 1.099999999627471,
+        "secureConnectionStart": 0,
+        "connectEnd": 1.099999999627471,
+        "requestStart": 5.799999998882413,
+        "responseStart": 48.09999999962747,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 48.09999999962747,
+        "responseEnd": 53.69999999925494,
+        "transferSize": 19501,
+        "encodedBodySize": 19201,
+        "decodedBodySize": 76553,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 183.69999999925494,
+        "domContentLoadedEventStart": 183.69999999925494,
+        "domContentLoadedEventEnd": 184.09999999962747,
+        "domComplete": 256.5,
+        "loadEventStart": 256.5,
+        "loadEventEnd": 256.5,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 240,
+          "duration": 0,
+          "navigationId": 7960,
+          "paintTime": 177.09999999962747,
+          "presentationTime": 240
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 240,
+          "duration": 0,
+          "navigationId": 7960,
+          "paintTime": 177.09999999962747,
+          "presentationTime": 240
+        }
+      ],
+      "js": 302210,
+      "commits": 4,
+      "longTasks": [],
+      "resources": 42,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr/products",
+      "run": 0,
+      "contentMs": 276,
+      "nav": {
+        "name": "http://localhost:3101/tr/products",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 247.40000000037253,
+        "navigationId": 6745,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.8000000007450581,
+        "domainLookupStart": 0.8000000007450581,
+        "domainLookupEnd": 0.8000000007450581,
+        "connectStart": 0.8000000007450581,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.8000000007450581,
+        "requestStart": 5.599999999627471,
+        "responseStart": 62.30000000074506,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 62.30000000074506,
+        "responseEnd": 66.80000000074506,
+        "transferSize": 20689,
+        "encodedBodySize": 20389,
+        "decodedBodySize": 83494,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 179.40000000037253,
+        "domContentLoadedEventStart": 179.59999999962747,
+        "domContentLoadedEventEnd": 179.59999999962747,
+        "domComplete": 247.40000000037253,
+        "loadEventStart": 247.40000000037253,
+        "loadEventEnd": 247.40000000037253,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 224,
+          "duration": 0,
+          "navigationId": 6745,
+          "paintTime": 173.40000000037253,
+          "presentationTime": 224
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 224,
+          "duration": 0,
+          "navigationId": 6745,
+          "paintTime": 173.40000000037253,
+          "presentationTime": 224
+        }
+      ],
+      "js": 304956,
+      "commits": 4,
+      "longTasks": [],
+      "resources": 41,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr/products",
+      "run": 1,
+      "contentMs": 279,
+      "nav": {
+        "name": "http://localhost:3101/tr/products",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 249.5,
+        "navigationId": 518,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.40000000037252903,
+        "domainLookupStart": 0.40000000037252903,
+        "domainLookupEnd": 0.40000000037252903,
+        "connectStart": 0.40000000037252903,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.40000000037252903,
+        "requestStart": 5.599999999627471,
+        "responseStart": 57.59999999962747,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 57.59999999962747,
+        "responseEnd": 60.30000000074506,
+        "transferSize": 20690,
+        "encodedBodySize": 20390,
+        "decodedBodySize": 83494,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 177.30000000074506,
+        "domContentLoadedEventStart": 177.30000000074506,
+        "domContentLoadedEventEnd": 177.5,
+        "domComplete": 249.40000000037253,
+        "loadEventStart": 249.5,
+        "loadEventEnd": 249.5,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 228,
+          "duration": 0,
+          "navigationId": 518,
+          "paintTime": 172.30000000074506,
+          "presentationTime": 228
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 228,
+          "duration": 0,
+          "navigationId": 518,
+          "paintTime": 172.30000000074506,
+          "presentationTime": 228
+        }
+      ],
+      "js": 304956,
+      "commits": 4,
+      "longTasks": [],
+      "resources": 41,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr/products",
+      "run": 2,
+      "contentMs": 270,
+      "nav": {
+        "name": "http://localhost:3101/tr/products",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 236.90000000037253,
+        "navigationId": 1928,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.599999999627471,
+        "domainLookupStart": 0.599999999627471,
+        "domainLookupEnd": 0.599999999627471,
+        "connectStart": 0.599999999627471,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.599999999627471,
+        "requestStart": 3.599999999627471,
+        "responseStart": 41.40000000037253,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 41.40000000037253,
+        "responseEnd": 44.40000000037253,
+        "transferSize": 20690,
+        "encodedBodySize": 20390,
+        "decodedBodySize": 83494,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 161.2000000011176,
+        "domContentLoadedEventStart": 161.2000000011176,
+        "domContentLoadedEventEnd": 161.30000000074506,
+        "domComplete": 236.80000000074506,
+        "loadEventStart": 236.90000000037253,
+        "loadEventEnd": 236.90000000037253,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 208,
+          "duration": 0,
+          "navigationId": 1928,
+          "paintTime": 155.80000000074506,
+          "presentationTime": 208
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 208,
+          "duration": 0,
+          "navigationId": 1928,
+          "paintTime": 155.80000000074506,
+          "presentationTime": 208
+        }
+      ],
+      "js": 304956,
+      "commits": 4,
+      "longTasks": [],
+      "resources": 41,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr/products/phase09a1-mugs",
+      "run": 0,
+      "contentMs": 413,
+      "nav": {
+        "name": "http://localhost:3101/tr/products/phase09a1-mugs",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 217.69999999925494,
+        "navigationId": 6219,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.599999999627471,
+        "domainLookupStart": 0.599999999627471,
+        "domainLookupEnd": 0.599999999627471,
+        "connectStart": 0.599999999627471,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.599999999627471,
+        "requestStart": 4.300000000745058,
+        "responseStart": 74.30000000074506,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 74.30000000074506,
+        "responseEnd": 78,
+        "transferSize": 17598,
+        "encodedBodySize": 17298,
+        "decodedBodySize": 52995,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 157.09999999962747,
+        "domContentLoadedEventStart": 157.09999999962747,
+        "domContentLoadedEventEnd": 157.19999999925494,
+        "domComplete": 217.69999999925494,
+        "loadEventStart": 217.69999999925494,
+        "loadEventEnd": 217.69999999925494,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "low"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 168,
+          "duration": 0,
+          "navigationId": 6219,
+          "paintTime": 154.09999999962747,
+          "presentationTime": 168
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 168,
+          "duration": 0,
+          "navigationId": 6219,
+          "paintTime": 154.09999999962747,
+          "presentationTime": 168
+        }
+      ],
+      "js": 313196,
+      "commits": 14,
+      "longTasks": [],
+      "resources": 44,
+      "firebaseRequests": 9,
+      "firebaseTargets": [
+        "products%2Fphase09a1-mugs%22%5D%7D%2C%22targetId%22%3A2%7D%7D",
+        "products%2Fphase09a1-mugs%22%7D%2C%22targetId%22%3A4%7D%7D",
+        "products%22%7D%5D%2C%22where%22%3A%7B%22compositeFilter%22%3A%7B%22op%22%3A%22AND%22%2C%22filters%22%3A%5B%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22category_id%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22stringValue%22%3A%22mugs%22%7D%7D%7D%2C%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22is_active%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22booleanValue%22%3Atrue%7D%7D%7D%5D%7D%7D%2C%22orderBy%22%3A%5B%7B%22field%22%3A%7B%22fieldPath%22%3A%22__name__%22%7D%2C%22direction%22%3A%22ASCENDING%22%7D%5D%2C%22limit%22%3A5%7D%2C%22parent%22%3A%22projects%2Fdemo-kenditasarla-rules%2Fdatabases%2F(default)%2Fdocuments%22%7D%2C%22targetId%22%3A6%7D%7D",
+        "products%2Fphase09a1-mugs%22%5D%7D%2C%22targetId%22%3A8%7D%7D",
+        "products%2Fphase09a1-mugs%22%7D%2C%22targetId%22%3A10%7D%7D",
+        "products%22%7D%5D%2C%22where%22%3A%7B%22compositeFilter%22%3A%7B%22op%22%3A%22AND%22%2C%22filters%22%3A%5B%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22category_id%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22stringValue%22%3A%22mugs%22%7D%7D%7D%2C%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22is_active%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22booleanValue%22%3Atrue%7D%7D%7D%5D%7D%7D%2C%22orderBy%22%3A%5B%7B%22field%22%3A%7B%22fieldPath%22%3A%22__name__%22%7D%2C%22direction%22%3A%22ASCENDING%22%7D%5D%2C%22limit%22%3A5%7D%2C%22parent%22%3A%22projects%2Fdemo-kenditasarla-rules%2Fdatabases%2F(default)%2Fdocuments%22%7D%2C%22targetId%22%3A12%7D%7D"
+      ]
+    },
+    {
+      "route": "/tr/products/phase09a1-mugs",
+      "run": 1,
+      "contentMs": 369,
+      "nav": {
+        "name": "http://localhost:3101/tr/products/phase09a1-mugs",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 176.2000000011176,
+        "navigationId": 652,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.40000000037252903,
+        "domainLookupStart": 0.40000000037252903,
+        "domainLookupEnd": 0.40000000037252903,
+        "connectStart": 0.40000000037252903,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.40000000037252903,
+        "requestStart": 6.100000001490116,
+        "responseStart": 46.90000000037253,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 46.90000000037253,
+        "responseEnd": 49.40000000037253,
+        "transferSize": 17599,
+        "encodedBodySize": 17299,
+        "decodedBodySize": 52995,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 118,
+        "domContentLoadedEventStart": 118,
+        "domContentLoadedEventEnd": 118,
+        "domComplete": 176.2000000011176,
+        "loadEventStart": 176.2000000011176,
+        "loadEventEnd": 176.2000000011176,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 132,
+          "duration": 0,
+          "navigationId": 652,
+          "paintTime": 114.30000000074506,
+          "presentationTime": 132
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 132,
+          "duration": 0,
+          "navigationId": 652,
+          "paintTime": 114.30000000074506,
+          "presentationTime": 132
+        }
+      ],
+      "js": 313196,
+      "commits": 14,
+      "longTasks": [],
+      "resources": 44,
+      "firebaseRequests": 9,
+      "firebaseTargets": [
+        "products%2Fphase09a1-mugs%22%5D%7D%2C%22targetId%22%3A2%7D%7D",
+        "products%2Fphase09a1-mugs%22%7D%2C%22targetId%22%3A4%7D%7D",
+        "products%22%7D%5D%2C%22where%22%3A%7B%22compositeFilter%22%3A%7B%22op%22%3A%22AND%22%2C%22filters%22%3A%5B%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22category_id%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22stringValue%22%3A%22mugs%22%7D%7D%7D%2C%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22is_active%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22booleanValue%22%3Atrue%7D%7D%7D%5D%7D%7D%2C%22orderBy%22%3A%5B%7B%22field%22%3A%7B%22fieldPath%22%3A%22__name__%22%7D%2C%22direction%22%3A%22ASCENDING%22%7D%5D%2C%22limit%22%3A5%7D%2C%22parent%22%3A%22projects%2Fdemo-kenditasarla-rules%2Fdatabases%2F(default)%2Fdocuments%22%7D%2C%22targetId%22%3A6%7D%7D",
+        "products%2Fphase09a1-mugs%22%5D%7D%2C%22targetId%22%3A8%7D%7D",
+        "products%2Fphase09a1-mugs%22%7D%2C%22targetId%22%3A10%7D%7D",
+        "products%22%7D%5D%2C%22where%22%3A%7B%22compositeFilter%22%3A%7B%22op%22%3A%22AND%22%2C%22filters%22%3A%5B%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22category_id%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22stringValue%22%3A%22mugs%22%7D%7D%7D%2C%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22is_active%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22booleanValue%22%3Atrue%7D%7D%7D%5D%7D%7D%2C%22orderBy%22%3A%5B%7B%22field%22%3A%7B%22fieldPath%22%3A%22__name__%22%7D%2C%22direction%22%3A%22ASCENDING%22%7D%5D%2C%22limit%22%3A5%7D%2C%22parent%22%3A%22projects%2Fdemo-kenditasarla-rules%2Fdatabases%2F(default)%2Fdocuments%22%7D%2C%22targetId%22%3A12%7D%7D"
+      ]
+    },
+    {
+      "route": "/tr/products/phase09a1-mugs",
+      "run": 2,
+      "contentMs": 558,
+      "nav": {
+        "name": "http://localhost:3101/tr/products/phase09a1-mugs",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 292.90000000037253,
+        "navigationId": 4801,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.900000000372529,
+        "domainLookupStart": 0.900000000372529,
+        "domainLookupEnd": 0.900000000372529,
+        "connectStart": 0.900000000372529,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.900000000372529,
+        "requestStart": 8.600000001490116,
+        "responseStart": 78.60000000149012,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 78.60000000149012,
+        "responseEnd": 81.20000000111759,
+        "transferSize": 17598,
+        "encodedBodySize": 17298,
+        "decodedBodySize": 52995,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 291.1000000014901,
+        "domContentLoadedEventStart": 291.2000000011176,
+        "domContentLoadedEventEnd": 291.5,
+        "domComplete": 292.80000000074506,
+        "loadEventStart": 292.90000000037253,
+        "loadEventEnd": 292.90000000037253,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 248,
+          "duration": 0,
+          "navigationId": 4801,
+          "paintTime": 223.60000000149012,
+          "presentationTime": 248
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 248,
+          "duration": 0,
+          "navigationId": 4801,
+          "paintTime": 223.60000000149012,
+          "presentationTime": 248
+        }
+      ],
+      "js": 313196,
+      "commits": 14,
+      "longTasks": [],
+      "resources": 45,
+      "firebaseRequests": 9,
+      "firebaseTargets": [
+        "products%2Fphase09a1-mugs%22%5D%7D%2C%22targetId%22%3A2%7D%7D",
+        "products%2Fphase09a1-mugs%22%7D%2C%22targetId%22%3A4%7D%7D",
+        "products%22%7D%5D%2C%22where%22%3A%7B%22compositeFilter%22%3A%7B%22op%22%3A%22AND%22%2C%22filters%22%3A%5B%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22category_id%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22stringValue%22%3A%22mugs%22%7D%7D%7D%2C%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22is_active%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22booleanValue%22%3Atrue%7D%7D%7D%5D%7D%7D%2C%22orderBy%22%3A%5B%7B%22field%22%3A%7B%22fieldPath%22%3A%22__name__%22%7D%2C%22direction%22%3A%22ASCENDING%22%7D%5D%2C%22limit%22%3A5%7D%2C%22parent%22%3A%22projects%2Fdemo-kenditasarla-rules%2Fdatabases%2F(default)%2Fdocuments%22%7D%2C%22targetId%22%3A6%7D%7D",
+        "products%2Fphase09a1-mugs%22%5D%7D%2C%22targetId%22%3A8%7D%7D",
+        "products%2Fphase09a1-mugs%22%7D%2C%22targetId%22%3A10%7D%7D",
+        "products%22%7D%5D%2C%22where%22%3A%7B%22compositeFilter%22%3A%7B%22op%22%3A%22AND%22%2C%22filters%22%3A%5B%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22category_id%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22stringValue%22%3A%22mugs%22%7D%7D%7D%2C%7B%22fieldFilter%22%3A%7B%22field%22%3A%7B%22fieldPath%22%3A%22is_active%22%7D%2C%22op%22%3A%22EQUAL%22%2C%22value%22%3A%7B%22booleanValue%22%3Atrue%7D%7D%7D%5D%7D%7D%2C%22orderBy%22%3A%5B%7B%22field%22%3A%7B%22fieldPath%22%3A%22__name__%22%7D%2C%22direction%22%3A%22ASCENDING%22%7D%5D%2C%22limit%22%3A5%7D%2C%22parent%22%3A%22projects%2Fdemo-kenditasarla-rules%2Fdatabases%2F(default)%2Fdocuments%22%7D%2C%22targetId%22%3A12%7D%7D"
+      ]
+    },
+    {
+      "route": "/tr/design-studio/phase09a1-mugs",
+      "run": 0,
+      "contentMs": 1007,
+      "nav": {
+        "name": "http://localhost:3101/tr/design-studio/phase09a1-mugs",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 180,
+        "navigationId": 4367,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.5,
+        "domainLookupStart": 0.5,
+        "domainLookupEnd": 0.5,
+        "connectStart": 0.5,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.5,
+        "requestStart": 4.800000000745058,
+        "responseStart": 47.59999999962747,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 47.59999999962747,
+        "responseEnd": 50.30000000074506,
+        "transferSize": 19410,
+        "encodedBodySize": 19110,
+        "decodedBodySize": 65852,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 111.40000000037253,
+        "domContentLoadedEventStart": 111.40000000037253,
+        "domContentLoadedEventEnd": 111.59999999962747,
+        "domComplete": 179.90000000037253,
+        "loadEventStart": 180,
+        "loadEventEnd": 180,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "low"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 124,
+          "duration": 0,
+          "navigationId": 4367,
+          "paintTime": 107.59999999962747,
+          "presentationTime": 124
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 124,
+          "duration": 0,
+          "navigationId": 4367,
+          "paintTime": 107.59999999962747,
+          "presentationTime": 124
+        }
+      ],
+      "js": 587324,
+      "commits": 12,
+      "longTasks": [],
+      "resources": 44,
+      "firebaseRequests": 9,
+      "firebaseTargets": [
+        "products%2Fphase09a1-mugs%22%5D%7D%2C%22targetId%22%3A2%7D%7D",
+        "products%2Fphase09a1-mugs%22%7D%2C%22targetId%22%3A4%7D%7D"
+      ]
+    },
+    {
+      "route": "/tr/design-studio/phase09a1-mugs",
+      "run": 1,
+      "contentMs": 1031,
+      "nav": {
+        "name": "http://localhost:3101/tr/design-studio/phase09a1-mugs",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 191.5,
+        "navigationId": 6454,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.6999999992549419,
+        "domainLookupStart": 0.6999999992549419,
+        "domainLookupEnd": 0.6999999992549419,
+        "connectStart": 0.6999999992549419,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.6999999992549419,
+        "requestStart": 4.5,
+        "responseStart": 57,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 57,
+        "responseEnd": 59.29999999888241,
+        "transferSize": 19409,
+        "encodedBodySize": 19109,
+        "decodedBodySize": 65852,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 128,
+        "domContentLoadedEventStart": 128,
+        "domContentLoadedEventEnd": 128.09999999962747,
+        "domComplete": 191.39999999850988,
+        "loadEventStart": 191.5,
+        "loadEventEnd": 191.5,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 140,
+          "duration": 0,
+          "navigationId": 6454,
+          "paintTime": 122.79999999888241,
+          "presentationTime": 140
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 140,
+          "duration": 0,
+          "navigationId": 6454,
+          "paintTime": 122.79999999888241,
+          "presentationTime": 140
+        }
+      ],
+      "js": 587324,
+      "commits": 12,
+      "longTasks": [],
+      "resources": 44,
+      "firebaseRequests": 9,
+      "firebaseTargets": [
+        "products%2Fphase09a1-mugs%22%5D%7D%2C%22targetId%22%3A2%7D%7D",
+        "products%2Fphase09a1-mugs%22%7D%2C%22targetId%22%3A4%7D%7D"
+      ]
+    },
+    {
+      "route": "/tr/design-studio/phase09a1-mugs",
+      "run": 2,
+      "contentMs": 1008,
+      "nav": {
+        "name": "http://localhost:3101/tr/design-studio/phase09a1-mugs",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 195.90000000037253,
+        "navigationId": 6638,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.599999999627471,
+        "domainLookupStart": 0.599999999627471,
+        "domainLookupEnd": 0.599999999627471,
+        "connectStart": 0.599999999627471,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.599999999627471,
+        "requestStart": 5.699999999254942,
+        "responseStart": 61.90000000037253,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 61.90000000037253,
+        "responseEnd": 64.09999999962747,
+        "transferSize": 19409,
+        "encodedBodySize": 19109,
+        "decodedBodySize": 65852,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 150.09999999962747,
+        "domContentLoadedEventStart": 150.09999999962747,
+        "domContentLoadedEventEnd": 150.19999999925494,
+        "domComplete": 195.7999999988824,
+        "loadEventStart": 195.90000000037253,
+        "loadEventEnd": 195.90000000037253,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 140,
+          "duration": 0,
+          "navigationId": 6638,
+          "paintTime": 120.5,
+          "presentationTime": 140
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 140,
+          "duration": 0,
+          "navigationId": 6638,
+          "paintTime": 120.5,
+          "presentationTime": 140
+        }
+      ],
+      "js": 587324,
+      "commits": 13,
+      "longTasks": [],
+      "resources": 44,
+      "firebaseRequests": 9,
+      "firebaseTargets": [
+        "products%2Fphase09a1-mugs%22%5D%7D%2C%22targetId%22%3A2%7D%7D",
+        "products%2Fphase09a1-mugs%22%7D%2C%22targetId%22%3A4%7D%7D"
+      ]
+    },
+    {
+      "route": "/tr/cart",
+      "run": 0,
+      "contentMs": 219,
+      "nav": {
+        "name": "http://localhost:3101/tr/cart",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 195.90000000037253,
+        "navigationId": 3533,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.7000000011175871,
+        "domainLookupStart": 0.7000000011175871,
+        "domainLookupEnd": 0.7000000011175871,
+        "connectStart": 0.7000000011175871,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.7000000011175871,
+        "requestStart": 4.900000000372529,
+        "responseStart": 54,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 54,
+        "responseEnd": 57.100000001490116,
+        "transferSize": 17524,
+        "encodedBodySize": 17224,
+        "decodedBodySize": 52365,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 133.10000000149012,
+        "domContentLoadedEventStart": 133.2000000011176,
+        "domContentLoadedEventEnd": 133.30000000074506,
+        "domComplete": 195.90000000037253,
+        "loadEventStart": 195.90000000037253,
+        "loadEventEnd": 195.90000000037253,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 152,
+          "duration": 0,
+          "navigationId": 3533,
+          "paintTime": 129.5,
+          "presentationTime": 152
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 152,
+          "duration": 0,
+          "navigationId": 3533,
+          "paintTime": 129.5,
+          "presentationTime": 152
+        }
+      ],
+      "js": 316719,
+      "commits": 7,
+      "longTasks": [],
+      "resources": 30,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr/cart",
+      "run": 1,
+      "contentMs": 216,
+      "nav": {
+        "name": "http://localhost:3101/tr/cart",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 192.69999999925494,
+        "navigationId": 5611,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.599999999627471,
+        "domainLookupStart": 0.599999999627471,
+        "domainLookupEnd": 0.599999999627471,
+        "connectStart": 0.599999999627471,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.599999999627471,
+        "requestStart": 4.199999999254942,
+        "responseStart": 53.19999999925494,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 53.19999999925494,
+        "responseEnd": 55.69999999925494,
+        "transferSize": 17524,
+        "encodedBodySize": 17224,
+        "decodedBodySize": 52365,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 131.19999999925494,
+        "domContentLoadedEventStart": 131.2999999988824,
+        "domContentLoadedEventEnd": 131.40000000037253,
+        "domComplete": 192.59999999962747,
+        "loadEventStart": 192.69999999925494,
+        "loadEventEnd": 192.69999999925494,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 144,
+          "duration": 0,
+          "navigationId": 5611,
+          "paintTime": 127,
+          "presentationTime": 144
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 144,
+          "duration": 0,
+          "navigationId": 5611,
+          "paintTime": 127,
+          "presentationTime": 144
+        }
+      ],
+      "js": 316719,
+      "commits": 7,
+      "longTasks": [],
+      "resources": 30,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr/cart",
+      "run": 2,
+      "contentMs": 205,
+      "nav": {
+        "name": "http://localhost:3101/tr/cart",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 179.59999999962747,
+        "navigationId": 4690,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.5,
+        "domainLookupStart": 0.5,
+        "domainLookupEnd": 0.5,
+        "connectStart": 0.5,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.5,
+        "requestStart": 3.299999998882413,
+        "responseStart": 17.09999999962747,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 17.09999999962747,
+        "responseEnd": 25,
+        "transferSize": 17525,
+        "encodedBodySize": 17225,
+        "decodedBodySize": 52365,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 105.5,
+        "domContentLoadedEventStart": 105.59999999962747,
+        "domContentLoadedEventEnd": 105.59999999962747,
+        "domComplete": 179.59999999962747,
+        "loadEventStart": 179.59999999962747,
+        "loadEventEnd": 179.59999999962747,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "low"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 116,
+          "duration": 0,
+          "navigationId": 4690,
+          "paintTime": 101.19999999925494,
+          "presentationTime": 116
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 116,
+          "duration": 0,
+          "navigationId": 4690,
+          "paintTime": 101.19999999925494,
+          "presentationTime": 116
+        }
+      ],
+      "js": 316719,
+      "commits": 7,
+      "longTasks": [],
+      "resources": 30,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr/checkout",
+      "run": 0,
+      "contentMs": 246,
+      "nav": {
+        "name": "http://localhost:3101/tr/checkout",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 220.09999999962747,
+        "navigationId": 7399,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.599999999627471,
+        "domainLookupStart": 0.599999999627471,
+        "domainLookupEnd": 0.599999999627471,
+        "connectStart": 0.599999999627471,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.599999999627471,
+        "requestStart": 4.599999999627471,
+        "responseStart": 77.30000000074506,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 77.30000000074506,
+        "responseEnd": 80.40000000037253,
+        "transferSize": 17519,
+        "encodedBodySize": 17219,
+        "decodedBodySize": 52439,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 154.19999999925494,
+        "domContentLoadedEventStart": 154.19999999925494,
+        "domContentLoadedEventEnd": 154.30000000074506,
+        "domComplete": 219.90000000037253,
+        "loadEventStart": 220.09999999962747,
+        "loadEventEnd": 220.09999999962747,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "low"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 168,
+          "duration": 0,
+          "navigationId": 7399,
+          "paintTime": 150.30000000074506,
+          "presentationTime": 168
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 168,
+          "duration": 0,
+          "navigationId": 7399,
+          "paintTime": 150.30000000074506,
+          "presentationTime": 168
+        }
+      ],
+      "js": 320673,
+      "commits": 9,
+      "longTasks": [],
+      "resources": 36,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr/checkout",
+      "run": 1,
+      "contentMs": 363,
+      "nav": {
+        "name": "http://localhost:3101/tr/checkout",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 286.5,
+        "navigationId": 4575,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.599999999627471,
+        "domainLookupStart": 0.599999999627471,
+        "domainLookupEnd": 0.599999999627471,
+        "connectStart": 0.599999999627471,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.599999999627471,
+        "requestStart": 8.400000000372529,
+        "responseStart": 80.59999999962747,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 80.59999999962747,
+        "responseEnd": 86.20000000111759,
+        "transferSize": 17519,
+        "encodedBodySize": 17219,
+        "decodedBodySize": 52439,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 191.7000000011176,
+        "domContentLoadedEventStart": 191.80000000074506,
+        "domContentLoadedEventEnd": 191.80000000074506,
+        "domComplete": 286.40000000037253,
+        "loadEventStart": 286.5,
+        "loadEventEnd": 286.5,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "low"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 208,
+          "duration": 0,
+          "navigationId": 4575,
+          "paintTime": 186.90000000037253,
+          "presentationTime": 208
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 208,
+          "duration": 0,
+          "navigationId": 4575,
+          "paintTime": 186.90000000037253,
+          "presentationTime": 208
+        }
+      ],
+      "js": 320673,
+      "commits": 9,
+      "longTasks": [],
+      "resources": 36,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    },
+    {
+      "route": "/tr/checkout",
+      "run": 2,
+      "contentMs": 303,
+      "nav": {
+        "name": "http://localhost:3101/tr/checkout",
+        "entryType": "navigation",
+        "startTime": 0,
+        "duration": 272.5,
+        "navigationId": 3628,
+        "initiatorType": "navigation",
+        "deliveryType": "",
+        "nextHopProtocol": "http/1.1",
+        "renderBlockingStatus": "non-blocking",
+        "contentType": "text/html",
+        "contentEncoding": "gzip",
+        "workerStart": 0,
+        "workerRouterEvaluationStart": 0,
+        "workerCacheLookupStart": 0,
+        "workerMatchedSourceType": "",
+        "workerFinalSourceType": "",
+        "redirectStart": 0,
+        "redirectEnd": 0,
+        "fetchStart": 0.8000000007450581,
+        "domainLookupStart": 0.8000000007450581,
+        "domainLookupEnd": 0.8000000007450581,
+        "connectStart": 0.8000000007450581,
+        "secureConnectionStart": 0,
+        "connectEnd": 0.8000000007450581,
+        "requestStart": 6.900000000372529,
+        "responseStart": 70,
+        "firstInterimResponseStart": 0,
+        "finalResponseHeadersStart": 70,
+        "responseEnd": 75.80000000074506,
+        "transferSize": 17520,
+        "encodedBodySize": 17220,
+        "decodedBodySize": 52439,
+        "responseStatus": 200,
+        "serverTiming": [],
+        "unloadEventStart": 0,
+        "unloadEventEnd": 0,
+        "domInteractive": 177,
+        "domContentLoadedEventStart": 177,
+        "domContentLoadedEventEnd": 177,
+        "domComplete": 272.5,
+        "loadEventStart": 272.5,
+        "loadEventEnd": 272.5,
+        "type": "navigate",
+        "redirectCount": 0,
+        "activationStart": 0,
+        "criticalCHRestart": 0,
+        "notRestoredReasons": null,
+        "confidence": {
+          "randomizedTriggerRate": 0.4994798,
+          "value": "high"
+        }
+      },
+      "paint": [
+        {
+          "name": "first-paint",
+          "entryType": "paint",
+          "startTime": 196,
+          "duration": 0,
+          "navigationId": 3628,
+          "paintTime": 171.90000000037253,
+          "presentationTime": 196
+        },
+        {
+          "name": "first-contentful-paint",
+          "entryType": "paint",
+          "startTime": 196,
+          "duration": 0,
+          "navigationId": 3628,
+          "paintTime": 171.90000000037253,
+          "presentationTime": 196
+        }
+      ],
+      "js": 320673,
+      "commits": 9,
+      "longTasks": [],
+      "resources": 36,
+      "firebaseRequests": 0,
+      "firebaseTargets": []
+    }
+  ],
+  "externalBlocked": [
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com"
+  ]
+}

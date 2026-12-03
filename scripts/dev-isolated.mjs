@@ -10,7 +10,7 @@
  * - Mock Cloudinary Engine: 0 external network calls, zero real secret leakage
  */
 
-import { spawn } from "node:child_process";
+import { spawn, execSync } from "node:child_process";
 import net from "node:net";
 import path from "node:path";
 import fs from "node:fs";
@@ -36,6 +36,36 @@ export const ISOLATED_ENV = {
 
 // Apply isolated environment variables immediately to current process
 Object.assign(process.env, ISOLATED_ENV);
+
+// Track active child processes for clean tree termination
+export let activeEmuChild = null;
+export let activeStoreChild = null;
+export let activeAdminChild = null;
+
+export function killChildTree(child) {
+  if (!child || !child.pid) return;
+  if (process.platform === "win32") {
+    try {
+      execSync(`taskkill /pid ${child.pid} /T /F`, { stdio: "ignore" });
+    } catch {}
+  } else {
+    try {
+      child.kill("SIGTERM");
+    } catch {}
+  }
+}
+
+export async function checkHttpHealth(url, timeoutMs = 2000) {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    return res.status < 500;
+  } catch {
+    return false;
+  }
+}
 
 export function checkPort(port, host = "127.0.0.1") {
   return new Promise((resolve) => {
@@ -93,6 +123,17 @@ export async function seedEmulators() {
   }, { merge: true });
   console.log(`[SEED] Assigned role: 'admin' to admins/${adminUid}`);
 
+  // 2b. Seed user profile in Firestore Emulator (prevents onboarding interception)
+  await db.doc(`users/${adminUid}`).set({
+    email: adminEmail,
+    full_name: "Kendin Tasarla Mock Admin",
+    phone: "+905551234567",
+    role: "admin",
+    preferred_language: "tr",
+    updated_at: new Date(),
+  }, { merge: true });
+  console.log(`[SEED] Seeded user profile to users/${adminUid}`);
+
   // 3. Seed Cloudinary Mock Accounts
   const collection = db.collection("settings/storage/cloudinary");
 
@@ -117,44 +158,141 @@ export async function seedEmulators() {
   });
 
   console.log("[SEED] Successfully seeded Mock Account A (Active) and Mock Account B (Inactive)!");
+
+  // 4. Seed Studio Test Products (mug-001)
+  const pRef = db.doc("products/mug-001");
+  await pRef.set({
+    category_id: "mugs",
+    slug: "ceramic-coffee-mug",
+    sku: "MG-001",
+    name_tr: "Seramik Kahve Kupası",
+    name_ar: "كوب قهوة سيراميك",
+    name_en: "Ceramic Coffee Mug",
+    description_tr: "Güne kahve ile başlamak için ideal.",
+    description_ar: "مثالي لبدء اليوم بقهوة.",
+    description_en: "Ideal for starting the day with coffee.",
+    fabric_type: "Ceramic",
+    quality_notes: "Microwave safe",
+    base_price: 120,
+    is_active: true,
+    badge: "İNDİRİM",
+    created_at: new Date(),
+  }, { merge: true });
+
+  await pRef.collection("media").doc("default").set({
+    front: "https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60",
+    back: "",
+    left: "",
+    right: ""
+  }, { merge: true });
+
+  await pRef.collection("variants").doc("var-mug-white").set({
+    size: "Standard",
+    color: "white",
+    colorName_tr: "Beyaz",
+    colorName_ar: "أبيض",
+    colorName_en: "White",
+    hex: "#FFFFFF",
+    stock: 50,
+    price_adjustment: 0
+  }, { merge: true });
+
+  // 5. Seed Test Assets (Stickers)
+  await db.doc("design_assets/sticker-coffee").set({
+    name: "Coffee Mug Vector",
+    name_tr: "Kahve Kupası İkonu",
+    name_ar: "أيقونة فنجان قهوة",
+    name_en: "Coffee Mug Vector",
+    category: "Coffee",
+    url: "https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=120&auto=format&fit=crop&q=60",
+    type: "sticker",
+    is_active: true,
+    price: 0,
+    created_at: new Date(),
+  }, { merge: true });
+
+  console.log("[SEED] Successfully seeded products/mug-001 with variants, media, and assets!");
   return { adminUid, adminEmail, adminPassword };
 }
 
 export async function ensureEmulators() {
-  let emuAuth = await checkPort(19099);
-  let emuFirestore = await checkPort(18080);
-  if (!emuAuth || !emuFirestore) {
-    console.log("[RUNNER] Starting Firebase Emulators (Auth: 19099, Firestore: 18080)...");
-    const emuChild = spawn(FIREBASE_BIN, [
-      "emulators:start",
-      "--only", "auth,firestore",
-      "--project", "demo-kenditasarla-rules",
-      "--config", FIREBASE_JSON,
-    ], {
-      cwd: ROOT_DIR,
-      env: ISOLATED_ENV,
-      stdio: "pipe",
-      shell: true,
-    });
-    emuChild.stdout.on("data", d => {
-      const s = d.toString();
-      if (s.includes("All emulators ready") || s.includes("Firestore Emulator UI")) {
-        process.stdout.write("[EMU] " + s);
-      }
-    });
-    emuChild.stderr.on("data", d => process.stderr.write("[EMU ERR] " + d));
+  const emuAuth = await checkPort(19099);
+  const emuFirestore = await checkPort(18080);
 
-    const [fsReady, authReady] = await Promise.all([
-      waitForPort(18080, "127.0.0.1", 35000),
-      waitForPort(19099, "127.0.0.1", 35000),
-    ]);
-    if (!fsReady || !authReady) {
-      throw new Error(`Emulators failed to start in time (Firestore: ${fsReady}, Auth: ${authReady})`);
+  if (emuAuth || emuFirestore) {
+    const fsHttp = emuFirestore ? await checkHttpHealth("http://127.0.0.1:18080/") : false;
+    const authHttp = emuAuth ? await checkHttpHealth("http://127.0.0.1:19099/") : false;
+
+    if (emuAuth && emuFirestore && fsHttp && authHttp) {
+      console.log("[RUNNER] Firebase Emulators are already active and healthy on ports 19099 and 18080.");
+      return;
     }
-    console.log("[RUNNER] Firebase Emulators are ready!");
-  } else {
-    console.log("[RUNNER] Firebase Emulators are active on ports 19099 and 18080.");
+
+    if (!fsHttp || !authHttp) {
+      console.warn(`[WARNING] Ports 18080/19099 are in use but failed HTTP health check.`);
+      console.warn(`- Port 18080 (Firestore) in use: ${emuFirestore}, HTTP ok: ${fsHttp}`);
+      console.warn(`- Port 19099 (Auth) in use: ${emuAuth}, HTTP ok: ${authHttp}`);
+      console.warn(`[WARNING] Attempting to launch or bind emulators cleanly...`);
+    }
   }
+
+  console.log("[RUNNER] Starting Firebase Emulators (Auth: 19099, Firestore: 18080)...");
+  console.log(`[RUNNER] Verified Demo Project ID: ${ISOLATED_ENV.GCLOUD_PROJECT} (STRICT LOCAL ISOLATION)`);
+
+  activeEmuChild = spawn(FIREBASE_BIN, [
+    "emulators:start",
+    "--only", "auth,firestore",
+    "--project", "demo-kenditasarla-rules",
+    "--config", FIREBASE_JSON,
+  ], {
+    cwd: ROOT_DIR,
+    env: ISOLATED_ENV,
+    stdio: "pipe",
+    shell: true,
+  });
+
+  activeEmuChild.stdout.on("data", d => {
+    const s = d.toString();
+    if (s.includes("All emulators ready") || s.includes("Firestore Emulator UI") || s.includes("Port") || s.includes("error")) {
+      process.stdout.write("[EMU] " + s);
+    }
+  });
+  activeEmuChild.stderr.on("data", d => process.stderr.write("[EMU ERR] " + d));
+
+  const start = Date.now();
+  const timeoutMs = 35000;
+  let fsReady = false;
+  let authReady = false;
+
+  while (Date.now() - start < timeoutMs) {
+    const [fsPort, authPort] = await Promise.all([checkPort(18080), checkPort(19099)]);
+    if (fsPort && !fsReady) {
+      fsReady = await checkHttpHealth("http://127.0.0.1:18080/");
+    }
+    if (authPort && !authReady) {
+      authReady = await checkHttpHealth("http://127.0.0.1:19099/");
+    }
+    if (fsReady && authReady) break;
+    await new Promise(r => setTimeout(r, 600));
+  }
+
+  if (!fsReady || !authReady) {
+    console.error("\n============================================================");
+    console.error("❌ CRITICAL STARTUP ERROR: Firebase Emulators failed to start!");
+    console.error("============================================================");
+    console.error(`- Firestore Emulator (127.0.0.1:18080) Ready: ${fsReady}`);
+    console.error(`- Auth Emulator (127.0.0.1:19099) Ready:      ${authReady}`);
+    console.error("\nPossible Causes:");
+    console.error("1. Port 18080 or 19099 is already blocked by another process.");
+    console.error("2. Java runtime is missing or firebase-tools encountered a configuration error.");
+    console.error("\nCRITICAL SAFETY GUARD:");
+    console.error("Next.js will NOT be started to strictly prevent any silent fallback to Firebase Production.\n");
+    if (activeEmuChild) killChildTree(activeEmuChild);
+    process.exit(1);
+  }
+
+  await new Promise(r => setTimeout(r, 1200));
+  console.log("[RUNNER] Firebase Emulators verified ready and responding to HTTP requests!");
 }
 
 export async function runPracticalTests() {
@@ -294,77 +432,180 @@ export async function runPracticalTests() {
   console.log("=======================================================\n");
 }
 
-export async function startAll() {
-  console.log("============================================================");
-  console.log("   KENDIN TASARLA — UNIFIED ISOLATED LOCAL DEV RUNNER       ");
-  console.log("============================================================");
-
-  // 1. Check or start emulators
-  let emuAuth = await checkPort(19099);
-  let emuFirestore = await checkPort(18080);
-
-  if (!emuAuth || !emuFirestore) {
-    console.log("[RUNNER] Starting Firebase Emulators (Auth: 19099, Firestore: 18080)...");
-    const emuChild = spawn(FIREBASE_BIN, [
-      "emulators:start",
-      "--only", "auth,firestore",
-      "--project", "demo-kenditasarla-rules",
-      "--config", FIREBASE_JSON,
-    ], {
-      cwd: ROOT_DIR,
-      env: ISOLATED_ENV,
-      stdio: "pipe",
-      shell: true,
-    });
-    emuChild.stdout.on("data", d => process.stdout.write("[EMU] " + d));
-    emuChild.stderr.on("data", d => process.stderr.write("[EMU ERR] " + d));
-
-    const ready = await waitForPort(18080, "127.0.0.1", 30000);
-    if (!ready) {
-      console.error("[ERROR] Emulators failed to start in time. Aborting.");
-      process.exit(1);
+function setupShutdownHandlers() {
+  const shutdown = () => {
+    console.log("\n[RUNNER] Shutting down local development environment...");
+    if (activeStoreChild) {
+      console.log("[RUNNER] Stopping Store process tree...");
+      killChildTree(activeStoreChild);
+      activeStoreChild = null;
     }
-    console.log("[RUNNER] Firebase Emulators are ready!");
-  } else {
-    console.log("[RUNNER] Firebase Emulators are active on ports 19099 and 18080.");
-  }
+    if (activeAdminChild) {
+      console.log("[RUNNER] Stopping Admin process tree...");
+      killChildTree(activeAdminChild);
+      activeAdminChild = null;
+    }
+    if (activeEmuChild) {
+      console.log("[RUNNER] Stopping Firebase Emulators process tree...");
+      killChildTree(activeEmuChild);
+      activeEmuChild = null;
+    }
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
 
-  // 2. Seed mock data
-  await seedEmulators();
+export async function startStoreOnly() {
+  console.log("============================================================");
+  console.log("   KENDIN TASARLA — ISOLATED STORE + EMULATOR RUNNER        ");
+  console.log("============================================================");
+  setupShutdownHandlers();
+
+  // 1. Ensure emulators are healthy and responsive
+  await ensureEmulators();
+
+  // 2. Seed mock data with retry
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      await seedEmulators();
+      break;
+    } catch (e) {
+      if (attempt === 5) {
+        console.error("[CRITICAL] Failed to seed emulator mock data after 5 attempts:", e);
+        if (activeEmuChild) killChildTree(activeEmuChild);
+        process.exit(1);
+      }
+      console.log(`[SEED] Waiting for auth emulator to accept connections (attempt ${attempt}/5)...`);
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
 
   // 3. Start Store on port 3000
   console.log("[RUNNER] Starting Store frontend on http://localhost:3000...");
   const storeBin = path.join(ROOT_DIR, "node_modules", ".bin", "next.cmd");
-  const storeChild = spawn(storeBin, ["dev", "-p", "3000", "-H", "0.0.0.0"], {
+  activeStoreChild = spawn(storeBin, ["dev", "-p", "3000", "-H", "0.0.0.0"], {
     cwd: ROOT_DIR,
     env: ISOLATED_ENV,
     stdio: "pipe",
     shell: true,
   });
-  storeChild.stdout.on("data", d => {
+  activeStoreChild.stdout.on("data", d => {
     const s = d.toString();
     if (s.includes("Ready in") || s.includes("started server on") || s.includes("compiled") || s.includes("error")) {
       process.stdout.write("[STORE] " + s);
     }
   });
-  storeChild.stderr.on("data", d => process.stderr.write("[STORE ERR] " + d));
+  activeStoreChild.stderr.on("data", d => process.stderr.write("[STORE ERR] " + d));
+
+  console.log("[RUNNER] Waiting for Store server to listen on port 3000...");
+  const storeReady = await waitForPort(3000, "127.0.0.1", 45000);
+  if (!storeReady) {
+    console.error("[ERROR] Timeout waiting for Store frontend on port 3000.");
+  }
+
+  console.log("\n------------------------------------------------------------");
+  console.log("🚀 LOCAL STORE + EMULATORS ARE RUNNING!");
+  console.log("------------------------------------------------------------");
+  console.log("• Store Frontend:       http://localhost:3000");
+  console.log("• Auth Emulator:        http://127.0.0.1:19099");
+  console.log("• Firestore Emulator:   http://127.0.0.1:18080");
+  console.log("• Firebase Project ID:  demo-kenditasarla-rules");
+  console.log("• Production Status:    COMPLETELY ISOLATED (0 real credentials used)");
+  console.log("------------------------------------------------------------\n");
+}
+
+export async function startEmulatorsOnly() {
+  console.log("============================================================");
+  console.log("   KENDIN TASARLA — ISOLATED EMULATORS RUNNER               ");
+  console.log("============================================================");
+  setupShutdownHandlers();
+
+  await ensureEmulators();
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      await seedEmulators();
+      break;
+    } catch (e) {
+      if (attempt === 5) {
+        console.error("[CRITICAL] Failed to seed emulator mock data:", e);
+        if (activeEmuChild) killChildTree(activeEmuChild);
+        process.exit(1);
+      }
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+
+  console.log("\n------------------------------------------------------------");
+  console.log("🚀 FIREBASE EMULATORS ACTIVE (STANDALONE)");
+  console.log("------------------------------------------------------------");
+  console.log("• Auth Emulator:        http://127.0.0.1:19099");
+  console.log("• Firestore Emulator:   http://127.0.0.1:18080");
+  console.log("• Firebase Project ID:  demo-kenditasarla-rules");
+  console.log("------------------------------------------------------------\n");
+
+  // Keep process alive
+  await new Promise(() => {});
+}
+
+export async function startAll() {
+  console.log("============================================================");
+  console.log("   KENDIN TASARLA — UNIFIED ISOLATED LOCAL DEV RUNNER       ");
+  console.log("============================================================");
+  setupShutdownHandlers();
+
+  // 1. Ensure emulators are healthy and responsive
+  await ensureEmulators();
+
+  // 2. Seed mock data with retry
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      await seedEmulators();
+      break;
+    } catch (e) {
+      if (attempt === 5) {
+        console.error("[CRITICAL] Failed to seed emulator mock data after 5 attempts:", e);
+        if (activeEmuChild) killChildTree(activeEmuChild);
+        process.exit(1);
+      }
+      console.log(`[SEED] Waiting for auth emulator to accept connections (attempt ${attempt}/5)...`);
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+
+  // 3. Start Store on port 3000
+  console.log("[RUNNER] Starting Store frontend on http://localhost:3000...");
+  const storeBin = path.join(ROOT_DIR, "node_modules", ".bin", "next.cmd");
+  activeStoreChild = spawn(storeBin, ["dev", "-p", "3000", "-H", "0.0.0.0"], {
+    cwd: ROOT_DIR,
+    env: ISOLATED_ENV,
+    stdio: "pipe",
+    shell: true,
+  });
+  activeStoreChild.stdout.on("data", d => {
+    const s = d.toString();
+    if (s.includes("Ready in") || s.includes("started server on") || s.includes("compiled") || s.includes("error")) {
+      process.stdout.write("[STORE] " + s);
+    }
+  });
+  activeStoreChild.stderr.on("data", d => process.stderr.write("[STORE ERR] " + d));
 
   // 4. Start Admin on port 3001
   console.log("[RUNNER] Starting Admin dashboard on http://localhost:3001...");
   const adminBin = path.join(ADMIN_DIR, "node_modules", ".bin", "next.cmd");
-  const adminChild = spawn(adminBin, ["dev", "-p", "3001"], {
+  activeAdminChild = spawn(adminBin, ["dev", "-p", "3001"], {
     cwd: ADMIN_DIR,
     env: ISOLATED_ENV,
     stdio: "pipe",
     shell: true,
   });
-  adminChild.stdout.on("data", d => {
+  activeAdminChild.stdout.on("data", d => {
     const s = d.toString();
     if (s.includes("Ready in") || s.includes("started server on") || s.includes("compiled") || s.includes("error")) {
       process.stdout.write("[ADMIN] " + s);
     }
   });
-  adminChild.stderr.on("data", d => process.stderr.write("[ADMIN ERR] " + d));
+  activeAdminChild.stderr.on("data", d => process.stderr.write("[ADMIN ERR] " + d));
 
   console.log("[RUNNER] Waiting for Next.js servers to listen on ports 3000 and 3001...");
   const [storeReady, adminReady] = await Promise.all([
@@ -389,15 +630,6 @@ export async function startAll() {
   console.log("• Mock Admin Password:  AdminPassword123!");
   console.log("• Production Status:    COMPLETELY ISOLATED (0 real credentials used)");
   console.log("------------------------------------------------------------\n");
-
-  const shutdown = () => {
-    console.log("\n[RUNNER] Shutting down local servers...");
-    try { storeChild.kill(); } catch {}
-    try { adminChild.kill(); } catch {}
-    process.exit(0);
-  };
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
 }
 
 // CLI entrypoint
@@ -408,6 +640,10 @@ if (cmd === "seed") {
   runPracticalTests().catch(e => { console.error("\n❌ Test failure:", e); process.exit(1); });
 } else if (cmd === "start") {
   startAll().catch(console.error);
+} else if (cmd === "store") {
+  startStoreOnly().catch(console.error);
+} else if (cmd === "emulators") {
+  startEmulatorsOnly().catch(console.error);
 } else {
   Promise.all([checkPort(3000), checkPort(3001), checkPort(19099), checkPort(18080)]).then(([s3000, s3001, s19099, s18080]) => {
     console.log(`Ports status: Store(3000): ${s3000}, Admin(3001): ${s3001}, Auth(19099): ${s19099}, Firestore(18080): ${s18080}`);

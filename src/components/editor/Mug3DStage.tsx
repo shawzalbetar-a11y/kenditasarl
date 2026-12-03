@@ -598,6 +598,8 @@ export function useMugTextureImages(
 
     return () => {
       alive = false;
+      frontImgRef.current = null;
+      backImgRef.current = null;
     };
   }, [active, frontDesignUrl, backDesignUrl]);
 
@@ -619,6 +621,7 @@ export interface Mug3DCanvasProps {
   frontDesignUrl?: string | null;
   backDesignUrl?: string | null;
   className?: string;
+  dataTestId?: string;
 }
 
 export function Mug3DCanvas({
@@ -636,6 +639,7 @@ export function Mug3DCanvas({
   frontDesignUrl,
   backDesignUrl,
   className = 'w-full h-full cursor-grab active:cursor-grabbing touch-none block',
+  dataTestId = 'mug-3d-canvas',
 }: Mug3DCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { frontImgRef, backImgRef, imagesVersion } = useMugTextureImages(
@@ -746,6 +750,7 @@ export function Mug3DCanvas({
   return (
     <canvas
       ref={canvasRef}
+      data-testid={dataTestId}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

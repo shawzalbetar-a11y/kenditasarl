@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslations } from 'next-intl';
 import { Sparkles, Info, ArrowRight, X, CheckCircle2 } from 'lucide-react';
+import StudioDialog from './StudioDialog';
 
 interface ValidationModalProps {
   isOpen: boolean;
@@ -16,8 +17,8 @@ export default function ValidationModal({ isOpen, onClose, onSafeMode, onFreeMod
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-6 h-[82dvh] max-h-[82dvh] sm:h-auto sm:max-h-none overflow-y-auto shadow-2xl border border-slate-100 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+    <StudioDialog label={t('validationTitle')} onClose={onClose} className="flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] h-[82%] max-h-full sm:h-auto overflow-y-auto shadow-2xl border border-slate-100 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
 
         {/* Header */}
         <div className="flex justify-between items-center mb-3 shrink-0">
@@ -26,13 +27,13 @@ export default function ValidationModal({ isOpen, onClose, onSafeMode, onFreeMod
               <Sparkles size={22} />
             </div>
             <h3 className="text-lg sm:text-xl font-black text-slate-900">
-              {t('validationTitle', { fallback: 'Design Review & Confirmation' })}
+              {t('validationTitle')}
             </h3>
           </div>
           <button
             onClick={onClose}
             className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-900 flex items-center justify-center transition-all cursor-pointer shrink-0"
-            aria-label="Close"
+            aria-label={t('close')}
           >
             <X size={18} />
           </button>
@@ -40,7 +41,7 @@ export default function ValidationModal({ isOpen, onClose, onSafeMode, onFreeMod
 
         {/* Description */}
         <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-4">
-          {t('validationDesc', { fallback: 'Your design looks great! We noticed a small detail to help you get the best print quality:' })}
+          {t('validationDesc')}
         </p>
 
         {/* Issues List Box */}
@@ -68,10 +69,10 @@ export default function ValidationModal({ isOpen, onClose, onSafeMode, onFreeMod
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-bold text-sm sm:text-base leading-tight">
-                {t('safeModeTitle', { fallback: 'Auto-fit to Safe Area (Recommended)' })}
+                {t('safeModeTitle')}
               </div>
               <div className="text-xs text-blue-100/90 leading-normal mt-1">
-                {t('safeModeDesc', { fallback: 'Automatically resize and center elements to fit perfectly within the print area.' })}
+                {t('safeModeDesc')}
               </div>
             </div>
           </button>
@@ -87,16 +88,16 @@ export default function ValidationModal({ isOpen, onClose, onSafeMode, onFreeMod
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-bold text-xs sm:text-sm text-slate-800 leading-tight">
-                {t('freeModeTitle', { fallback: 'Continue with Current Layout' })}
+                {t('freeModeTitle')}
               </div>
               <div className="text-xs text-slate-500 leading-normal mt-0.5">
-                {t('freeModeDesc', { fallback: 'Keep elements placed exactly as you arranged them.' })}
+                {t('freeModeDesc')}
               </div>
             </div>
           </button>
         </div>
 
       </div>
-    </div>
+    </StudioDialog>
   );
 }

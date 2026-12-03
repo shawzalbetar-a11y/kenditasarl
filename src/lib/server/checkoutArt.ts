@@ -5,6 +5,7 @@ import { isColorMatch } from "../colorTranslations";
 import {
   getPlacementsForGarment,
   isFaceMatching,
+  resolveProductPlacements,
 } from "../printPlacementConfig";
 import {
   calculateCustomProductPrice,
@@ -15,22 +16,66 @@ import {
   resolveMugMeta,
   resolveProductStudioProfile,
 } from "../productStudioProfile";
+import { resolveImagePrintAreaGeometry } from "../coordinateMapping";
+import type {
+  PhoneBrandRecord,
+  PhoneCaseVariantRecord,
+  PhoneModelRecord,
+} from "../phoneCase";
+import {
+  buildImmutablePhoneCaseSnapshot,
+  isPhoneCaseProductData,
+  verifyPhoneCaseDesignAgainstServerVariant,
+  type ImmutablePhoneCaseSnapshot,
+} from "../phoneCaseSnapshot";
+import {
+  resolvePhoneCasePreviewGeometry,
+  type PhoneCasePreviewGeometry,
+} from "../phoneCasePreviewGeometry";
+import { objectHasPrintableIntersection } from "../printableContent";
 
 type Data = Record<string, any>;
+export type CheckDiagnostic = {
+  checkName: string;
+  productId?: string;
+  variantId?: string;
+  designId?: string;
+  faceId?: string;
+  placementId?: string;
+  memberId?: string;
+  memberLabel?: string;
+  pieceId?: string;
+  productTitle?: string;
+  expected?: unknown;
+  received?: unknown;
+  reason?: string;
+};
 export class CheckoutError extends Error {
   status: number;
   line?: string;
-  constructor(code: string, status = 409) {
+  diag?: CheckDiagnostic;
+  constructor(code: string, status = 409, diag?: CheckDiagnostic) {
     super(code);
     this.status = status;
+    this.diag = diag;
   }
 }
 export function check(
   condition: unknown,
   code = "NEEDS_REVIEW",
   status = 409,
+  diag?: CheckDiagnostic,
 ): asserts condition {
-  if (!condition) throw new CheckoutError(code, status);
+  if (!condition) {
+    console.error(
+      "[CHECKOUT CHECK FAILED]",
+      code,
+      status,
+      diag ?? {},
+      new Error().stack,
+    );
+    throw new CheckoutError(code, status, diag);
+  }
 }
 export function id(value: unknown): string {
   check(
@@ -172,7 +217,7 @@ function font(value: unknown) {
         .every((f) => studioFonts.has(f.trim().replace(/^['"]|['"]$/g, ""))),
   );
 }
-function fitsPrintZone(obj: Data, zone: Data) {
+function validateObjectGeometry(obj: Data) {
   const {
     left,
     top,
@@ -192,8 +237,6 @@ function fitsPrintZone(obj: Data, zone: Data) {
       !obj.skewY &&
       !obj.transformMatrix,
   );
-  const w = (width + (obj.strokeWidth ?? 0)) * Math.abs(scaleX),
-    h = (height + (obj.strokeWidth ?? 0)) * Math.abs(scaleY);
   const anchors: Record<string, number> = {
     left: 0,
     top: 0,
@@ -202,50 +245,24 @@ function fitsPrintZone(obj: Data, zone: Data) {
     bottom: 1,
   };
   check(Object.hasOwn(anchors, originX) && Object.hasOwn(anchors, originY));
-  const a = (angle * Math.PI) / 180,
-    c = Math.cos(a),
-    s = Math.sin(a);
-  const corners = [
-    [0, 0],
-    [1, 0],
-    [0, 1],
-    [1, 1],
-  ].map(([x, y]) => {
-    const dx = (x - anchors[originX]) * w,
-      dy = (y - anchors[originY]) * h;
-    return [left + dx * c - dy * s, top + dx * s + dy * c];
-  });
-  const inside = (x: number, y: number) =>
-    x >= zone.left - 0.02 &&
-    x <= zone.left + zone.width + 0.02 &&
-    y >= zone.top - 0.02 &&
-    y <= zone.top + zone.height + 0.02;
-  if (!obj.clipPath) return corners.every(([x, y]) => inside(x, y));
-  const clip = obj.clipPath;
-  if (
-    !clip ||
-    clip.absolutePositioned !== true ||
-    (clip.scaleX ?? 1) !== 1 ||
-    (clip.scaleY ?? 1) !== 1 ||
-    clip.skewX ||
-    clip.skewY ||
-    clip.angle ||
-    clip.transformMatrix ||
-    (clip.originX ?? "left") !== "left" ||
-    (clip.originY ?? "top") !== "top" ||
-    ![clip.left, clip.top, clip.width, clip.height].every(Number.isFinite) ||
-    clip.width <= 0 ||
-    clip.height <= 0 ||
-    !inside(clip.left, clip.top) ||
-    !inside(clip.left + clip.width, clip.top + clip.height)
-  )
-    return false;
-  return (
-    Math.max(...corners.map((p) => p[0])) > clip.left &&
-    Math.min(...corners.map((p) => p[0])) < clip.left + clip.width &&
-    Math.max(...corners.map((p) => p[1])) > clip.top &&
-    Math.min(...corners.map((p) => p[1])) < clip.top + clip.height
-  );
+  if (obj.clipPath) {
+    const clip = obj.clipPath;
+    check(
+      clip &&
+        clip.absolutePositioned === true &&
+        (clip.scaleX ?? 1) === 1 &&
+        (clip.scaleY ?? 1) === 1 &&
+        !clip.skewX &&
+        !clip.skewY &&
+        !clip.angle &&
+        !clip.transformMatrix &&
+        (clip.originX ?? "left") === "left" &&
+        (clip.originY ?? "top") === "top" &&
+        [clip.left, clip.top, clip.width, clip.height].every(Number.isFinite) &&
+        clip.width > 0 &&
+        clip.height > 0,
+    );
+  }
 }
 
 export type Art = {
@@ -265,9 +282,38 @@ export async function artwork(
   product: Data,
   resource: Resource,
   explicitSource?: string,
+  options?: {
+    brand?: Partial<PhoneBrandRecord> | null;
+    model?: Partial<PhoneModelRecord> | null;
+    locale?: string;
+  },
 ) {
   const snapshot = decode(design.production_snapshot);
-  const config = product.customization_config;
+  const isPhoneCase = isPhoneCaseProductData(product);
+  const phoneVerification = isPhoneCase
+    ? verifyPhoneCaseDesignAgainstServerVariant({
+        productId: String(product.id ?? design.product_id ?? ""),
+        product,
+        variant: variant as PhoneCaseVariantRecord,
+        design,
+        brand: options?.brand,
+        model: options?.model,
+        locale: options?.locale || "en",
+        requireSavedCoordinates: true,
+      })
+    : null;
+  if (phoneVerification && !phoneVerification.ok) {
+    check(false, "NEEDS_REVIEW", 409, {
+      checkName: phoneVerification.code,
+      productId: String(product.id ?? design.product_id ?? ""),
+      variantId: String(variant?.id ?? design.variant_id ?? color ?? ""),
+      reason: phoneVerification.message,
+    });
+  }
+  const config =
+    phoneVerification && phoneVerification.ok
+      ? phoneVerification.effectiveConfig
+      : product.customization_config;
   check(
     config?.faces && config.enabled !== false && snapshot.snapshotVersion === 1,
   );
@@ -278,6 +324,7 @@ export async function artwork(
   }
   const usedPlacements = new Set<string>();
   const totals = {elements:0, uploads:0};
+  const capturedAssets = new Map<string, { id: string; url: string; isCustomUpload: boolean }>();
   const raw = decode(design.canvas_json);
   const faces: Data = {};
   const sources = new Set<string>();
@@ -317,11 +364,80 @@ export async function artwork(
     config.garmentType || product.category,
   );
   const { family } = resolveProductStudioProfile({ ...product, config });
+  const method = design.print_method ?? config.defaultPrintMethod ?? product.default_print_method ?? null;
+  const diagProductId = String(product.id ?? design.product_id ?? "");
+  const diagVariantId = String(variant?.id ?? design.variant_id ?? color ?? "");
+  const supportedMethods = isPhoneCase
+    ? ["Sublimation"]
+    : ["DTF", "Sublimation"];
+  if (isPhoneCase) {
+    check(method === "Sublimation", "NEEDS_REVIEW", 409, {
+      checkName: "phone_case_print_method_policy",
+      productId: diagProductId,
+      variantId: diagVariantId,
+      expected: ["Sublimation"],
+      received: method,
+      reason: "Phone cases support 2D Sublimation only in v1/CASE-04",
+    });
+  } else if (method) {
+    check(supportedMethods.includes(method), "NEEDS_REVIEW", 409, {
+      checkName: "print_method_supported",
+      productId: diagProductId,
+      variantId: diagVariantId,
+      expected: supportedMethods,
+      received: method,
+      reason: "Unsupported print method",
+    });
+  }
+  if (method && config.allowedPrintMethods)
+    check(config.allowedPrintMethods.includes(method), "NEEDS_REVIEW", 409, {
+      checkName: "print_method_allowed",
+      productId: diagProductId,
+      variantId: diagVariantId,
+      expected: config.allowedPrintMethods,
+      received: method,
+      reason: "Print method not allowed for this product",
+    });
+  const effectivePlacementConfig = {
+    ...config,
+    printStrategy: config.printStrategy ?? product.print_strategy,
+    defaultPrintMethod: config.defaultPrintMethod ?? product.default_print_method,
+  };
+  const enabledFaceIds = Object.keys(config.faces).filter(
+    (f) => config.faces[f]?.enabled !== false,
+  );
+  const resolvedAllowed = template
+    ? null
+    : resolveProductPlacements({
+        garmentType: config.garmentType || product.category,
+        config: effectivePlacementConfig,
+        rawImages: Array.isArray(product.images) ? product.images : undefined,
+        availableFaces: enabledFaceIds,
+        selectedColor: variant?.hex || variant?.color || color,
+        printMethod: method || undefined,
+      });
+  const resolvedAllowedIds = resolvedAllowed
+    ? new Set(resolvedAllowed.map((v) => v.id))
+    : null;
   const valid = (p: string, face?: string) =>
     placements.some(
-      (v) => (!template || config.allowedPlacements.includes(p)) && v.id === p && (!face || isFaceMatching(v.targetFace, face)),
+      (v) =>
+        (template
+          ? (config.allowedPlacements?.includes(p) ?? false)
+          : resolvedAllowedIds!.has(p)) &&
+        v.id === p &&
+        (!face || isFaceMatching(v.targetFace, face)),
     );
-  check(selected.every((p) => valid(p)));
+  const invalidSelected = selected.filter((p: string) => !valid(p));
+  check(invalidSelected.length === 0, "NEEDS_REVIEW", 409, {
+    checkName: "selected_placements_allowed",
+    productId: diagProductId,
+    variantId: diagVariantId,
+    placementId: invalidSelected[0],
+    expected: resolvedAllowed ? Array.from(resolvedAllowedIds!) : config.allowedPlacements,
+    received: selected,
+    reason: "One or more selected placements are disabled, uncalibrated, or not authorized",
+  });
   const flat: Data = {};
   const sourceKeys: Record<string, string> = {};
   let count = 0;
@@ -345,6 +461,33 @@ export async function artwork(
       inherited.add(candidates[0]);
     }
   }
+  const phoneCaseSnapshot: ImmutablePhoneCaseSnapshot | null =
+    isPhoneCase && phoneVerification?.ok
+      ? buildImmutablePhoneCaseSnapshot({
+          productId: diagProductId,
+          product,
+          variant: variant as PhoneCaseVariantRecord,
+          brand: options?.brand,
+          model: options?.model,
+          geometry: phoneVerification.geometry,
+          placementMode: design.placement_mode === "free" ? "free" : "standard",
+          selectedPlacementIds: selected,
+          printMethod: method,
+          locale: options?.locale || "en",
+        })
+      : null;
+  const phoneMaskRes = phoneCaseSnapshot
+    ? resolvePhoneCasePreviewGeometry(
+        { phone_case_snapshot: phoneCaseSnapshot },
+        {
+          placementMode: design.placement_mode === "free" ? "free" : "standard",
+          selectedPlacementIds: selected,
+        },
+      )
+    : null;
+  const phonePreviewGeo: PhoneCasePreviewGeometry | null =
+    phoneMaskRes && phoneMaskRes.ok ? phoneMaskRes.geometry : null;
+
   for (const [key, encoded] of Object.entries(raw)) {
     const parts = key.split(":::");
     if (parts.length === 2 && parts[0] !== source && !inherited.has(key))
@@ -366,20 +509,67 @@ export async function artwork(
     const faceId = Object.keys(config.faces).find(
       (f) => isFaceMatching(f, canonical) || f === canonical,
     );
-    check(faceId && config.faces[faceId].enabled !== false);
-    const area = config.faces[faceId].printArea;
+    check(
+      faceId && config.faces[faceId].enabled !== false,
+      "NEEDS_REVIEW",
+      409,
+      {
+        checkName: "face_enabled",
+        productId: diagProductId,
+        variantId: diagVariantId,
+        faceId: face,
+        expected: enabledFaceIds,
+        received: face,
+        reason: "Face is disabled or missing from product config",
+      },
+    );
+    const configArea = config.faces[faceId].printArea;
+    const blankImageForFace = Array.isArray(product.images)
+      ? product.images.find(
+          (img: Data) =>
+            img?.type === "blank" &&
+            isFaceMatching(img.face, faceId) &&
+            (!isPhoneCase || !variant?.modelId || img.modelId === variant.modelId) &&
+            isColorMatch(img.colorHex || img.color, variant),
+        ) ||
+        (isPhoneCase
+          ? undefined
+          : product.images.find(
+              (img: Data) =>
+                img?.type === "blank" && isFaceMatching(img.face, faceId),
+            ))
+      : undefined;
+    const imageArea = blankImageForFace?.url
+      ? resolveImagePrintAreaGeometry({
+          config: config as any,
+          faceId,
+          currentImage: {
+            imageId: blankImageForFace.id,
+            imageUrl: blankImageForFace.url,
+          },
+        })
+      : null;
     const saved =
       snapshot.printAreas?.[faceId] ??
       snapshot.customization_config?.faces?.[faceId]?.printArea;
-    check(
-      area &&
-        saved &&
-        ["width", "height", "left", "top"].every(
-          (k) => Number.isFinite(area[k]) && saved[k] === area[k],
-        ) &&
-        area.width > 0 &&
-        area.height > 0,
-    );
+    const matchesArea = (candidate: Data | null | undefined) =>
+      !!candidate &&
+      !!saved &&
+      ["width", "height", "left", "top"].every(
+        (k) => Number.isFinite(candidate[k]) && saved[k] === candidate[k],
+      ) &&
+      candidate.width > 0 &&
+      candidate.height > 0;
+    const area = matchesArea(imageArea) ? imageArea : configArea;
+    check(matchesArea(area), "NEEDS_REVIEW", 409, {
+      checkName: "print_area_match",
+      productId: diagProductId,
+      variantId: diagVariantId,
+      faceId,
+      expected: area,
+      received: saved,
+      reason: "Snapshot printArea does not match trusted product calibration",
+    });
     printAreas[faceId] = area;
     const content = decode(encoded);
     check(Array.isArray(content.objects));
@@ -395,6 +585,7 @@ export async function artwork(
     const surface = template?.faces.find(f=>f.id===faceId);
     if(template) check(surface && (face===surface.id || face==="mug_full_wrap") && (surface.space==="STANDALONE_SURFACE") === (face==="mug_full_wrap"));
     const usage = new Map<string,{elements:number,uploads:number,roots:number}>();
+    let faceHasPrintable = false;
     const visit = async (obj: Data, depth: number, parentId?:string): Promise<Data | null> => {
       check(
         obj && typeof obj.type === "string" && depth <= 12 && ++count <= 1000,
@@ -525,17 +716,54 @@ export async function artwork(
             clean.assignedPlacementId = spec.id;
           }
         }
-        check(fitsPrintZone(clean, zone));
-        // Fabric can derive geometry from a path or group. Bound those derived pixels too.
-        if (!clean.clipPath) clean.clipPath = {
-          type:"rect",absolutePositioned:true,originX:"left",originY:"top",
-          left:zone.left,top:zone.top,width:zone.width,height:zone.height,strokeWidth:0,
-        };
+        validateObjectGeometry(clean);
+        // Creative Freedom (MATCHING-03A5D): Elements may extend past the print boundary
+        // and are non-destructively clipped to the approved zone/mask at preview and production.
+        if (
+          objectHasPrintableIntersection(
+            clean,
+            {
+              left: Number(zone.left ?? 0),
+              top: Number(zone.top ?? 0),
+              width: Number(zone.width ?? 0),
+              height: Number(zone.height ?? 0),
+            },
+            isPhoneCase ? phonePreviewGeo : null,
+          )
+        ) {
+          faceHasPrintable = true;
+        }
+        // Non-destructive clip: keep original object transforms intact while bounding
+        // printable pixels to the approved zone (phone cases use exact geometric mask).
+        if (family === "phone_case") {
+          delete clean.clipPath;
+        } else {
+          clean.clipPath = {
+            type: "rect",
+            absolutePositioned: true,
+            originX: "left",
+            originY: "top",
+            left: zone.left,
+            top: zone.top,
+            width: zone.width,
+            height: zone.height,
+            strokeWidth: 0,
+          };
+        }
       }
       for (const p of [clean.assignedPlacementId, clean.placementId].filter(
         Boolean,
       ))
-        check(valid(p, canonical));
+        check(valid(p, canonical), "NEEDS_REVIEW", 409, {
+          checkName: "object_placement_face_match",
+          productId: diagProductId,
+          variantId: diagVariantId,
+          faceId,
+          placementId: p,
+          expected: canonical,
+          received: p,
+          reason: "Object placement is not valid for this face or product config",
+        });
       if (
         obj.type === "image" ||
         obj.name === "sticker" ||
@@ -552,6 +780,11 @@ export async function artwork(
         clean.assetPrice = asset.price;
         clean.name = asset.upload ? "user_upload" : "sticker";
         if (obj.type === "image") clean.src = asset.url;
+        capturedAssets.set(`${asset.id}::${asset.url}`, {
+          id: asset.id,
+          url: asset.url,
+          isCustomUpload: Boolean(asset.upload),
+        });
       } else check(!clean.src);
       if (obj.objects) {
         check(obj.type === "group" && Array.isArray(obj.objects));
@@ -585,9 +818,41 @@ export async function artwork(
       if (c) objects.push(c);
     }
     if (!objects.length) continue;
+    check(faceHasPrintable, "NEEDS_REVIEW", 409, {
+      checkName: "printable_content_required",
+      productId: diagProductId,
+      variantId: diagVariantId,
+      faceId,
+      expected: "at least one visible element intersecting approved print zone/mask",
+      received: objects.length,
+      reason: "Design has no visible printable content inside the approved print area",
+    });
     const normalized: Data = { objects };
     for (const field of ["width", "height", "version", "mugPanoramaSheet"])
       if (content[field] !== undefined) normalized[field] = content[field];
+    const hasV2Calibration =
+      area.mirrorByMethod !== undefined ||
+      area.mirrorMode !== undefined ||
+      area.outputBleedMm !== undefined ||
+      area.safeMarginMm !== undefined ||
+      (family === "hat" && typeof area.mirrorHorizontal === "boolean");
+    const requiresCompleteCoordinates = Boolean(template || hasV2Calibration);
+    if (requiresCompleteCoordinates) {
+      check(
+        content.coordinates && typeof content.coordinates === "object",
+        "NEEDS_REVIEW",
+        409,
+        {
+          checkName: "missing_face_coordinates",
+          productId: diagProductId,
+          variantId: diagVariantId,
+          faceId,
+          expected: "valid face coordinates matching templateRevision",
+          received: content.coordinates ?? null,
+          reason: `Printable face "${face}" is missing valid coordinate reference`,
+        },
+      );
+    }
     if (content.coordinates) {
       const wrap = face === "mug_full_wrap";
       const frame = editorFrame(face, wrap, content.width, content.height, revision);
@@ -596,12 +861,124 @@ export async function artwork(
       const trustedBasis = wrap ? content.mugPanoramaSheet === true && selected.includes("mug_full_wrap")
         : nativeWidth === content.width && nativeHeight === content.height;
       const ids = Array.from(new Set<string>([...selected, ...objects.map(o => o.assignedPlacementId || o.placementId).filter(Boolean)]));
-      const trusted = frame && trustedBasis && faceCoordinates(frame, config, family, product.category,
+      const effectiveConfigForFace =
+        area === configArea
+          ? config
+          : {
+              ...config,
+              faces: {
+                ...config.faces,
+                [faceId]: {
+                  ...config.faces[faceId],
+                  printArea: area,
+                },
+              },
+            };
+      const trusted = frame && trustedBasis && faceCoordinates(frame, effectiveConfigForFace, family, product.category,
         ids, design.placement_mode === "free", design.print_method ?? config.defaultPrintMethod ?? null);
-      // Preserve checkout for an unverified reference; production requires a verified entry.
-      if (trusted && trusted.placements.every(({rect:r}) => Number.isFinite(r.left) && Number.isFinite(r.top) &&
-          r.left >= 0 && r.top >= 0 && r.width > 0 && r.height > 0 && r.left + r.width <= content.width && r.top + r.height <= content.height) &&
-          digest(content.coordinates) === digest(trusted)) {
+      if (hasV2Calibration) {
+        const enforcesLegacyBleedZero =
+          family === "hat" ||
+          family === "phone_case" ||
+          area.outputBleedMm !== undefined ||
+          area.safeMarginMm !== undefined;
+        check(
+          !(typeof area.outputBleedMm === "number" && area.outputBleedMm > 0) &&
+            (!enforcesLegacyBleedZero ||
+              (!(typeof area.bleed === "number" && area.bleed > 0) &&
+                !(typeof area.bleedMm === "number" && area.bleedMm > 0))),
+          "NEEDS_REVIEW",
+          409,
+          {
+            checkName: "output_bleed_unsupported",
+            productId: diagProductId,
+            variantId: diagVariantId,
+            faceId,
+            expected: 0,
+            received: enforcesLegacyBleedZero
+              ? (area.outputBleedMm ?? area.bleed ?? area.bleedMm)
+              : area.outputBleedMm,
+            reason: "External outputBleedMm > 0 is not supported for direct print release",
+          },
+        );
+        check(trusted && typeof trusted === "object", "NEEDS_REVIEW", 409, {
+          checkName: "coordinates_trusted",
+          productId: diagProductId,
+          variantId: diagVariantId,
+          faceId,
+          expected: "valid faceCoordinates",
+          received: trusted ?? null,
+          reason: "Could not resolve trusted coordinate contract for calibrated product",
+        });
+        const trustedCoords = trusted as NonNullable<Exclude<typeof trusted, false>>;
+        check(
+          trustedCoords.mirror === "NONE" || trustedCoords.mirror === "OUTPUT_HORIZONTAL",
+          "NEEDS_REVIEW",
+          409,
+          {
+            checkName: "mirror_decision_required",
+            productId: diagProductId,
+            variantId: diagVariantId,
+            faceId,
+            expected: ["NONE", "OUTPUT_HORIZONTAL"],
+            received: trustedCoords.mirror ?? null,
+            reason: "Explicit mirror decision is required for calibrated print production",
+          },
+        );
+        check(
+          trustedCoords.placements.every(
+            (p) =>
+              typeof p.widthCm === "number" &&
+              typeof p.heightCm === "number" &&
+              p.widthCm > 0 &&
+              p.heightCm > 0 &&
+              Math.abs(p.widthCm / p.heightCm / (p.rect.width / p.rect.height) - 1) <= 0.001,
+          ),
+          "NEEDS_REVIEW",
+          409,
+          {
+            checkName: "aspect_ratio_locked",
+            productId: diagProductId,
+            variantId: diagVariantId,
+            faceId,
+            expected: "<= 0.1% physical/pixel ratio delta",
+            received: trustedCoords.placements.map((p) => ({
+              id: p.id,
+              widthCm: p.widthCm,
+              heightCm: p.heightCm,
+              rect: p.rect,
+            })),
+            reason: "Physical cm and pixel rect aspect ratios diverge beyond 0.1%",
+          },
+        );
+      }
+      const validRects =
+        !!trusted &&
+        trusted.placements.every(
+          ({ rect: r }) =>
+            Number.isFinite(r.left) &&
+            Number.isFinite(r.top) &&
+            r.left >= 0 &&
+            r.top >= 0 &&
+            r.width > 0 &&
+            r.height > 0 &&
+            r.left + r.width <= content.width &&
+            r.top + r.height <= content.height,
+        );
+      const coordinatesMatch = validRects && digest(content.coordinates) === digest(trusted);
+      if (requiresCompleteCoordinates) {
+        check(coordinatesMatch, "NEEDS_REVIEW", 409, {
+          checkName: "coordinates_digest_mismatch",
+          productId: diagProductId,
+          variantId: diagVariantId,
+          faceId,
+          expected: trusted ?? null,
+          received: content.coordinates,
+          reason: `Submitted coordinates for face "${face}" do not match current product calibration`,
+        });
+      }
+      // Preserve checkout for an unverified legacy reference; v2 calibrated & template products fail above.
+      if (coordinatesMatch && trusted) {
         normalized.coordinates = trusted;
         coordinateFaces[face] = trusted;
       }
@@ -611,12 +988,29 @@ export async function artwork(
     flat[face] = { objects: billable };
     sourceKeys[face] = key;
   }
-  check(Object.keys(faces).length);
-  if(template && design.placement_mode!=="free")check(selected.length===new Set(selected).size && selected.every(p=>usedPlacements.has(p)));
-  const method = design.print_method ?? config.defaultPrintMethod ?? null;
-  if (method) check(["DTF", "Sublimation"].includes(method));
-  if (method && config.allowedPrintMethods)
-    check(config.allowedPrintMethods.includes(method));
+  check(Object.keys(faces).length, "NEEDS_REVIEW", 409, {
+    checkName: "non_empty_faces",
+    productId: diagProductId,
+    variantId: diagVariantId,
+    expected: ">= 1 non-empty face",
+    received: 0,
+    reason: "Design contains no printable objects",
+  });
+  if (template && design.placement_mode !== "free")
+    check(
+      selected.length === new Set(selected).size &&
+        selected.every((p) => usedPlacements.has(p)),
+      "NEEDS_REVIEW",
+      409,
+      {
+        checkName: "template_used_placements",
+        productId: diagProductId,
+        variantId: diagVariantId,
+        expected: Array.from(usedPlacements),
+        received: selected,
+        reason: "Template requires every selected placement to contain artwork",
+      },
+    );
   const art: Art = {
     canvas_json: JSON.stringify(faces),
     production_snapshot: JSON.stringify({
@@ -628,6 +1022,10 @@ export async function artwork(
       selectedPlacementIds: selected,
       ...(family === "mug"
         ? { mug_meta: template?.mugMeta ?? resolveMugMeta({ ...product, config }) }
+        : {}),
+      ...(phoneCaseSnapshot ? { phone_case_snapshot: phoneCaseSnapshot } : {}),
+      ...(isPhoneCase && capturedAssets.size > 0
+        ? { assets: Array.from(capturedAssets.values()) }
         : {}),
     }),
     selected_placement_ids: selected,

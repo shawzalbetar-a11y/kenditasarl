@@ -1,8 +1,9 @@
 "use client";
 
+import {DiscoveryNav} from '@/components/discovery/DiscoveryNav';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
-import { Search, ShoppingCart, User, Menu, X, Shirt, Coffee, Sparkles } from 'lucide-react';
+import { Search, ShoppingCart, User, Menu, X, Shirt, Coffee, Sparkles, Smartphone } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
 import { useState, useEffect } from 'react';
 import { useRouter } from '@/i18n/routing';
@@ -15,6 +16,7 @@ import { usePathname } from 'next/navigation';
 
 export default function Header() {
   const t = useTranslations('Header');
+  const discover=useTranslations('Discovery');
   const locale = useLocale();
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -40,6 +42,9 @@ export default function Header() {
     };
   }, []);
 
+  useEffect(()=>{if(!isMobileMenuOpen)return;const toggle=Array.from(document.querySelectorAll<HTMLElement>('[data-shop-toggle]')).find(el=>el.offsetWidth>0);
+    const drawer=document.querySelector<HTMLElement>('[data-mobile-shop] a');drawer?.focus();
+    function escape(e:KeyboardEvent){if(e.key==='Escape'){setIsMobileMenuOpen(false);toggle?.focus();}}document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape);},[isMobileMenuOpen]);
   // Close mobile navigation drawer on route change
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -110,8 +115,8 @@ export default function Header() {
 
     const handleMouseMove = (e: MouseEvent) => {
       if (window.innerWidth >= 768) {
-        // Show header if mouse is in the top 150px
-        setIsHovering(e.clientY < 150);
+        // Show header only when cursor approaches the very top edge so upper page tabs/titles are not obscured
+        setIsHovering(e.clientY < 48);
       }
     };
 
@@ -139,10 +144,10 @@ export default function Header() {
   if (isDesignStudio) {
     return (
       <>
-        {/* DESKTOP VERTICAL NAVIGATION RAIL (Fixed in the side margin) */}
+        {/* DESKTOP VERTICAL NAVIGATION RAIL (Fixed in the side margin — lg+ only to match Studio desktop layout) */}
         <aside
           aria-label="شريط التنقل الجانبي"
-          className="hidden md:flex fixed start-2.5 sm:start-3.5 top-1/2 -translate-y-1/2 z-50 flex-col items-center select-none"
+          className="hidden lg:flex fixed start-2.5 sm:start-3.5 top-1/2 -translate-y-1/2 z-50 flex-col items-center select-none"
         >
           <div className="flex flex-col items-center bg-white/80 hover:bg-white/95 backdrop-blur-xl border border-gray-200/90 hover:border-orange-300 shadow-lg hover:shadow-2xl rounded-3xl p-1.5 transition-all duration-300 gap-1.5 group/dock ring-1 ring-black/5 hover:ring-orange-500/20">
             {/* Logo / Home */}
@@ -152,8 +157,8 @@ export default function Header() {
               title={locale === 'tr' ? 'Ana Sayfa' : locale === 'en' ? 'Home' : 'الرئيسية'}
             >
               <img
-                src="/favicon.svg"
-                alt="Kenditasarl Logo"
+                src="/images/logo-192.png"
+                alt="Kendin Tasarla"
                 className="w-7 h-7 object-contain group-hover/item:scale-110 transition-transform"
               />
               <span className="absolute start-full ms-3 px-2.5 py-1 bg-gray-900/95 backdrop-blur-md text-white text-xs font-bold rounded-xl whitespace-nowrap opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto transition-all shadow-xl z-50 border border-gray-700/60 scale-95 group-hover/item:scale-100">
@@ -200,6 +205,18 @@ export default function Header() {
               <Coffee size={20} className="stroke-[2.2] group-hover/item:scale-110 transition-transform" />
               <span className="absolute start-full ms-3 px-2.5 py-1 bg-gray-900/95 backdrop-blur-md text-white text-xs font-bold rounded-xl whitespace-nowrap opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto transition-all shadow-xl z-50 border border-gray-700/60 scale-95 group-hover/item:scale-100">
                 {t('mugs')}
+              </span>
+            </Link>
+
+            {/* Phone Cases */}
+            <Link
+              href="/phone-cases"
+              className="w-10 h-10 rounded-2xl flex items-center justify-center text-gray-700 hover:text-primary hover:bg-orange-50 transition-all group/item relative cursor-pointer active:scale-95"
+              title={t('phone_cases')}
+            >
+              <Smartphone size={20} className="stroke-[2.2] group-hover/item:scale-110 transition-transform" />
+              <span className="absolute start-full ms-3 px-2.5 py-1 bg-gray-900/95 backdrop-blur-md text-white text-xs font-bold rounded-xl whitespace-nowrap opacity-0 pointer-events-none group-hover/item:opacity-100 group-hover/item:pointer-events-auto transition-all shadow-xl z-50 border border-gray-700/60 scale-95 group-hover/item:scale-100">
+                {t('phone_cases')}
               </span>
             </Link>
 
@@ -268,11 +285,11 @@ export default function Header() {
           </div>
         </aside>
 
-        {/* MOBILE TOP SLIM BAR FOR STUDIO ONLY */}
-        <header className={`md:hidden fixed top-1 left-2 right-2 z-50 flex items-center justify-between px-3 py-1.5 bg-white/95 backdrop-blur-md rounded-2xl border border-gray-200/90 shadow-md transition-all duration-300 ease-in-out ${isStudioDrawerOpen ? '-translate-y-28 opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+        {/* MOBILE / TABLET TOP SLIM BAR FOR STUDIO ONLY (<1024px) */}
+        <header className={`lg:hidden studio-mobile-header fixed top-1 left-2 right-2 z-50 flex items-center justify-between px-3 py-1.5 bg-white/95 backdrop-blur-md rounded-2xl border border-gray-200/90 shadow-md transition-all duration-300 ease-in-out ${isStudioDrawerOpen ? '-translate-y-28 opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
           }`}>
           <Link href="/" className="flex items-center gap-1.5">
-            <img src="/favicon.svg" alt="Kenditasarl Logo" className="h-7 w-7 object-contain drop-shadow-2xs" />
+            <img src="/images/logo-192.png" alt="Kendin Tasarla" className="h-7 w-7 object-contain drop-shadow-2xs" />
             <span className="font-black text-xs tracking-tight text-gray-900">KENDİN TASARLA</span>
           </Link>
           <div className="flex items-center gap-2">
@@ -286,20 +303,20 @@ export default function Header() {
               )}
             </Link>
             <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              data-shop-toggle aria-expanded={isMobileMenuOpen} onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="p-1 text-gray-700"
-              aria-label="Toggle Menu"
+              aria-label={t("products")}
             >
               {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
           </div>
         </header>
 
-        {/* Mobile drawer if opened on mobile */}
+        {/* Mobile drawer if opened on mobile/tablet */}
         {isMobileMenuOpen && (
-          <div className="md:hidden fixed inset-x-2 top-12 z-50 rounded-2xl bg-white/95 backdrop-blur-2xl border border-white/60 shadow-xl overflow-hidden p-2">
+          <div className="lg:hidden fixed inset-x-2 top-12 z-50 rounded-2xl bg-white/95 backdrop-blur-2xl border border-white/60 shadow-xl p-2">
             <div className="px-2 pt-2 pb-3 space-y-1.5 flex flex-col">
-              <Link href="/tshirts" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2.5 rounded-xl text-base font-bold text-gray-800 hover:bg-orange-50/60">
+              <Link href="/products" className="block min-h-11 px-4 py-2 font-bold">{t("products")}</Link><Link href="/matching-collections" className="block min-h-11 px-4 py-2 font-bold">{discover("nav")}</Link><Link href="/products?search=1" className="block min-h-11 px-4 py-2">{discover("find")}</Link><Link href="/tshirts" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2.5 rounded-xl text-base font-bold text-gray-800 hover:bg-orange-50/60">
                 {t('tshirts')}
               </Link>
               <Link href="/hats" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2.5 rounded-xl text-base font-bold text-gray-800 hover:bg-orange-50/60">
@@ -307,6 +324,9 @@ export default function Header() {
               </Link>
               <Link href="/mugs" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2.5 rounded-xl text-base font-bold text-gray-800 hover:bg-orange-50/60">
                 {t('mugs')}
+              </Link>
+              <Link href="/phone-cases" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2.5 rounded-xl text-base font-bold text-gray-800 hover:bg-orange-50/60">
+                {t('phone_cases')}
               </Link>
               <Link href="/design-studio" onClick={() => setIsMobileMenuOpen(false)} className="block px-4 py-2.5 rounded-xl text-base font-black text-primary bg-orange-50">
                 ✨ {t('designYourself')}
@@ -330,16 +350,16 @@ export default function Header() {
 
   return (
     <>
-      <header className={`fixed top-1 md:top-3 left-0 right-0 z-50 w-full px-2 sm:px-4 lg:px-8 transition-all duration-500 flex flex-col items-center pointer-events-none ${shouldHide ? '-translate-y-[150%] opacity-0' : 'translate-y-0 opacity-100'}`}>
+      <header className={`fixed top-1 md:top-3 left-0 right-0 z-50 w-full px-2 sm:px-4 lg:px-8 motion-safe:transition-all motion-safe:duration-200 flex flex-col items-center pointer-events-none ${shouldHide ? '-translate-y-[150%] opacity-0' : 'translate-y-0 opacity-100'}`}>
         <div
-          className={`pointer-events-auto w-full max-w-[1720px] flex flex-col rounded-[2rem] border transition-all duration-500 shadow-xl ${isScrolled || isHovering
+          className={`pointer-events-auto w-full max-w-[1720px] flex flex-col rounded-[2rem] border motion-safe:transition-all motion-safe:duration-200 shadow-xl ${isScrolled || isHovering
               ? 'bg-white/70 backdrop-blur-2xl border-white/40 shadow-black/5'
               : 'bg-white/95 backdrop-blur-xl border-white/60 shadow-black/8'
             }`}
         >
           {/* Announcement Bar (Collapsed completely on Design Studio) */}
           {!isDesignStudio && (
-            <div className={`transition-all duration-500 text-center py-2 text-xs font-bold px-4 flex items-center justify-center rounded-t-[2rem] tracking-wide ${(isScrolled || isHovering) ? 'bg-primary/90 text-white shadow-xs' : 'bg-primary text-white'
+            <div className={`motion-safe:transition-all motion-safe:duration-200 text-center py-2 text-xs font-bold px-4 flex items-center justify-center rounded-t-[2rem] tracking-wide ${(isScrolled || isHovering) ? 'bg-primary/90 text-white shadow-xs' : 'bg-primary text-white'
               }`}>
               {t('announcement')}
             </div>
@@ -352,8 +372,8 @@ export default function Header() {
               <div className="flex-shrink-0 flex items-center z-10">
                 <Link href="/" className="flex items-center gap-2.5 group">
                   <img
-                    src="/favicon.svg"
-                    alt="Kenditasarl Logo"
+                    src="/images/logo-192.png"
+                    alt="Kendin Tasarla"
                     className={`w-auto object-contain transition-all duration-300 drop-shadow-sm group-hover:scale-105 ${isScrolled ? 'h-9 md:h-11' : 'h-11 md:h-13'}`}
                   />
                   <span className="font-black text-xl md:text-2xl tracking-tight text-gray-950 group-hover:text-primary transition-colors hidden sm:inline">
@@ -363,25 +383,17 @@ export default function Header() {
               </div>
 
               {/* Desktop Navigation - Mathematically Centered in Rectangle (Auto-centers regardless of items added) */}
-              <nav className="hidden md:flex items-center justify-center absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 space-x-5 lg:space-x-8 rtl:space-x-reverse pointer-events-auto z-10">
-                <Link href="/tshirts" className="text-gray-800 hover:text-primary transition-colors font-extrabold text-[16px] lg:text-[18px] tracking-wide whitespace-nowrap">
-                  {t('tshirts')}
-                </Link>
-                <Link href="/hats" className="text-gray-800 hover:text-primary transition-colors font-extrabold text-[16px] lg:text-[18px] tracking-wide whitespace-nowrap">
-                  {t('hats')}
-                </Link>
-                <Link href="/mugs" className="text-gray-800 hover:text-primary transition-colors font-extrabold text-[16px] lg:text-[18px] tracking-wide whitespace-nowrap">
-                  {t('mugs')}
-                </Link>
-                <Link href="/design-studio" className="bg-orange-50 hover:bg-orange-100 text-primary border border-orange-200 px-3.5 py-1.5 rounded-full transition-all font-black text-[15px] lg:text-[17px] tracking-wide hover:scale-105 active:scale-95 shadow-2xs inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <span>✨</span>
-                  <span>{t('designYourself')}</span>
-                </Link>
-              </nav>
+              <DiscoveryNav/>
 
               {/* Icons / Actions - 4 Icons enlarged and sharp */}
-              <div className="hidden md:flex items-center space-x-5 lg:space-x-6 rtl:space-x-reverse z-10">
-                <button className="text-gray-700 hover:text-primary transition-colors p-1.5 rounded-full hover:bg-gray-100/80 cursor-pointer" aria-label={t('search')}>
+              <div className="hidden xl:flex items-center space-x-4 lg:space-x-5 rtl:space-x-reverse z-10">
+                <button
+                  type="button"
+                  onClick={() => router.push('/products?search=1')}
+                  className="text-gray-700 hover:text-primary transition-colors p-1.5 rounded-full hover:bg-gray-100/80 cursor-pointer"
+                  aria-label={t('search')}
+                  title={t('search')}
+                >
                   <Search className="w-6 h-6 stroke-[2.2]" />
                 </button>
                 <LanguageSwitcher />
@@ -399,7 +411,7 @@ export default function Header() {
               </div>
 
               {/* Mobile menu button */}
-              <div className="flex items-center md:hidden gap-3 sm:gap-4">
+              <div className="flex items-center xl:hidden gap-3 sm:gap-4">
                 <LanguageSwitcher />
                 <Link href="/cart" className="text-textPrimary relative p-1.5" aria-label={t('cart')}>
                   <ShoppingCart className="w-6 h-6 stroke-[2.2]" />
@@ -410,9 +422,9 @@ export default function Header() {
                   )}
                 </Link>
                 <button
-                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                  data-shop-toggle aria-expanded={isMobileMenuOpen} onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                   className="text-textPrimary hover:text-primary p-1.5 cursor-pointer"
-                  aria-label="Toggle Menu"
+                  aria-label={t("products")}
                 >
                   {isMobileMenuOpen ? <X className="w-7 h-7 stroke-[2.2]" /> : <Menu className="w-7 h-7 stroke-[2.2]" />}
                 </button>
@@ -423,9 +435,9 @@ export default function Header() {
 
         {/* Mobile Navigation Menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden mt-2 pointer-events-auto w-full max-w-6xl rounded-[2rem] bg-white/95 backdrop-blur-2xl border border-white/60 shadow-xl overflow-hidden p-2">
+          <div data-mobile-shop onKeyDown={e=>{if(e.key==="Tab"&&!e.shiftKey&&e.target===e.currentTarget.querySelector("a:last-child"))setIsMobileMenuOpen(false);}} onClick={e=>{if((e.target as Element).closest("a"))setIsMobileMenuOpen(false);}} className="max-h-[calc(100dvh-6rem)] overflow-y-auto xl:hidden mt-2 pointer-events-auto w-full max-w-6xl rounded-[2rem] bg-white/95 backdrop-blur-2xl border border-white/60 shadow-xl overflow-hidden p-2">
             <div className="px-2 pt-2 pb-3 space-y-1.5 flex flex-col">
-              <Link
+              <Link href="/products" className="block min-h-11 px-4 py-2 font-bold">{t("products")}</Link><Link href="/matching-collections" className="block min-h-11 px-4 py-2 font-bold">{discover("nav")}</Link><Link href="/products?search=1" className="block min-h-11 px-4 py-2">{discover("find")}</Link><Link
                 href="/tshirts"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="block px-4 py-3 rounded-xl text-lg font-bold text-gray-800 hover:bg-orange-50/60 hover:text-primary transition-colors"
@@ -445,6 +457,14 @@ export default function Header() {
                 className="block px-4 py-3 rounded-xl text-lg font-bold text-gray-800 hover:bg-orange-50/60 hover:text-primary transition-colors"
               >
                 {t('mugs')}
+              </Link>
+              <Link
+                href="/phone-cases"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center gap-2 px-4 py-3 rounded-xl text-lg font-bold text-gray-800 hover:bg-orange-50/60 hover:text-primary transition-colors"
+              >
+                <Smartphone className="w-5 h-5 text-primary" />
+                <span>{t('phone_cases')}</span>
               </Link>
               <Link
                 href="/design-studio"

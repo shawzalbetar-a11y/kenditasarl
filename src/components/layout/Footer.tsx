@@ -6,7 +6,7 @@ import { Instagram, MessageCircle, Twitter } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 export default function Footer() {
-  const t = useTranslations('Footer');
+  const t = useTranslations('Footer'), d=useTranslations('Discovery');
   const pathname = usePathname();
   const isDesignStudio = pathname?.includes('/design-studio');
 
@@ -21,11 +21,11 @@ export default function Footer() {
 
           <div className="col-span-1 md:col-span-1">
             <Link href="/" className="mb-4 inline-flex items-center gap-2.5 group">
-              <img src="/favicon.svg" alt="Kenditasarl Logo" className="h-10 w-10 object-contain drop-shadow-xs group-hover:scale-105 transition-transform" />
+              <img src="/images/logo-192.png" alt="Kendin Tasarla" className="h-10 w-10 object-contain drop-shadow-xs group-hover:scale-105 transition-transform" />
               <span className="font-black text-xl tracking-tight text-white group-hover:text-primary transition-colors">KENDİN TASARLA</span>
             </Link>
             <p className="text-gray-300 text-sm mb-6">
-              Platformumuzda kendi tasarımınızı oluşturun veya hazır ürünlerimizden sipariş verin.
+              {t('tagline')}
             </p>
             <div className="flex space-x-4 rtl:space-x-reverse">
               <a href="#" className="text-gray-400 hover:text-primary transition-colors">
@@ -41,16 +41,17 @@ export default function Footer() {
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold mb-4 text-white">Mağaza</h3>
+            <h3 className="text-lg font-semibold mb-4 text-white">{t('shopHeading')}</h3>
             <ul className="space-y-2">
-              <li><Link href="/tshirts" className="text-gray-300 hover:text-primary transition-colors text-sm">Tişörtler</Link></li>
-              <li><Link href="/hats" className="text-gray-300 hover:text-primary transition-colors text-sm">Şapkalar</Link></li>
-              <li><Link href="/mugs" className="text-gray-300 hover:text-primary transition-colors text-sm">Kupalar</Link></li>
+              <li><Link href="/matching-collections" className="text-gray-300 hover:text-primary">{d("nav")}</Link></li><li><Link href="/tshirts" className="text-gray-300 hover:text-primary transition-colors text-sm">{t('tshirts')}</Link></li>
+              <li><Link href="/hats" className="text-gray-300 hover:text-primary transition-colors text-sm">{t('hats')}</Link></li>
+              <li><Link href="/mugs" className="text-gray-300 hover:text-primary transition-colors text-sm">{t('mugs')}</Link></li>
+              <li><Link href="/phone-cases" className="text-gray-300 hover:text-primary transition-colors text-sm">{t('phone_cases')}</Link></li>
             </ul>
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold mb-4 text-white">Kurumsal</h3>
+            <h3 className="text-lg font-semibold mb-4 text-white">{t('corporateHeading')}</h3>
             <ul className="space-y-2">
               <li><Link href="/about" className="text-gray-300 hover:text-primary transition-colors text-sm">{t('about')}</Link></li>
               <li><Link href="/contact" className="text-gray-300 hover:text-primary transition-colors text-sm">{t('contact')}</Link></li>
@@ -60,16 +61,16 @@ export default function Footer() {
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold mb-4 text-white">Bülten</h3>
-            <p className="text-gray-300 text-sm mb-4">Yeni ürünler ve kampanyalardan haberdar olmak için e-bültene kayıt olun.</p>
+            <h3 className="text-lg font-semibold mb-4 text-white">{t('newsletterHeading')}</h3>
+            <p className="text-gray-300 text-sm mb-4">{t('newsletterDesc')}</p>
             <form className="flex gap-2">
               <input
                 type="email"
-                placeholder="E-posta adresiniz"
+                placeholder={t('newsletterPlaceholder')}
                 className="bg-gray-800 border border-gray-700 text-white px-3 py-2 rounded-md text-sm w-full focus:outline-none focus:border-primary"
               />
               <button className="bg-primary hover:bg-opacity-90 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors">
-                Kayıt
+                {t('newsletterBtn')}
               </button>
             </form>
           </div>

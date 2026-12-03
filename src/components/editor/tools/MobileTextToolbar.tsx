@@ -38,56 +38,56 @@ export interface MobileTextToolbarProps {
 
 export interface FontItem {
   name: string;
-  label: string;
+  desc: { ar: string; tr: string; en: string };
   category: 'arabic' | 'latin' | 'display';
 }
 
 const FONTS: FontItem[] = [
-  // 1. الخطوط العربية الفاخرة (Arabic Master Fonts)
-  { name: 'Cairo', label: 'Cairo (كوفي حديث)', category: 'arabic' },
-  { name: 'Alexandria', label: 'Alexandria (هندسي فخم)', category: 'arabic' },
-  { name: 'Tajawal', label: 'Tajawal (عصري متوازن)', category: 'arabic' },
-  { name: 'Almarai', label: 'Almarai (رسمي أنيق)', category: 'arabic' },
-  { name: 'Changa', label: 'Changa (ستريت وير عريض)', category: 'arabic' },
-  { name: 'Lalezar', label: 'Lalezar (عريض مسرحي)', category: 'arabic' },
-  { name: 'Amiri', label: 'Amiri (نسخ كلاسيكي)', category: 'arabic' },
-  { name: 'Aref Ruqaa', label: 'Aref Ruqaa (رقعة تراثي)', category: 'arabic' },
-  { name: 'Marhey', label: 'Marhey (حر مرح)', category: 'arabic' },
-  { name: 'Readex Pro', label: 'Readex Pro (مودرن نظيف)', category: 'arabic' },
-  { name: 'Reem Kufi', label: 'Reem Kufi (كوفي أصيل)', category: 'arabic' },
-  { name: 'El Messiri', label: 'El Messiri (فني انسيابي)', category: 'arabic' },
-  { name: 'Rubik', label: 'Rubik (ناعم عربي/تركي)', category: 'arabic' },
+  // 1. Arabic Master Fonts (Technical font names stay untranslated; style descriptors localized)
+  { name: 'Cairo', desc: { ar: 'كوفي حديث', tr: 'Modern Kufi', en: 'Modern Kufi' }, category: 'arabic' },
+  { name: 'Alexandria', desc: { ar: 'هندسي فخم', tr: 'Geometrik', en: 'Geometric' }, category: 'arabic' },
+  { name: 'Tajawal', desc: { ar: 'عصري متوازن', tr: 'Modern Dengeli', en: 'Balanced Modern' }, category: 'arabic' },
+  { name: 'Almarai', desc: { ar: 'رسمي أنيق', tr: 'Zarif Resmi', en: 'Clean Formal' }, category: 'arabic' },
+  { name: 'Changa', desc: { ar: 'ستريت وير عريض', tr: 'Kalın Sokak', en: 'Bold Streetwear' }, category: 'arabic' },
+  { name: 'Lalezar', desc: { ar: 'عريض مسرحي', tr: 'Kalın Başlık', en: 'Display Bold' }, category: 'arabic' },
+  { name: 'Amiri', desc: { ar: 'نسخ كلاسيكي', tr: 'Klasik Nesh', en: 'Classic Naskh' }, category: 'arabic' },
+  { name: 'Aref Ruqaa', desc: { ar: 'رقعة تراثي', tr: 'Geleneksel Rika', en: 'Traditional Ruqaa' }, category: 'arabic' },
+  { name: 'Marhey', desc: { ar: 'حر مرح', tr: 'Eğlenceli', en: 'Playful' }, category: 'arabic' },
+  { name: 'Readex Pro', desc: { ar: 'مودرن نظيف', tr: 'Sade Modern', en: 'Clean Modern' }, category: 'arabic' },
+  { name: 'Reem Kufi', desc: { ar: 'كوفي أصيل', tr: 'Özgün Kufi', en: 'Authentic Kufi' }, category: 'arabic' },
+  { name: 'El Messiri', desc: { ar: 'فني انسيابي', tr: 'Akıcı Sanatsal', en: 'Artistic Flow' }, category: 'arabic' },
+  { name: 'Rubik', desc: { ar: 'ناعم عربي/تركي', tr: 'Yumuşak', en: 'Soft Rounded' }, category: 'arabic' },
 
-  // 2. خطوط التيشيرتات والستريت وير الإنجليزية والتركية (Streetwear, Bold & Display - Latin Extended)
-  { name: 'Bebas Neue', label: 'Bebas Neue (كابيتال بارز)', category: 'display' },
-  { name: 'Anton', label: 'Anton (عريض وجريء)', category: 'display' },
-  { name: 'Oswald', label: 'Oswald (رياضي مكثف)', category: 'display' },
-  { name: 'Permanent Marker', label: 'Permanent Marker (جرافيتي)', category: 'display' },
-  { name: 'Righteous', label: 'Righteous (ريترو مستقبلي)', category: 'display' },
-  { name: 'Pacifico', label: 'Pacifico (يدوي متصل Script)', category: 'display' },
+  // 2. Streetwear, Bold & Display Fonts
+  { name: 'Bebas Neue', desc: { ar: 'كابيتال بارز', tr: 'Büyük Harf', en: 'All-Caps Bold' }, category: 'display' },
+  { name: 'Anton', desc: { ar: 'عريض وجريء', tr: 'Güçlü & Kalın', en: 'Heavy Bold' }, category: 'display' },
+  { name: 'Oswald', desc: { ar: 'رياضي مكثف', tr: 'Sıkı Sportif', en: 'Condensed Sport' }, category: 'display' },
+  { name: 'Permanent Marker', desc: { ar: 'جرافيتي', tr: 'Grafiti', en: 'Marker Graffiti' }, category: 'display' },
+  { name: 'Righteous', desc: { ar: 'ريترو مستقبلي', tr: 'Retro Modern', en: 'Retro Display' }, category: 'display' },
+  { name: 'Pacifico', desc: { ar: 'يدوي متصل', tr: 'El Yazısı', en: 'Brush Script' }, category: 'display' },
 
-  // 3. الخطوط العالمية والحديثة (Modern Clean Latin & Turkish)
-  { name: 'Montserrat', label: 'Montserrat (مودرن عالمي)', category: 'latin' },
-  { name: 'Playfair Display', label: 'Playfair (سيريف فخم)', category: 'latin' },
-  { name: 'Inter', label: 'Inter (تكنولوجي واضح)', category: 'latin' },
-  { name: 'Roboto', label: 'Roboto (نظيف ومتوازن)', category: 'latin' },
-  { name: 'Ubuntu', label: 'Ubuntu (حيوي جذاب)', category: 'latin' },
-  { name: 'Open Sans', label: 'Open Sans (بسيط وناعم)', category: 'latin' },
-  { name: 'Arial', label: 'Arial (قياسي)', category: 'latin' },
+  // 3. Modern Clean Latin & Turkish Fonts
+  { name: 'Montserrat', desc: { ar: 'مودرن عالمي', tr: 'Modern', en: 'Modern Sans' }, category: 'latin' },
+  { name: 'Playfair Display', desc: { ar: 'سيريف فخم', tr: 'Zarif Serif', en: 'Luxury Serif' }, category: 'latin' },
+  { name: 'Inter', desc: { ar: 'تكنولوجي واضح', tr: 'Net & Modern', en: 'Crisp UI' }, category: 'latin' },
+  { name: 'Roboto', desc: { ar: 'نظيف ومتوازن', tr: 'Dengeli', en: 'Clean Balanced' }, category: 'latin' },
+  { name: 'Ubuntu', desc: { ar: 'حيوي جذاب', tr: 'Dinamik', en: 'Dynamic' }, category: 'latin' },
+  { name: 'Open Sans', desc: { ar: 'بسيط وناعم', tr: 'Sade', en: 'Simple & Clean' }, category: 'latin' },
+  { name: 'Arial', desc: { ar: 'قياسي', tr: 'Standart', en: 'Standard' }, category: 'latin' },
 ];
 
-const QUICK_COLORS = [
-  { hex: '#000000', label: 'أسود' },
-  { hex: '#FFFFFF', label: 'أبيض', border: true },
-  { hex: '#FF5A36', label: 'برتقالي' },
-  { hex: '#EF4444', label: 'أحمر' },
-  { hex: '#3B82F6', label: 'أزرق' },
-  { hex: '#10B981', label: 'أخضر' },
-  { hex: '#F59E0B', label: 'ذهبي' },
-  { hex: '#8B5CF6', label: 'بنفسجي' },
-  { hex: '#EC4899', label: 'وردي' },
-  { hex: '#1E293B', label: 'كحلي' },
-  { hex: '#6B7280', label: 'رمادي' },
+const QUICK_COLORS: Array<{ hex: string; label: { ar: string; tr: string; en: string }; border?: boolean }> = [
+  { hex: '#000000', label: { ar: 'أسود', tr: 'Siyah', en: 'Black' } },
+  { hex: '#FFFFFF', label: { ar: 'أبيض', tr: 'Beyaz', en: 'White' }, border: true },
+  { hex: '#FF5A36', label: { ar: 'برتقالي', tr: 'Turuncu', en: 'Orange' } },
+  { hex: '#EF4444', label: { ar: 'أحمر', tr: 'Kırmızı', en: 'Red' } },
+  { hex: '#3B82F6', label: { ar: 'أزرق', tr: 'Mavi', en: 'Blue' } },
+  { hex: '#10B981', label: { ar: 'أخضر', tr: 'Yeşil', en: 'Green' } },
+  { hex: '#F59E0B', label: { ar: 'ذهبي', tr: 'Altın', en: 'Gold' } },
+  { hex: '#8B5CF6', label: { ar: 'بنفسجي', tr: 'Mor', en: 'Purple' } },
+  { hex: '#EC4899', label: { ar: 'وردي', tr: 'Pembe', en: 'Pink' } },
+  { hex: '#1E293B', label: { ar: 'كحلي', tr: 'Lacivert', en: 'Navy' } },
+  { hex: '#6B7280', label: { ar: 'رمادي', tr: 'Gri', en: 'Gray' } },
 ];
 
 export default function MobileTextToolbar({
@@ -102,6 +102,7 @@ export default function MobileTextToolbar({
   onAddNewText,
 }: MobileTextToolbarProps) {
   const isRtl = locale === 'ar';
+  const langKey: 'ar' | 'tr' | 'en' = locale === 'tr' ? 'tr' : locale === 'en' ? 'en' : 'ar';
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const [textProps, setTextProps] = useState({
@@ -368,7 +369,7 @@ export default function MobileTextToolbar({
                     : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                 )}
               >
-                {f.label}
+                {`${f.name} (${f.desc[langKey]})`}
               </button>
             ))}
           </div>
@@ -384,6 +385,7 @@ export default function MobileTextToolbar({
         {/* Module 1: Done / Deselect Button */}
         <button
           type="button"
+          data-testid="mobile-text-toolbar-done"
           onClick={onDeselect}
           className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs shrink-0 active:scale-95 shadow-xs cursor-pointer"
           title={locale === 'tr' ? 'Düzenlemeyi Tamamla' : locale === 'en' ? 'Finish Editing' : 'إنهاء وتأكيد'}
@@ -446,7 +448,8 @@ export default function MobileTextToolbar({
                     isSelected ? "ring-2 ring-offset-1 ring-amber-500 scale-110 shadow-xs z-10" : "hover:scale-105"
                   )}
                   style={{ backgroundColor: c.hex }}
-                  title={c.label}
+                  title={c.label[langKey]}
+                  aria-label={c.label[langKey]}
                 />
               );
             })}
@@ -544,7 +547,8 @@ export default function MobileTextToolbar({
             type="button"
             onClick={() => adjustFontSize(-2)}
             className="w-7 h-7 flex items-center justify-center rounded-lg bg-white hover:bg-slate-200 text-slate-700 active:scale-90 transition cursor-pointer shadow-2xs font-bold"
-            title="تصغير الخط"
+            title={locale === 'tr' ? 'Yazı boyutunu küçült' : locale === 'en' ? 'Decrease font size' : 'تصغير الخط'}
+            aria-label={locale === 'tr' ? 'Yazı boyutunu küçült' : locale === 'en' ? 'Decrease font size' : 'تصغير الخط'}
           >
             <Minus size={13} />
           </button>
@@ -557,7 +561,8 @@ export default function MobileTextToolbar({
             type="button"
             onClick={() => adjustFontSize(2)}
             className="w-7 h-7 flex items-center justify-center rounded-lg bg-white hover:bg-slate-200 text-slate-700 active:scale-90 transition cursor-pointer shadow-2xs font-bold"
-            title="تكبير الخط"
+            title={locale === 'tr' ? 'Yazı boyutunu büyüt' : locale === 'en' ? 'Increase font size' : 'تكبير الخط'}
+            aria-label={locale === 'tr' ? 'Yazı boyutunu büyüt' : locale === 'en' ? 'Increase font size' : 'تكبير الخط'}
           >
             <Plus size={13} />
           </button>

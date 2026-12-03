@@ -5,6 +5,10 @@ export interface ProductImageItem {
   face: 'front' | 'back' | 'right' | 'left' | 'right_shoulder' | 'left_shoulder' | 'collar' | 'other';
   angle?: 'straight' | 'tilted_45' | 'top_down' | 'bottom_up' | 'flat_lay' | 'hanging' | 'model';
   colorHex?: string;
+  variantKey?: string;
+  brandId?: string;
+  modelId?: string;
+  galleryExtra?: boolean;
   title?: string;
   printArea?: {
     x: number;
@@ -18,6 +22,11 @@ export interface ProductImageItem {
     targetDPI?: number;
     printMethod?: string;
     bleed?: number;
+    safeMarginMm?: number;
+    outputBleedMm?: number;
+    mirrorHorizontal?: boolean;
+    mirrorMode?: 'NONE' | 'OUTPUT_HORIZONTAL';
+    mirrorByMethod?: Partial<Record<'DTF' | 'Sublimation', 'NONE' | 'OUTPUT_HORIZONTAL'>>;
     placementId?: string;
     offsetFromCollarCm?: number;
   };
@@ -25,6 +34,8 @@ export interface ProductImageItem {
 
 export interface PrintArea {
   mirrorHorizontal?: boolean;
+  mirrorMode?: 'NONE' | 'OUTPUT_HORIZONTAL';
+  mirrorByMethod?: Partial<Record<PrintMethodType, 'NONE' | 'OUTPUT_HORIZONTAL'>>;
   id: string;
   name: string;
   width: number;
@@ -33,7 +44,9 @@ export interface PrintArea {
   left: number;
   shape?: 'rectangle' | 'circle';
   clipPath?: string;
-  bleed?: number; // Bleed in millimeters (default 0)
+  bleed?: number; // Legacy external bleed in millimeters (default 0)
+  safeMarginMm?: number; // Visual safe guide inside print rectangle (never expands output PNG)
+  outputBleedMm?: number; // External output expansion bleed in millimeters (currently must be 0)
 
   // High-Resolution Native Calibration coordinates (Unscaled Image Space)
   nativeWidth?: number;
@@ -62,6 +75,8 @@ export interface ImageSpecificGeometry {
   imageUrl?: string;
   faceId?: string;
   angle?: string;
+  variantKey?: string;
+  modelId?: string;
   nativeWidth: number;
   nativeHeight: number;
   printArea: PrintArea;
@@ -113,6 +128,23 @@ export interface CustomizationConfig {
     magicRevealCoverColor?: string;
     handleMarginCm?: number;
     supportsFullWrap?: boolean;
+  };
+  hat_meta?: {
+    hatStyle?: string;
+    [key: string]: any;
+  };
+  phone_case_meta?: {
+    schemaVersion?: number;
+    selectionMode?: 'single_model' | 'multi_model';
+    caseType?: string;
+    material?: string;
+    printTechnology?: string;
+    printableFaces?: string[];
+    brandIds?: string[];
+    modelIds?: string[];
+    masks?: Record<string, any>;
+    variantMetadata?: Record<string, any>;
+    [key: string]: any;
   };
 
   // Custom calibrated placement coordinates per product (mapped by placementId)
@@ -209,6 +241,23 @@ export function normalizePrintArea(pa?: Partial<PrintArea> | null, defaultId: st
     result.physicalHeightCm = pa.physicalHeightCm;
   }
   if (typeof pa?.mirrorHorizontal === 'boolean') result.mirrorHorizontal = pa.mirrorHorizontal;
+  if (pa?.mirrorMode === 'NONE' || pa?.mirrorMode === 'OUTPUT_HORIZONTAL') {
+    result.mirrorMode = pa.mirrorMode;
+  }
+  if (pa?.mirrorByMethod && typeof pa.mirrorByMethod === 'object') {
+    const cleanMethods: Partial<Record<PrintMethodType, 'NONE' | 'OUTPUT_HORIZONTAL'>> = {};
+    for (const m of ['DTF', 'Sublimation'] as const) {
+      const val = pa.mirrorByMethod[m];
+      if (val === 'NONE' || val === 'OUTPUT_HORIZONTAL') cleanMethods[m] = val;
+    }
+    if (Object.keys(cleanMethods).length > 0) result.mirrorByMethod = cleanMethods;
+  }
+  if (typeof pa?.safeMarginMm === 'number' && Number.isFinite(pa.safeMarginMm) && pa.safeMarginMm >= 0) {
+    result.safeMarginMm = pa.safeMarginMm;
+  }
+  if (typeof pa?.outputBleedMm === 'number' && Number.isFinite(pa.outputBleedMm) && pa.outputBleedMm >= 0) {
+    result.outputBleedMm = pa.outputBleedMm;
+  }
   if (typeof pa?.targetDPI === 'number') {
     result.targetDPI = pa.targetDPI;
   }
@@ -415,20 +464,41 @@ export const CATEGORY_CUSTOMIZATION_DEFAULTS: Record<string, CustomizationConfig
     defaultPlacementId: 'mug_full_wrap',
     faces: {
       front: {
-        name: 'Wrap Around',
+        name: 'Front',
         enabled: true,
         printArea: {
           id: 'front',
-          name: 'Wrap Area',
-          width: 280,
-          height: 140,
-          top: 180,
-          left: 60,
-          bleed: 3,
-          physicalWidthCm: 23,
-          physicalHeightCm: 9.5,
+          name: 'Front Area',
+          nativeWidth: 1000,
+          nativeHeight: 1000,
+          width: 1000,
+          height: 1000,
+          top: 0,
+          left: 0,
+          bleed: 0,
+          physicalWidthCm: 8.5,
+          physicalHeightCm: 9,
           targetDPI: 300,
-          printMethod: 'Sublimation'
+          printMethod: 'Sublimation',
+        }
+      },
+      back: {
+        name: 'Back',
+        enabled: true,
+        printArea: {
+          id: 'back',
+          name: 'Back Area',
+          nativeWidth: 1000,
+          nativeHeight: 1000,
+          width: 1000,
+          height: 1000,
+          top: 0,
+          left: 0,
+          bleed: 0,
+          physicalWidthCm: 8.5,
+          physicalHeightCm: 9,
+          targetDPI: 300,
+          printMethod: 'Sublimation',
         }
       }
     }
@@ -446,20 +516,106 @@ export const CATEGORY_CUSTOMIZATION_DEFAULTS: Record<string, CustomizationConfig
     allowFreeMode: true,
     allowedPlacements: ['hat_front_crown', 'hat_left_side', 'hat_right_side', 'hat_back_arch'],
     defaultPlacementId: 'hat_front_crown',
+    hat_meta: {
+      hatStyle: 'baseball',
+    },
     faces: {
       front: {
-        name: 'Front Patch',
+        name: 'Front Crown',
         enabled: true,
         printArea: {
           id: 'front',
-          name: 'Front Panel',
-          width: 140,
-          height: 80,
-          top: 180,
-          left: 130,
-          bleed: 2,
+          name: 'Front Crown Panel',
+          placementId: 'hat_front_crown',
+          nativeWidth: 1000,
+          nativeHeight: 1000,
+          width: 440,
+          height: 220,
+          top: 340,
+          left: 280,
+          bleed: 0,
+          safeMarginMm: 2,
+          outputBleedMm: 0,
+          mirrorHorizontal: false,
+          mirrorMode: 'NONE',
+          mirrorByMethod: { DTF: 'NONE', Sublimation: 'NONE' },
           physicalWidthCm: 11,
           physicalHeightCm: 5.5,
+          targetDPI: 300,
+          printMethod: 'DTF'
+        }
+      },
+      back: {
+        name: 'Back Arch',
+        enabled: true,
+        printArea: {
+          id: 'back',
+          name: 'Back Arch Panel',
+          placementId: 'hat_back_arch',
+          nativeWidth: 1000,
+          nativeHeight: 1000,
+          width: 320,
+          height: 120,
+          top: 360,
+          left: 340,
+          bleed: 0,
+          safeMarginMm: 2,
+          outputBleedMm: 0,
+          mirrorHorizontal: false,
+          mirrorMode: 'NONE',
+          mirrorByMethod: { DTF: 'NONE', Sublimation: 'NONE' },
+          physicalWidthCm: 8,
+          physicalHeightCm: 3,
+          targetDPI: 300,
+          printMethod: 'DTF'
+        }
+      },
+      right_shoulder: {
+        name: 'Right Side',
+        enabled: true,
+        printArea: {
+          id: 'right_shoulder',
+          name: 'Right Side Panel',
+          placementId: 'hat_right_side',
+          nativeWidth: 1000,
+          nativeHeight: 1000,
+          width: 240,
+          height: 160,
+          top: 400,
+          left: 380,
+          bleed: 0,
+          safeMarginMm: 2,
+          outputBleedMm: 0,
+          mirrorHorizontal: false,
+          mirrorMode: 'NONE',
+          mirrorByMethod: { DTF: 'NONE', Sublimation: 'NONE' },
+          physicalWidthCm: 6,
+          physicalHeightCm: 4,
+          targetDPI: 300,
+          printMethod: 'DTF'
+        }
+      },
+      left_shoulder: {
+        name: 'Left Side',
+        enabled: true,
+        printArea: {
+          id: 'left_shoulder',
+          name: 'Left Side Panel',
+          placementId: 'hat_left_side',
+          nativeWidth: 1000,
+          nativeHeight: 1000,
+          width: 240,
+          height: 160,
+          top: 400,
+          left: 380,
+          bleed: 0,
+          safeMarginMm: 2,
+          outputBleedMm: 0,
+          mirrorHorizontal: false,
+          mirrorMode: 'NONE',
+          mirrorByMethod: { DTF: 'NONE', Sublimation: 'NONE' },
+          physicalWidthCm: 6,
+          physicalHeightCm: 4,
           targetDPI: 300,
           printMethod: 'DTF'
         }

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslations, useLocale } from 'next-intl';
+import AssetPreviewImage from './AssetPreviewImage';
 
 export interface UserUploadItem {
   id: string;
@@ -43,6 +44,9 @@ interface UserMediaSidebarProps {
   onDeleteRecent?: (id: string) => void;
   isUploading?: boolean;
   locale?: string;
+  variant?: 'floating' | 'docked';
+  isCollapsed?: boolean;
+  onToggleCollapse?: (collapsed: boolean) => void;
 }
 
 // Complete fallback translations dictionary across all 3 supported languages
@@ -134,46 +138,52 @@ export default function UserMediaSidebar({
   onDeleteRecent,
   isUploading = false,
   locale: propLocale,
+  variant = 'docked',
+  isCollapsed: controlledCollapsed,
+  onToggleCollapse,
 }: UserMediaSidebarProps) {
   const t = useTranslations('Editor');
   const hookLocale = useLocale();
   const currentLocale = propLocale || hookLocale || 'ar';
   const isRtl = currentLocale === 'ar';
 
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+  const [internalCollapsed, setInternalCollapsed] = useState<boolean>(true);
+  const isCollapsed = typeof controlledCollapsed === 'boolean' ? controlledCollapsed : internalCollapsed;
   const [activeTab, setActiveTab] = useState<'uploads' | 'recents'>('uploads');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Multilingual label getter with robust fallback
+  // Multilingual label getter using next-intl t.has() so missing keys never log MISSING_MESSAGE
   const getLabel = (key: string): string => {
-    try {
-      const val = t(key);
-      if (val && !val.includes(key)) return val;
-    } catch { }
+    if (t.has(key)) {
+      return t(key);
+    }
     return TRANSLATIONS[key]?.[currentLocale] || TRANSLATIONS[key]?.['ar'] || key;
   };
 
-  // Default open on desktop so user immediately sees their designs, collapsed on mobile
+  // Collapsed by default across desktop & mobile; respect user preference stored in localStorage
   useEffect(() => {
+    if (typeof controlledCollapsed === 'boolean') return;
     try {
       if (typeof window !== 'undefined') {
         const saved = localStorage.getItem('studio_user_media_collapsed');
         if (saved !== null) {
-          setIsCollapsed(saved === 'true');
-        } else if (window.innerWidth < 1024) {
-          setIsCollapsed(true);
+          setInternalCollapsed(saved === 'true');
         } else {
-          setIsCollapsed(false);
+          setInternalCollapsed(true);
         }
       }
     } catch { }
-  }, []);
+  }, [controlledCollapsed]);
 
   const toggleCollapse = (collapsed: boolean) => {
-    setIsCollapsed(collapsed);
-    try {
-      localStorage.setItem('studio_user_media_collapsed', String(collapsed));
-    } catch { }
+    if (onToggleCollapse) {
+      onToggleCollapse(collapsed);
+    } else {
+      setInternalCollapsed(collapsed);
+      try {
+        localStorage.setItem('studio_user_media_collapsed', String(collapsed));
+      } catch { }
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -188,8 +198,11 @@ export default function UserMediaSidebar({
 
   const totalItemsCount = userUploads.length + recentAssets.length;
 
-  // Render Collapsed Pill Button (Hidden on Mobile, Desktop Only)
+  // When docked and collapsed, toggle button lives cleanly in the canvas controls bar (zero canvas overlap)
   if (isCollapsed) {
+    if (variant === 'docked') {
+      return null;
+    }
     return (
       <div
         dir={isRtl ? 'rtl' : 'ltr'}
@@ -197,6 +210,7 @@ export default function UserMediaSidebar({
       >
         <button
           type="button"
+          id="userMediaToggleBtn"
           onClick={() => toggleCollapse(false)}
           className="group flex items-center gap-2 bg-white/95 backdrop-blur-md px-3 py-2 rounded-2xl shadow-xl border border-gray-200/90 hover:border-blue-500 hover:bg-white text-gray-800 transition-all duration-200 active:scale-95 cursor-pointer"
           title={getLabel('showMyDesigns')}
@@ -221,16 +235,15 @@ export default function UserMediaSidebar({
     );
   }
 
-  // Render Expanded 2-Column Grid Drawer Panel (Hidden on Mobile, Desktop Only)
+  // Render Expanded 2-Column Grid Drawer Panel (Docked Flex Sibling on Desktop — zero overlap with Canvas / Floating Toolbar / Material Hint)
   return (
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
+      data-testid="user-media-panel"
       className={cn(
-        "hidden lg:flex absolute top-3 sm:top-4 end-3 xl:end-4 z-40",
-        "w-72 sm:w-80 max-w-[calc(100vw-24px)]",
-        "bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-gray-200/90",
-        "flex-col transition-all duration-300 animate-in fade-in select-none pointer-events-auto",
-        "max-h-[calc(100vh-200px)] sm:max-h-[calc(100%-24px)]"
+        variant === 'docked'
+          ? "hidden lg:flex w-64 xl:w-72 h-full shrink-0 border-s border-slate-200 bg-white/98 flex-col transition-all duration-200 select-none pointer-events-auto overflow-hidden z-20"
+          : "hidden lg:flex absolute top-3 sm:top-4 end-3 xl:end-4 z-40 w-72 sm:w-80 max-w-[calc(100vw-24px)] bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-gray-200/90 flex-col transition-all duration-300 animate-in fade-in select-none pointer-events-auto max-h-[calc(100vh-200px)] sm:max-h-[calc(100%-24px)]"
       )}
     >
       {/* Panel Header */}
@@ -248,6 +261,7 @@ export default function UserMediaSidebar({
           {/* Eye Hide / Collapse Toggle Button */}
           <button
             type="button"
+            data-testid="user-media-collapse-btn"
             onClick={() => toggleCollapse(true)}
             className="p-1.5 text-gray-400 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-all cursor-pointer active:scale-90"
             title={getLabel('hidePanel')}
@@ -326,7 +340,10 @@ export default function UserMediaSidebar({
       </div>
 
       {/* 2-Column Grid Layout - Solid minimum height and scrollable area */}
-      <div className="flex-1 overflow-y-auto p-2.5 min-h-[190px] max-h-[min(380px,calc(100vh-340px))] custom-scrollbar">
+      <div className={cn(
+        "flex-1 overflow-y-auto p-2.5 custom-scrollbar",
+        variant === 'docked' ? "min-h-0" : "min-h-[190px] max-h-[min(380px,calc(100vh-340px))]"
+      )}>
         {activeTab === 'uploads' ? (
           userUploads.length === 0 ? (
             <div
@@ -416,11 +433,13 @@ export default function UserMediaSidebar({
                   className="group relative aspect-square bg-gray-50/80 hover:bg-amber-50/30 rounded-2xl border border-gray-200/90 hover:border-amber-500 transition-all p-2 flex items-center justify-center shadow-xs hover:shadow-md cursor-pointer overflow-hidden"
                   title={item.name || getLabel('clickToAddCanvas')}
                 >
-                  <img
-                    src={item.url}
+                  <AssetPreviewImage
+                    asset={item}
                     alt={item.name || "Sticker"}
                     className="w-full h-full object-contain pointer-events-none group-hover:scale-105 transition-transform duration-200"
-                    loading="lazy"
+                    errorLabel={t('imageLoadFailed')}
+                    protectedLabel={t('protectedAssetPreview')}
+                    eager={true}
                   />
 
                   {/* Price Tag if paid */}

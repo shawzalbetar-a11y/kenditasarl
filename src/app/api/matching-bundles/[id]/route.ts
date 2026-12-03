@@ -30,9 +30,16 @@ export async function GET(
 
     const itemsSnap = await bundleRef.collection("items").get();
     const items = itemsSnap.docs.map((d) => d.data());
+    let master;
+    if(new URL(request.url).searchParams.has('studio')){
+      const doc=await db.collection('master_designs').doc(data.masterDesignId).get();
+      if(!doc.exists || doc.get('userId')!==uid)return NextResponse.json({error:'FORBIDDEN'},{status:403});
+      if(doc.get('revisionHash')!==data.masterRevisionHash)return NextResponse.json({error:'STALE_MASTER_REVISION'},{status:409});
+      master=doc.data();
+    }
 
     return NextResponse.json({
-      bundle: {
+      ...(master?{master}:{}),bundle: {
         id: snap.id,
         ...data,
         items: items.length > 0 ? items : (data.items || []),
@@ -86,8 +93,8 @@ export async function PUT(
       masterRevision: body.masterRevision || snap.data()?.masterRevision || 1,
       masterRevisionHash:
         body.masterRevisionHash || snap.data()?.masterRevisionHash,
-      status: body.status || "draft",
-      items: body.items || [],
+      status: "draft",
+      items: Array.isArray(body.items)?body.items.map((item:any)=>({...item,bundleId:params.id})):[],
       createdAt: snap.data()?.createdAt || now,
       updatedAt: now,
     });
@@ -100,6 +107,16 @@ export async function PUT(
     }
 
     await db.runTransaction(async (tx) => {
+      const current=await tx.get(bundleRef);
+      if(current.exists && (current.get('studioVersion')===2 || current.get('userId')!==uid || !['draft','ready'].includes(current.get('status')))) throw Error('BUNDLE_LOCKED');
+      const master=await tx.get(db.collection('master_designs').doc(parsed.data.masterDesignId));
+      if(!master.exists || master.get('userId')!==uid) throw Error('FORBIDDEN');
+      if(master.get('revision')!==parsed.data.masterRevision || master.get('revisionHash')!==parsed.data.masterRevisionHash) throw Error('STALE_MASTER_REVISION');
+      const oldItems=await tx.get(bundleRef.collection('items'));
+      const nextIds=new Set(parsed.data.items.map(i=>i.id));
+      if(nextIds.size!==parsed.data.items.length) throw Error('DUPLICATE_ITEM');
+      for(const doc of oldItems.docs)if(!nextIds.has(doc.id))tx.delete(doc.ref);
+
       tx.set(bundleRef, {
         id: parsed.data.id,
         userId: parsed.data.userId,
@@ -110,6 +127,7 @@ export async function PUT(
         masterRevision: parsed.data.masterRevision,
         masterRevisionHash: parsed.data.masterRevisionHash,
         status: parsed.data.status,
+        itemCount: parsed.data.items.length,
         createdAt: parsed.data.createdAt,
         updatedAt: parsed.data.updatedAt,
       });
@@ -152,13 +170,13 @@ export async function DELETE(
       return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
     }
 
-    const itemsSnap = await bundleRef.collection("items").get();
-    const batch = db.batch();
-    for (const itemDoc of itemsSnap.docs) {
-      batch.delete(itemDoc.ref);
-    }
-    batch.delete(bundleRef);
-    await batch.commit();
+    await db.runTransaction(async tx=>{
+      const current=await tx.get(bundleRef);
+      if(current.get('userId')!==uid || !['draft','ready'].includes(current.get('status')))throw Error('BUNDLE_LOCKED');
+      const items=await tx.get(bundleRef.collection('items'));
+      for(const item of items.docs)tx.delete(item.ref);
+      tx.delete(bundleRef);
+    });
 
     return NextResponse.json({ ok: true }, { status: 200 });
   } catch (err: any) {

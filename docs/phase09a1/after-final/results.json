@@ -1,0 +1,646 @@
+{
+  "label": "after-final",
+  "base": "http://localhost:3102",
+  "timestamp": "2026-11-21T21:46:02.454Z",
+  "tests": [
+    {
+      "name": "quantity-mugs-375",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 755,
+          "width": 170.5,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n435 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-mugs-430",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 875,
+          "width": 198,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n435 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-mugs-360",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 743,
+          "width": 163,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n435 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-mugs-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 273.15625,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n435 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-mugs-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 623.75,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n435 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-tshirts-375",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 755,
+          "width": 170.5,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-tshirts-430",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 875,
+          "width": 198,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-tshirts-360",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 743,
+          "width": 163,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-tshirts-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 273.15625,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-tshirts-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 622.75,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hoodies-375",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 755,
+          "width": 170.5,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hoodies-430",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 875,
+          "width": 198,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hoodies-360",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 743,
+          "width": 163,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hoodies-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 273.15625,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hoodies-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 622.75,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 5,
+      "total": "Toplam Adet\n5 Adet\nToplam Tutar\n600 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hats-375",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 755,
+          "width": 170.5,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hats-430",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 875,
+          "width": 198,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hats-360",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 743,
+          "width": 163,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hats-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 273.15625,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-hats-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 623.75,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-phone_cases-375",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 755,
+          "width": 170.5,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-phone_cases-430",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 875,
+          "width": 198,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-phone_cases-360",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 743,
+          "width": 163,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-phone_cases-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 273.15625,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-phone_cases-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 623.75,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-generic-375",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 755,
+          "width": 170.5,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-generic-430",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 875,
+          "width": 198,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-generic-360",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 13,
+          "y": 743,
+          "width": 163,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-generic-812",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 420.828125,
+          "y": 273.15625,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "quantity-generic-1440",
+      "pass": true,
+      "before": {
+        "rect": {
+          "x": 734.828125,
+          "y": 623.75,
+          "width": 113.546875,
+          "height": 44
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<button type=\"button\" data-testid=\"quantity-confirm\" class=\"min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95\">Seçimi Uygula</button>"
+      },
+      "applied": true,
+      "retained": true,
+      "count": 1,
+      "total": "Toplam Adet\n3 Adet\nToplam Tutar\n360 ₺\nSeçimi Uygula\nTümünü Sepete Ekle"
+    },
+    {
+      "name": "gallery-print",
+      "pass": true,
+      "state": {
+        "rect": {
+          "x": 21,
+          "y": 363.171875,
+          "width": 103,
+          "height": 103
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<div class=\"relative w-full h-full flex items-center justify-center\" data-img-status=\"loaded\"><img src=\"/images/stickers/multicolor-art.png\" alt=\"phase09a1-art\" loading=\"eager\" decoding=\"async\" class=\"opacity-100 max-w-full max-h-full object-contain pointer-events-none group-hover:scale-110 transition-transform duration-200 drop-shadow-xs\"></div>"
+      },
+      "inserted": true,
+      "escapedToParent": true
+    },
+    {
+      "name": "gallery-sticker",
+      "pass": true,
+      "state": {
+        "rect": {
+          "x": 136,
+          "y": 363.171875,
+          "width": 103,
+          "height": 103
+        },
+        "inViewport": true,
+        "hit": true,
+        "coveredBy": "<div class=\"relative w-full h-full flex items-center justify-center\" data-img-status=\"loaded\"><img src=\"/images/stickers/sticker-coffee.png\" alt=\"phase09a1-coffee\" loading=\"eager\" decoding=\"async\" class=\"opacity-100 max-w-full max-h-full object-contain pointer-events-none group-hover:scale-110 transition-transform duration-200 drop-shadow-xs\"></div"
+      },
+      "inserted": true,
+      "escapedToParent": true
+    }
+  ],
+  "performance": [],
+  "externalBlocked": [
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com",
+    "fonts.googleapis.com"
+  ]
+}

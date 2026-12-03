@@ -14,10 +14,26 @@ import {
 import { cn } from '@/lib/utils';
 import { useTranslations, useLocale } from 'next-intl';
 import { getCategoryLocalizedName } from '@/lib/categoryTranslations';
+import AssetPreviewImage, { detectAssetFileFormat } from './AssetPreviewImage';
+import StudioDialog from './StudioDialog';
 
 export interface GalleryAsset {
   id: string;
   url: string;
+  previewUrl?: string;
+  preview_url?: string;
+  thumbnailUrl?: string;
+  thumbnail_url?: string;
+  watermarkedUrl?: string;
+  mimeType?: string;
+  mime_type?: string;
+  contentType?: string;
+  format?: string;
+  fileFormat?: string;
+  extension?: string;
+  requiresLicense?: boolean;
+  isProtected?: boolean;
+  privateAsset?: boolean;
   name: string;
   category?: string;
   type?: "sticker" | "print";
@@ -64,17 +80,6 @@ export default function AssetGalleryModal({
     }
   }, [isOpen, initialCategory]);
 
-  // Handle ESC key to close
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
   // Filtered Assets
   const filteredAssets = useMemo(() => {
     return assets.filter(asset => {
@@ -110,16 +115,15 @@ export default function AssetGalleryModal({
 
   const handleAssetClick = (asset: GalleryAsset) => {
     setJustSelectedId(asset.id);
-    setTimeout(() => {
-      onSelectAsset(asset);
-    }, 150);
+    onSelectAsset(asset);
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-5 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200">
+    <StudioDialog label={t('galleryModalTitle')} onClose={onClose} className="flex items-end sm:items-center justify-center p-0 sm:p-5 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200">
       {/* Modal Container */}
       <div
-        className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-4xl h-[82dvh] max-h-[82dvh] sm:h-auto sm:max-h-[85vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
+        data-testid="asset-gallery"
+        className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-4xl h-[82%] max-h-full sm:h-auto sm:max-h-[85%] flex flex-col shadow-2xl border border-gray-100 overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
@@ -142,9 +146,10 @@ export default function AssetGalleryModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-900 flex items-center justify-center transition-all cursor-pointer shrink-0"
-            aria-label="Close"
+            className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-900 flex items-center justify-center transition-all cursor-pointer shrink-0"
+            aria-label={t('close')}
           >
             <X size={18} />
           </button>
@@ -154,18 +159,19 @@ export default function AssetGalleryModal({
         <div className="px-5 sm:px-6 py-3 bg-white border-b border-gray-100 space-y-3 shrink-0">
           {/* Search Input */}
           <div className="relative">
-            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input
               type="text"
               placeholder={t('searchGalleryPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-4 pr-10 py-2.5 bg-gray-50 hover:bg-gray-100/70 focus:bg-white border border-gray-200 focus:border-[var(--color-primary)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 transition-all"
+              className="w-full pe-4 ps-10 py-2.5 bg-gray-50 hover:bg-gray-100/70 focus:bg-white border border-gray-200 focus:border-[var(--color-primary)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 transition-all"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 text-xs font-medium cursor-pointer"
+                className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 text-xs font-medium cursor-pointer"
               >
                 {t('clear')}
               </button>
@@ -251,6 +257,8 @@ export default function AssetGalleryModal({
                 return (
                   <button
                     key={asset.id}
+                    aria-label={asset.name}
+                    data-asset-id={asset.id}
                     onClick={() => handleAssetClick(asset)}
                     className={cn(
                       "group bg-white rounded-2xl p-2.5 sm:p-3 border transition-all flex flex-col items-center justify-between gap-2 relative cursor-pointer text-right hover:shadow-md active:scale-95",
@@ -261,11 +269,13 @@ export default function AssetGalleryModal({
                   >
                     {/* Thumbnail Box */}
                     <div className="w-full aspect-square bg-[radial-gradient(#f1f5f9_1px,transparent_1px)] [background-size:8px_8px] bg-gray-50/80 rounded-2xl p-3 flex items-center justify-center overflow-hidden relative">
-                      <img
-                        src={asset.url}
+                      <AssetPreviewImage
+                        asset={asset}
                         alt={asset.name}
                         className="max-w-full max-h-full object-contain pointer-events-none group-hover:scale-110 transition-transform duration-200 drop-shadow-xs"
-                        loading="lazy"
+                        errorLabel={t('imageLoadFailed')}
+                        protectedLabel={t('protectedAssetPreview')}
+                        eager={true}
                       />
 
                       {/* Price Badge */}
@@ -275,13 +285,16 @@ export default function AssetGalleryModal({
                         </span>
                       ) : (
                         <span className="absolute top-2 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                          {locale === 'tr' ? 'Ücretsiz' : locale === 'en' ? 'Free' : 'مجاني'}
+                          {t('assetFree')}
                         </span>
                       )}
 
-                      {/* Type Indicator */}
-                      {asset.type === 'sticker' ? (
-                        <span className="absolute top-2 left-2 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-purple-100/90 text-purple-700 backdrop-blur-xs">
+                      {/* Vector Format Indicator — shown ONLY when asset is genuinely SVG */}
+                      {detectAssetFileFormat(asset) === 'SVG' ? (
+                        <span
+                          data-testid="asset-svg-badge"
+                          className="absolute top-2 start-2 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-purple-100/90 text-purple-700 backdrop-blur-xs"
+                        >
                           SVG
                         </span>
                       ) : null}
@@ -303,7 +316,7 @@ export default function AssetGalleryModal({
         </div>
 
         {/* Footer info & Cancel */}
-        <div className="px-5 sm:px-6 py-3 border-t border-gray-100 bg-white flex items-center justify-between text-xs text-gray-500 shrink-0">
+        <div className="px-5 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-gray-100 bg-white flex items-center justify-between text-xs text-gray-500 shrink-0">
           <span>{t('clickToInsertHint')}</span>
           <button
             onClick={onClose}
@@ -313,6 +326,6 @@ export default function AssetGalleryModal({
           </button>
         </div>
       </div>
-    </div>
+    </StudioDialog>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState } from 'react';
-import { X, Plus, Minus, Check, ShoppingBag, Layers, Tag, Trash2, AlertCircle, RotateCcw, Sparkles } from 'lucide-react';
+import { X, Plus, Minus, Check, ShoppingBag, Layers, Tag, Trash2, AlertCircle, RotateCcw, Sparkles, Lock } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { getLocalizedColorName } from '@/lib/colorTranslations';
+import StudioDialog from './StudioDialog';
 
 export interface VariantMatrixItem {
   color: string;
@@ -29,6 +30,8 @@ interface MultiVariantMatrixModalProps {
   syncAllColors?: boolean;
   onToggleSyncAllColors?: (sync: boolean) => void;
   hasApparelSizes?: boolean;
+  isDraftPreview?: boolean;
+  draftPreviewMessage?: string;
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -83,6 +86,8 @@ export default function MultiVariantMatrixModal({
   syncAllColors,
   onToggleSyncAllColors,
   hasApparelSizes = true,
+  isDraftPreview = false,
+  draftPreviewMessage,
 }: MultiVariantMatrixModalProps) {
   const t = useTranslations('Editor');
   const locale = useLocale();
@@ -225,7 +230,10 @@ export default function MultiVariantMatrixModal({
   const effectiveTotalPieces = totalPieces > 0 ? totalPieces : Math.max(1, totalOrderQuantity || 1);
   const totalPrice = breakdown.length ? breakdown.reduce((sum,item)=>sum + estimateUnit(item.color) * item.quantity,0) : effectiveTotalPieces * unitPrice;
 
-  const unusedColors = availableColors.filter(c => !activeColors.some(ac => isColorEqual(ac, c)));
+  const unusedColors = availableColors.filter((color, index) =>
+    availableColors.findIndex(candidate => isColorEqual(candidate, color)) === index &&
+    !activeColors.some(active => isColorEqual(active, color))
+  );
 
   const handleConfirm = () => {
     if (breakdown.length === 0) {
@@ -236,7 +244,7 @@ export default function MultiVariantMatrixModal({
       if (primaryStock > 0) {
         onApplyMatrix([{ color: defaultColor, size: defaultSize, quantity: defaultQty }], defaultQty);
       } else {
-        alert(locale === 'tr' ? 'Lütfen stokta olan bir beden ve renk seçiniz' : locale === 'en' ? 'Please select an available in-stock item' : 'يرجى اختيار مقاس ولون متوفر في المخزون');
+        alert(t('stockSelectionRequired'));
         return;
       }
     } else {
@@ -262,11 +270,11 @@ export default function MultiVariantMatrixModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gray-100 w-full max-w-2xl h-[82dvh] max-h-[82dvh] sm:h-auto sm:max-h-[88vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+    <StudioDialog label={t(hasApparelSizes ? 'multiSizeSelectionTitle' : 'quantityDialogTitle')} onClose={onClose} className="flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div data-testid="quantity-dialog" className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gray-100 w-full max-w-2xl h-[82%] max-h-full sm:h-auto sm:max-h-[88%] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
 
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/70 shrink-0">
+        <div className="p-3 sm:p-5 border-b border-gray-100 flex justify-between items-center gap-2 bg-gray-50/70 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-2xl bg-[var(--color-primary)]/10 text-[var(--color-primary)] flex items-center justify-center font-bold shrink-0">
               <Layers size={20} />
@@ -274,13 +282,13 @@ export default function MultiVariantMatrixModal({
             <div>
               <h3 className="font-bold text-base sm:text-lg text-gray-900">
                 {!hasApparelSizes
-                  ? (locale === 'tr' ? 'Çoklu Renk ve Adet Seçimi' : locale === 'en' ? 'Multi-Color & Quantity Selection' : 'تحديد الألوان والكميات المتعددة')
-                  : t('multiSizeSelectionTitle', { fallback: locale === 'tr' ? 'Çoklu Beden ve Adet Seçimi' : locale === 'en' ? 'Multi-Size & Quantity Selection' : 'تحديد مقاسات وكميات متعددة' })}
+                  ? (t('quantityDialogTitle'))
+                  : t('multiSizeSelectionTitle')}
               </h3>
               <p className="text-xs text-gray-500 mt-0.5">
                 {!hasApparelSizes
-                  ? (locale === 'tr' ? 'Aynı tasarım için dilediğiniz renk ve adetlerde sipariş oluşturun' : locale === 'en' ? 'Order multiple colors and quantities for this design' : 'اطلب من نفس تصميمك بألوان وكميات متعددة بسهولة')
-                  : t('multiSizeSelectionDesc', { fallback: locale === 'tr' ? 'Aynı tasarımdan farklı beden ve renklerde dilediğiniz adetlerde sipariş verin' : locale === 'en' ? 'Order multiple sizes & colors for this design in bulk' : 'اطلب من نفس تصميمك بمقاسات وألوان وكميات مختلفة بسهولة' })}
+                  ? (t('quantityDialogDescription'))
+                  : t('multiSizeSelectionDesc')}
               </p>
             </div>
           </div>
@@ -288,17 +296,18 @@ export default function MultiVariantMatrixModal({
             <button
               type="button"
               onClick={handleResetMatrix}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 hover:border-red-300 bg-white hover:bg-red-50 text-gray-600 hover:text-red-600 text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95"
-              title={t('resetCounter', { fallback: locale === 'tr' ? 'Varsayılana Sıfırla' : locale === 'en' ? 'Reset to Default' : 'تصفير وإعادة تعيين' })}
+              className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 hover:border-red-300 bg-white hover:bg-red-50 text-gray-600 hover:text-red-600 text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95"
+              title={t('resetCounter')}
             >
               <RotateCcw size={13} />
-              <span>{t('resetCounter', { fallback: locale === 'tr' ? 'Sıfırla' : locale === 'en' ? 'Reset' : 'تصفير' })}</span>
+              <span className="hidden sm:inline">{t('resetCounter')}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-900 flex items-center justify-center transition-all cursor-pointer shrink-0"
-              aria-label="Close"
+              data-testid="quantity-modal-close"
+              className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-900 flex items-center justify-center transition-all cursor-pointer shrink-0"
+              aria-label={t('close')}
             >
               <X size={18} />
             </button>
@@ -306,7 +315,7 @@ export default function MultiVariantMatrixModal({
         </div>
 
         {/* Matrix Body (Scrollable) */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-6">
+        <div className="p-3 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-6">
           {activeColors.map((color) => {
             const colorName = getLocalizedColorName(color, locale);
             const bgColor = color === 'white' ? '#ffffff' : color === 'black' ? '#000000' : color === 'navy' ? '#1E3A8A' : color;
@@ -327,7 +336,7 @@ export default function MultiVariantMatrixModal({
                       {colorName}
                     </span>
                     <span className="text-xs font-semibold text-gray-500 bg-white px-2 py-0.5 rounded-md border border-gray-200">
-                      ({colorSubtotal} {locale === 'tr' ? 'Adet' : locale === 'en' ? 'Pieces' : 'قطع'})
+                      ({colorSubtotal} {t('quantityPieces')})
                     </span>
                   </div>
 
@@ -336,15 +345,15 @@ export default function MultiVariantMatrixModal({
                       type="button"
                       onClick={() => handleRemoveColorRow(color)}
                       className="text-gray-400 hover:text-red-600 p-1 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
-                      title={locale === 'tr' ? 'Bu rengi kaldır' : locale === 'en' ? 'Remove color' : 'حذف هذا اللون'}
+                      title={t('removeQuantityColor')}
                     >
                       <Trash2 size={16} />
                     </button>
                   )}
                 </div>
 
-                {/* Size Quantity Grid (Matching Screenshot 1 Cards with Stock Badge + Stepper) */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                {/* Size Quantity Grid (Clean 2-3 column responsive layout, comfortable card width) */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
                   {availableSizes.map((size) => {
                     const key = getMatrixKey(color, size);
                     const maxStock = getMaxStock(color, size);
@@ -356,8 +365,9 @@ export default function MultiVariantMatrixModal({
                     return (
                       <div
                         key={size}
+                        data-testid={`quantity-card-${size}`}
                         className={cn(
-                          "flex flex-col items-center justify-between p-3 rounded-2xl transition-all relative",
+                          "flex flex-col items-center justify-between p-2.5 sm:p-3 rounded-2xl transition-all relative",
                           isOutOfStock
                             ? "border-dashed border-gray-200 bg-gray-50/60 opacity-60"
                             : hasQty
@@ -366,51 +376,63 @@ export default function MultiVariantMatrixModal({
                         )}
                       >
                         {/* Size Card Top Row: Stock Badge + Size Name */}
-                        <div className="flex items-center justify-between w-full mb-2">
+                        <div className="flex items-center justify-between w-full mb-2.5">
                           <span className={cn("font-mono font-black text-sm", isOutOfStock ? "text-gray-400 line-through" : "text-gray-900")}>
-                            {size === 'Standard' ? (locale === 'tr' ? 'Standart' : locale === 'en' ? 'Standard' : 'قياسي') : size}
+                            {size === 'Standard' ? (t('standardSize')) : size}
                           </span>
 
                           {isOutOfStock ? (
                             <span className="text-[9px] text-red-600 font-bold bg-red-50 px-1.5 py-0.5 rounded-full border border-red-100">
-                              {locale === 'tr' ? 'Tükendi' : locale === 'en' ? 'Out' : 'نفذ'}
+                              {t('quantityOutOfStock')}
                             </span>
                           ) : (
                             <span className="text-[9.5px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100 font-mono">
-                              {stockDisplay} {t('availableStock', { fallback: locale === 'tr' ? 'stokta' : locale === 'en' ? 'in stock' : 'متوفر' })}
+                              {stockDisplay} {t('availableStock')}
                             </span>
                           )}
                         </div>
 
-                        {/* Stepper (Matching Screenshot 1 Steppers) */}
-                        <div className={cn("flex items-center gap-1 w-full justify-between rounded-xl p-1", isOutOfStock ? "bg-gray-100 opacity-50" : "bg-gray-100/90 border border-gray-200/60")}>
+                        {/* Stepper (High contrast, spacious, non-overlapping controls) */}
+                        <div
+                          dir="ltr"
+                          className={cn("flex items-center gap-2 w-full justify-between rounded-xl p-1", isOutOfStock ? "bg-gray-100 opacity-50" : "bg-gray-100/90 border border-gray-200/60")}
+                        >
                           <button
                             type="button"
                             onClick={() => handleQtyChange(color, size, -1)}
+                            data-testid="quantity-decrease-btn"
+                            data-size={size}
+                            aria-label={t('quantityDecrease')}
                             disabled={isOutOfStock || qty <= 0}
-                            className="w-7 h-7 rounded-lg bg-white shadow-xs flex items-center justify-center text-gray-700 hover:bg-gray-50 active:scale-90 font-bold text-sm disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-transform"
+                            className="w-10 h-10 sm:w-10 sm:h-10 shrink-0 rounded-lg bg-white shadow-xs flex items-center justify-center text-gray-700 hover:bg-gray-50 active:scale-90 font-bold text-sm disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-transform"
                           >
-                            <Minus size={13} />
+                            <Minus size={14} />
                           </button>
 
                           <input
                             type="text"
                             inputMode="numeric"
+                            data-testid="quantity-input"
+                            data-size={size}
+                            aria-label={`${t('quantityField')} ${colorName} ${size}`}
                             lang="en-US"
                             dir="ltr"
                             disabled={isOutOfStock}
                             value={qty}
                             onChange={(e) => handleSetDirectQty(color, size, e.target.value)}
-                            className={cn("w-8 text-center font-mono font-black text-sm bg-transparent outline-none", isOutOfStock ? "text-gray-400 cursor-not-allowed" : "text-gray-900")}
+                            className={cn("min-w-[48px] w-auto flex-1 h-10 text-center font-mono font-black text-base bg-transparent outline-none px-1", isOutOfStock ? "text-gray-400 cursor-not-allowed" : "text-gray-900")}
                           />
 
                           <button
                             type="button"
                             onClick={() => handleQtyChange(color, size, 1)}
+                            data-testid="quantity-increase-btn"
+                            data-size={size}
+                            aria-label={t('quantityIncrease')}
                             disabled={isOutOfStock || qty >= maxStock}
-                            className="w-7 h-7 rounded-lg bg-white shadow-xs flex items-center justify-center text-gray-700 hover:bg-gray-50 active:scale-90 font-bold text-sm disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-transform"
+                            className="w-10 h-10 sm:w-10 sm:h-10 shrink-0 rounded-lg bg-white shadow-xs flex items-center justify-center text-gray-700 hover:bg-gray-50 active:scale-90 font-bold text-sm disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-transform"
                           >
-                            <Plus size={13} />
+                            <Plus size={14} />
                           </button>
                         </div>
                       </div>
@@ -425,7 +447,7 @@ export default function MultiVariantMatrixModal({
           {unusedColors.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-xs font-bold text-gray-500">
-                {locale === 'tr' ? '+ Farklı bir renk ekle:' : locale === 'en' ? '+ Add another color:' : '+ إضافة لون آخر للطلب:'}
+                {t('addQuantityColor')}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {unusedColors.map(c => {
@@ -456,10 +478,10 @@ export default function MultiVariantMatrixModal({
                 </div>
                 <div className="flex flex-col">
                   <span className="text-xs font-black text-amber-950">
-                    {t('syncAllColors', { fallback: 'تطبيق التعديلات على كافة الألوان' })} ({activeColors.length} {locale === 'tr' ? 'Renk' : locale === 'en' ? 'Colors' : 'ألوان'})
+                    {t('syncAllColors')} ({activeColors.length} {t('quantityColors')})
                   </span>
                   <span className="text-[11px] text-amber-800">
-                    {t('syncAllColorsDesc', { fallback: 'تطبيق نفس الملصقات والتعديلات على جميع الألوان المختارة' })}
+                    {t('syncAllColorsDesc')}
                   </span>
                 </div>
               </div>
@@ -485,14 +507,14 @@ export default function MultiVariantMatrixModal({
         </div>
 
         {/* Footer with Live Summary & CTA (Matching Screenshot 1) */}
-        <div className="p-4 sm:p-5 border-t border-gray-100 bg-white flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+        <div data-testid="quantity-footer" className="p-3 sm:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-5 shrink-0 border-t border-gray-100 bg-white flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-start">
             <div className="flex flex-col">
               <span className="text-[11px] text-gray-500 font-medium">
-                {locale === 'tr' ? 'Toplam Adet' : locale === 'en' ? 'Total Quantity' : 'إجمالي القطع'}
+                {t('quantityTotal')}
               </span>
               <span className="text-sm font-black text-gray-900 font-mono">
-                {effectiveTotalPieces} {locale === 'tr' ? 'Adet' : locale === 'en' ? 'Pcs' : 'قطع'}
+                {effectiveTotalPieces} {t('quantityPiecesShort')}
               </span>
             </div>
 
@@ -500,7 +522,7 @@ export default function MultiVariantMatrixModal({
 
             <div className="flex flex-col">
               <span className="text-[11px] text-gray-500 font-medium">
-                {locale === 'tr' ? 'Toplam Tutar' : locale === 'en' ? 'Total Amount' : 'المبلغ الإجمالي'}
+                {t('quantityAmount')}
               </span>
               <span className="text-base sm:text-lg font-black text-[var(--color-primary)] font-mono">
                 {totalPrice} ₺
@@ -512,23 +534,31 @@ export default function MultiVariantMatrixModal({
             <button
               type="button"
               onClick={handleConfirm}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95"
+              data-testid="quantity-confirm"
+              className="min-h-11 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-all cursor-pointer active:scale-95"
             >
-              {locale === 'tr' ? 'Seçimi Uygula' : locale === 'en' ? 'Apply Selection' : 'تطبيق التحديد'}
+              {t('quantityApply')}
             </button>
 
             <button
               type="button"
               onClick={handleDirectAdd}
-              className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-[var(--color-primary)] to-orange-500 hover:opacity-95 text-white font-bold text-xs transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+              disabled={isDraftPreview}
+              title={isDraftPreview ? draftPreviewMessage : undefined}
+              className={cn(
+                "min-h-11 flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-xl font-bold text-xs transition-all shadow-md flex items-center justify-center gap-1.5",
+                isDraftPreview
+                  ? "bg-amber-100 text-amber-800 border border-amber-300 opacity-70 cursor-not-allowed shadow-none"
+                  : "bg-gradient-to-r from-[var(--color-primary)] to-orange-500 hover:opacity-95 text-white cursor-pointer active:scale-95"
+              )}
             >
-              <ShoppingBag size={15} />
-              <span>{locale === 'tr' ? 'Tümünü Sepete Ekle' : locale === 'en' ? 'Add All to Cart' : 'إضافة الكل للسلة'}</span>
+              {isDraftPreview ? <Lock size={14} /> : <ShoppingBag size={15} />}
+              <span>{isDraftPreview ? (draftPreviewMessage || t('quantityAddAll')) : t('quantityAddAll')}</span>
             </button>
           </div>
         </div>
 
       </div>
-    </div>
+    </StudioDialog>
   );
 }

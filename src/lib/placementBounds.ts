@@ -1,4 +1,6 @@
 import type { PlacementSpec } from "./printPlacementConfig";
+import { fitAspectIntegerRect } from "./coordinateMapping";
+import { computePhoneCaseLowerBadgeRect } from "./phoneCaseGeometry";
 
 // Both the editor and checkout resolve a placement in the same native mockup coordinates.
 export function placementBounds(
@@ -76,42 +78,99 @@ export function placementBounds(
   if (calibrated && calibrated.width > 0 && calibrated.height > 0) {
     const cNw = calibrated.nativeWidth || nw;
     const cNh = calibrated.nativeHeight || nh;
-    fabricLeft = Math.round((calibrated.x / cNw) * nw);
-    fabricTop = Math.round((calibrated.y / cNh) * nh);
-    fabricWidth = Math.round((calibrated.width / cNw) * nw);
-    fabricHeight = Math.round((calibrated.height / cNh) * nh);
+    fabricLeft = family === "phone_case" ? (calibrated.x / cNw) * nw : Math.round((calibrated.x / cNw) * nw);
+    fabricTop = family === "phone_case" ? (calibrated.y / cNh) * nh : Math.round((calibrated.y / cNh) * nh);
+    const scaledW = (calibrated.width / cNw) * nw;
+    const scaledH = (calibrated.height / cNh) * nh;
+    fabricWidth = family === "phone_case" ? scaledW : Math.round(scaledW);
+    fabricHeight = family === "phone_case" ? scaledH : Math.round(scaledH);
     calibratedWidthCm = calibrated.physicalWidthCm;
     calibratedHeightCm = calibrated.physicalHeightCm;
+    if (
+      family === "hat" &&
+      typeof calibratedWidthCm === "number" &&
+      calibratedWidthCm > 0 &&
+      typeof calibratedHeightCm === "number" &&
+      calibratedHeightCm > 0
+    ) {
+      const targetRatio = calibratedWidthCm / calibratedHeightCm;
+      const roundedDelta = Math.abs(targetRatio / (fabricWidth / Math.max(1, fabricHeight)) - 1);
+      if (roundedDelta > 0.0008) {
+        const fitted = fitAspectIntegerRect(
+          scaledW,
+          scaledH,
+          targetRatio,
+          nw - fabricLeft,
+          nh - fabricTop,
+          20,
+        );
+        fabricWidth = fitted.width;
+        fabricHeight = fitted.height;
+      }
+    }
   } else if (
     family === "mug" &&
+    spec.id === "mug_full_wrap" &&
     facePa &&
     facePa.width > 0 &&
     facePa.height > 0 &&
-    (facePa.nativeWidth || nw) > 0 &&
-    (facePa.nativeHeight || nh) > 0
+    (facePa.nativeWidth ? facePa.nativeWidth > 400 : facePa.width > 400)
   ) {
-    // Auto-detected or face-calibrated mug cylinder bounds from uploaded mockup
+    // Auto-detected or face-calibrated mug cylinder wrap bounds from uploaded mockup
     const fNw = facePa.nativeWidth || nw;
     const fNh = facePa.nativeHeight || nh;
-    const baseLeft = Math.round((facePa.left / fNw) * nw);
-    const baseTop = Math.round((facePa.top / fNh) * nh);
-    const baseW = Math.round((facePa.width / fNw) * nw);
-    const baseH = Math.round((facePa.height / fNh) * nh);
+    fabricLeft = Math.round((facePa.left / fNw) * nw);
+    fabricTop = Math.round((facePa.top / fNh) * nh);
+    fabricWidth = Math.round((facePa.width / fNw) * nw);
+    fabricHeight = Math.round((facePa.height / fNh) * nh);
+  } else if (
+    family === "phone_case" &&
+    facePa &&
+    facePa.width > 0 &&
+    facePa.height > 0 &&
+    (facePa.nativeWidth ? facePa.nativeWidth > 400 : facePa.width > 400)
+  ) {
+    const fNw = facePa.nativeWidth || nw;
+    const fNh = facePa.nativeHeight || nh;
+    const fullLeft = (facePa.left / fNw) * nw;
+    const fullTop = (facePa.top / fNh) * nh;
+    const fullW = (facePa.width / fNw) * nw;
+    const fullH = (facePa.height / fNh) * nh;
+    const physW = typeof facePa.physicalWidthCm === "number" && facePa.physicalWidthCm > 0 ? facePa.physicalWidthCm : recW;
+    const physH = typeof facePa.physicalHeightCm === "number" && facePa.physicalHeightCm > 0 ? facePa.physicalHeightCm : recH;
 
-    if (spec.id === "mug_full_wrap") {
-      fabricLeft = baseLeft;
-      fabricTop = baseTop;
-      fabricWidth = baseW;
-      fabricHeight = baseH;
+    if (spec.id === "phone_lower_badge") {
+      const studioGeo = config?.activePhoneCaseGeometry;
+      if (studioGeo?.printRect) {
+        const gNw = studioGeo.nativeWidth || fNw;
+        const gNh = studioGeo.nativeHeight || fNh;
+        const lowerNat = computePhoneCaseLowerBadgeRect(studioGeo, calibrated || null);
+        fabricLeft = Math.round((lowerNat.left / gNw) * nw);
+        fabricTop = Math.round((lowerNat.top / gNh) * nh);
+        fabricWidth = Math.max(24, Math.round((lowerNat.width / gNw) * nw));
+        fabricHeight = Math.max(24, Math.round((lowerNat.height / gNh) * nh));
+        calibratedWidthCm = lowerNat.physicalWidthCm;
+        calibratedHeightCm = lowerNat.physicalHeightCm;
+      } else {
+        fabricLeft = Math.round(fullLeft + fullW * 0.08);
+        fabricTop = Math.round(fullTop + fullH * 0.38);
+        fabricWidth = Math.max(24, Math.round(fullW * 0.84));
+        fabricHeight = Math.max(24, Math.round(fullH * 0.56));
+        calibratedWidthCm = Math.round(physW * 0.84 * 100) / 100;
+        calibratedHeightCm = Math.round(physH * 0.56 * 100) / 100;
+      }
     } else {
-      // Single face centered cleanly inside the safe cylinder wall
-      fabricWidth = Math.round(baseW * 0.72);
-      fabricHeight = Math.round(baseH * 0.94);
-      fabricLeft = Math.round(baseLeft + (baseW - fabricWidth) / 2);
-      fabricTop = Math.round(baseTop + (baseH - fabricHeight) / 2);
+      // Calibration is continuous native geometry, not a raster. Keep it intact;
+      // aspect validation still runs at checkout and production (0.1% tolerance).
+      fabricLeft = fullLeft;
+      fabricTop = fullTop;
+      fabricWidth = fullW;
+      fabricHeight = fullH;
+      calibratedWidthCm = physW;
+      calibratedHeightCm = physH;
     }
   } else if (family !== "apparel") {
-    // Non-apparel (Mug, Hat, Phone Case, Generic): honor calibrated canvasBox percentages directly
+    // Non-apparel (Mug front/back single faces, Hat, Phone Case, Generic): honor calibrated canvasBox percentages directly
     fabricWidth = Math.max(40, Math.round(rawW));
     fabricHeight = Math.max(40, Math.round(rawH));
     fabricLeft = Math.round(rawX);
@@ -182,6 +241,7 @@ export function freePlacementBounds(
     facePa &&
     facePa.width > 0 &&
     facePa.height > 0 &&
+    (facePa.nativeWidth ? facePa.nativeWidth > 400 : facePa.width > 400) &&
     (facePa.nativeWidth || nw) > 0 &&
     (facePa.nativeHeight || nh) > 0
   ) {

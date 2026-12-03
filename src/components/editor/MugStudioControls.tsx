@@ -51,7 +51,7 @@ export function MugStudioControlsBar({
   const isInnerColor = mugMeta.mugStyle === 'inner_color';
 
   return (
-    <div className="w-full bg-white/95 backdrop-blur-md border-b border-gray-200 px-2.5 sm:px-4 py-1.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar z-20 shrink-0">
+    <div className="studio-mug-controls-bar w-full bg-white/95 backdrop-blur-md border-b border-gray-200 px-2.5 sm:px-4 py-1.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar z-20 shrink-0">
       {/* Left group: Mug Type Badge + 3 Print Modes */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <span
@@ -79,7 +79,7 @@ export function MugStudioControlsBar({
               hidden={!!allowedPlacements && !['mug_full_wrap'].every(id=>allowedPlacements.includes(id))}
             aria-pressed={activeMode === 'mug_full_wrap'}
               onClick={() => onSelectMode('mug_full_wrap')}
-              className={`min-h-[34px] sm:min-h-[36px] px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${activeMode === 'mug_full_wrap'
+              className={`min-h-[44px] lg:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${activeMode === 'mug_full_wrap'
                   ? 'bg-amber-500 text-white shadow-xs'
                   : 'text-gray-700 hover:bg-white/80'
                 }`}
@@ -92,7 +92,7 @@ export function MugStudioControlsBar({
             hidden={!!allowedPlacements && !['mug_front'].every(id=>allowedPlacements.includes(id))}
             aria-pressed={activeMode === 'mug_front'}
             onClick={() => onSelectMode('mug_front')}
-            className={`min-h-[34px] sm:min-h-[36px] px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${activeMode === 'mug_front'
+            className={`min-h-[44px] lg:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${activeMode === 'mug_front'
                 ? 'bg-gray-900 text-white shadow-xs'
                 : activeMode === 'mug_full_wrap'
                   ? 'opacity-45 bg-gray-200/60 text-gray-500 hover:opacity-80 hover:bg-white/80 hover:text-gray-800'
@@ -106,7 +106,7 @@ export function MugStudioControlsBar({
             hidden={!!allowedPlacements && !['mug_front', 'mug_back'].every(id=>allowedPlacements.includes(id))}
             aria-pressed={activeMode === 'mug_two_sided'}
             onClick={() => onSelectMode('mug_two_sided')}
-            className={`min-h-[34px] sm:min-h-[36px] px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer inline-flex items-center gap-1 ${activeMode === 'mug_two_sided'
+            className={`min-h-[44px] lg:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer inline-flex items-center gap-1 ${activeMode === 'mug_two_sided'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : activeMode === 'mug_full_wrap'
                   ? 'opacity-45 bg-gray-200/60 text-gray-500 hover:opacity-80 hover:bg-white/80 hover:text-gray-800'
@@ -147,7 +147,7 @@ export function MugStudioControlsBar({
             type="button"
             onClick={onToggleLive3DPanel}
             aria-pressed={showLive3DPanel}
-            className={`inline-flex min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-bold border items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer shrink-0 ${showLive3DPanel
+            className={`hidden lg:inline-flex min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-bold border items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer shrink-0 ${showLive3DPanel
                 ? 'bg-slate-900 text-white border-slate-900'
                 : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
               }`}
@@ -160,7 +160,8 @@ export function MugStudioControlsBar({
         <button
           type="button"
           onClick={onOpen3DPreview}
-          className={`min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3.5 py-1 rounded-xl text-[11px] sm:text-xs font-black inline-flex items-center gap-1.5 transition-all whitespace-nowrap shadow-xs cursor-pointer shrink-0 ${isMagic
+          data-testid="mug-3d-preview-btn"
+          className={`min-h-[44px] lg:min-h-[36px] px-3 sm:px-3.5 py-1 rounded-xl text-[11px] sm:text-xs font-black inline-flex items-center gap-1.5 transition-all whitespace-nowrap shadow-xs cursor-pointer shrink-0 ${isMagic
               ? 'bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white'
               : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
             }`}
@@ -218,13 +219,13 @@ export function MugPanoramicQuickBar({
     ];
 
   return (
-    <div className="w-full max-w-[820px] flex flex-wrap items-center justify-between gap-1.5 px-1.5 py-1 z-25 shrink-0 lg:w-auto lg:max-w-none lg:absolute lg:end-3 xl:end-4 lg:top-[54%] lg:-translate-y-1/2 lg:flex-col lg:items-stretch lg:bg-white/95 lg:backdrop-blur-md lg:border lg:border-slate-200/90 lg:rounded-2xl lg:p-2 lg:shadow-lg lg:gap-1.5">
+    <div className="studio-mug-quick-bar w-full max-w-[820px] flex flex-wrap items-center justify-between gap-1.5 px-1.5 py-1 z-25 shrink-0 lg:w-auto lg:max-w-none lg:absolute lg:end-3 xl:end-4 lg:top-[54%] lg:-translate-y-1/2 lg:flex-col lg:items-stretch lg:bg-white/95 lg:backdrop-blur-md lg:border lg:border-slate-200/90 lg:rounded-2xl lg:p-2 lg:shadow-lg lg:gap-1.5">
       {/* Mobile-only 2D Canvas <-> Live 3D Mug Switcher */}
       <div className="lg:hidden inline-flex items-center bg-white border border-slate-200 rounded-xl p-0.5 shadow-2xs gap-0.5">
         <button
           type="button"
           onClick={() => onChangeMobileView('2d')}
-          className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap transition cursor-pointer ${mobileView === '2d' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600'
+          className={`min-h-[44px] px-3 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap transition cursor-pointer ${mobileView === '2d' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600'
             }`}
         >
           {t('tabEditSheet')}
@@ -232,7 +233,7 @@ export function MugPanoramicQuickBar({
         <button
           type="button"
           onClick={() => onChangeMobileView('3d')}
-          className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap inline-flex items-center gap-1 transition cursor-pointer ${mobileView === '3d' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600'
+          className={`min-h-[44px] px-3 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap inline-flex items-center gap-1 transition cursor-pointer ${mobileView === '3d' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600'
             }`}
         >
           <Rotate3d className="w-3.5 h-3.5" />
@@ -246,7 +247,7 @@ export function MugPanoramicQuickBar({
           type="button"
           disabled={!hasActiveObject}
           onClick={onFillPanorama}
-          className={`min-h-[32px] lg:min-h-[40px] px-2.5 py-1 lg:px-3 lg:py-2 rounded-lg lg:rounded-xl text-[10.5px] sm:text-[11px] font-extrabold border inline-flex items-center justify-center lg:justify-start gap-1.5 whitespace-nowrap transition ${hasActiveObject
+          className={`min-h-[44px] sm:min-h-[38px] lg:min-h-[40px] px-2.5 py-1 lg:px-3 lg:py-2 rounded-lg lg:rounded-xl text-[10.5px] sm:text-[11px] font-extrabold border inline-flex items-center justify-center lg:justify-start gap-1.5 whitespace-nowrap transition ${hasActiveObject
               ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300 cursor-pointer active:scale-95 shadow-2xs'
               : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-65'
             }`}
@@ -262,7 +263,7 @@ export function MugPanoramicQuickBar({
             key={item.zone}
             type="button"
             onClick={() => onSnapToZone(item.zone)}
-            className="min-h-[32px] lg:min-h-[38px] px-2 py-1 lg:px-3 lg:py-1.5 rounded-lg lg:rounded-xl text-[10.5px] sm:text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 inline-flex items-center justify-center lg:justify-start gap-1.5 whitespace-nowrap transition cursor-pointer active:scale-95 shadow-2xs"
+            className="min-h-[44px] sm:min-h-[38px] px-2.5 py-1 lg:px-3 lg:py-1.5 rounded-lg lg:rounded-xl text-[10.5px] sm:text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 inline-flex items-center justify-center lg:justify-start gap-1.5 whitespace-nowrap transition cursor-pointer active:scale-95 shadow-2xs"
           >
             {item.icon}
             <span>{item.label}</span>

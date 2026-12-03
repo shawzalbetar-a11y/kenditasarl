@@ -1,5 +1,7 @@
 "use client";
 
+import {useDiscovery} from '@/components/discovery/DiscoveryProvider';
+import {CollectionShelf} from '@/components/discovery/Collections';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Filter, ArrowUpDown, Check, Sparkles, RotateCcw, Rows, Columns, LayoutGrid, Grid3x3 } from 'lucide-react';
@@ -20,7 +22,7 @@ interface Product {
 interface CategoryClientProps {
   initialProducts: any[];
   categoryTitle: string;
-  categoryDesc?: string;
+  categoryDesc?: string; category?:string; search?:boolean;
 }
 
 const AVAILABLE_COLORS = [
@@ -30,9 +32,9 @@ const AVAILABLE_COLORS = [
   { id: 'red', label: 'أحمر', class: 'bg-red-600 text-white' },
 ];
 
-export default function CategoryClient({ initialProducts, categoryTitle, categoryDesc }: CategoryClientProps) {
+export default function CategoryClient({ initialProducts, categoryTitle, categoryDesc,category,search }: CategoryClientProps) {
   const t = useTranslations('Categories');
-  const locale = useLocale();
+  const locale = useLocale(),d=useTranslations('Discovery');const [term,setTerm]=useState(''),[mode,setMode]=useState('');const {sets}=useDiscovery(),labels=useTranslations('ProductCard');
 
   const [priceRange, setPriceRange] = useState<number>(2300);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
@@ -67,8 +69,9 @@ export default function CategoryClient({ initialProducts, categoryTitle, categor
 
   // Apply filters and sorting
   const filteredProducts = useMemo(() => {
-    let result = [...formattedProducts];
+    let result=formattedProducts.filter(p=>p.title?.toLowerCase().includes(term.toLowerCase()));
 
+    if(mode)result=result.filter(p=>new URLSearchParams(p.id.split('?')[1]).get('type')===mode);
     // 1. Price Filter
     result = result.filter(p => p.price <= priceRange);
 
@@ -96,7 +99,7 @@ export default function CategoryClient({ initialProducts, categoryTitle, categor
     });
 
     return result;
-  }, [formattedProducts, priceRange, selectedColors, sortBy]);
+  }, [mode,term,formattedProducts, priceRange, selectedColors, sortBy]);
 
   const toggleColor = (colorId: string) => {
     setSelectedColors(prev => 
@@ -190,7 +193,9 @@ export default function CategoryClient({ initialProducts, categoryTitle, categor
           </div>
 
         </div>
-      </div>
+      </div>{category&&<><CollectionShelf category={category}/><div className="mb-5 flex flex-wrap gap-2">{[['',d('all')],['ready',labels('readyBadge')],['blank',labels('customizableBadge')]].map(([value,label])=><button key={value} aria-pressed={mode===value} onClick={()=>setMode(value)} className="min-h-11 rounded-full bg-gray-100 px-4 text-sm font-bold aria-pressed:bg-gray-900 aria-pressed:text-white">{label}</button>)}{sets.some(s=>s.products.some(p=>p.category===category))&&<Link className="inline-flex items-center min-h-11 rounded-full bg-purple-50 px-4 text-sm font-bold text-purple-900" href={'/matching-collections?category='+encodeURIComponent(category)}>{d('nav')}</Link>}</div></>}
+        {search&&<div className="w-full"><input autoFocus type="search" className="w-full min-h-11 rounded-xl border border-gray-200 p-3" aria-label={d('find')} placeholder={d('find')} value={term} onChange={e=>setTerm(e.target.value)}/>{term.trim()&&<CollectionShelf query={term}/>}</div>}
+
 
       <div className="flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
         

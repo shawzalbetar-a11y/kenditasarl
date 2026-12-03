@@ -1,0 +1,340 @@
+{
+  "timestamp": "2026-11-22T22:30:16.442Z",
+  "allEightGone": true,
+  "allProtectedIntact": true,
+  "rc1Unmodified": true,
+  "storeHeadUnchanged": true,
+  "adminHeadUnchanged": true,
+  "fabricCanvasMatched": true,
+  "allHashesMatched": false,
+  "hashDifferences": [
+    {
+      "path": "D:\\kenditasarl\\src\\app\\[locale]\\kendin-tasarla\\page.tsx",
+      "error": "File missing post-cleanup"
+    }
+  ],
+  "diskSpaceBefore": {
+    "totalBytes": 104087941120,
+    "totalGB": 96.94,
+    "usedBytes": 56973234176,
+    "usedGB": 53.06,
+    "freeBytes": 47114706944,
+    "freeGB": 43.88
+  },
+  "diskSpaceAfter": {
+    "totalBytes": 104087941120,
+    "totalGB": 96.94,
+    "usedBytes": 54347993088,
+    "usedGB": 50.62,
+    "freeBytes": 49739948032,
+    "freeGB": 46.32
+  },
+  "reclaimedCalculatedBytes": 2621302584,
+  "reclaimedCalculatedMB": 2499.87,
+  "reclaimedCalculatedGB": 2.4413,
+  "actualFreeDeltaBytes": 2625241088,
+  "actualFreeDeltaMB": 2503.63,
+  "actualFreeDeltaGB": 2.4449,
+  "targetsCheck": [
+    {
+      "path": "D:\\kenditasarl\\.next-phase09a1-09a2-after",
+      "name": ".next-phase09a1-09a2-after",
+      "exists": false,
+      "verifiedGone": true
+    },
+    {
+      "path": "D:\\kenditasarl\\.next-phase09a1-09a2-before",
+      "name": ".next-phase09a1-09a2-before",
+      "exists": false,
+      "verifiedGone": true
+    },
+    {
+      "path": "D:\\kenditasarl\\.next-phase09a1-09a2-dev",
+      "name": ".next-phase09a1-09a2-dev",
+      "exists": false,
+      "verifiedGone": true
+    },
+    {
+      "path": "D:\\kenditasarl\\.next-phase09a1-09a2-final",
+      "name": ".next-phase09a1-09a2-final",
+      "exists": false,
+      "verifiedGone": true
+    },
+    {
+      "path": "D:\\kenditasarl\\.next-phase09a1-after",
+      "name": ".next-phase09a1-after",
+      "exists": false,
+      "verifiedGone": true
+    },
+    {
+      "path": "D:\\kenditasarl\\.next-phase09a1-before",
+      "name": ".next-phase09a1-before",
+      "exists": false,
+      "verifiedGone": true
+    },
+    {
+      "path": "D:\\kenditasarl\\.next-phase09a1-dev",
+      "name": ".next-phase09a1-dev",
+      "exists": false,
+      "verifiedGone": true
+    },
+    {
+      "path": "D:\\kenditasarl\\.next-phase09a1-final",
+      "name": ".next-phase09a1-final",
+      "exists": false,
+      "verifiedGone": true
+    }
+  ],
+  "protectedAssetsPost": {
+    "activeNextStore": {
+      "path": "D:\\kenditasarl\\.next",
+      "exists": true
+    },
+    "activeNextAdmin": {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\.next",
+      "exists": true
+    },
+    "nodeModulesStore": {
+      "path": "D:\\kenditasarl\\node_modules",
+      "exists": true
+    },
+    "nodeModulesAdmin": {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\node_modules",
+      "exists": true
+    },
+    "testFirestoreModules": {
+      "path": "D:\\kenditasarl\\tests\\firestore\\node_modules",
+      "exists": true
+    },
+    "rc1Backup": {
+      "path": "D:\\kenditasarl-rc1-backups\\RC1_2026-11-21",
+      "exists": true
+    },
+    "srcStore": {
+      "path": "D:\\kenditasarl\\src",
+      "exists": true
+    },
+    "srcAdmin": {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\src",
+      "exists": true
+    },
+    "publicStore": {
+      "path": "D:\\kenditasarl\\public",
+      "exists": true
+    },
+    "messagesStore": {
+      "path": "D:\\kenditasarl\\messages",
+      "exists": true
+    },
+    "scratchStore": {
+      "path": "D:\\kenditasarl\\scratch",
+      "exists": true
+    },
+    "docsStore": {
+      "path": "D:\\kenditasarl\\docs",
+      "exists": true
+    },
+    "mockStorage": {
+      "path": "D:\\kenditasarl\\.mock_storage",
+      "exists": true
+    }
+  },
+  "storeTsc": {
+    "pass": true,
+    "output": "No TypeScript diagnostics (Clean)"
+  },
+  "adminTsc": {
+    "pass": true,
+    "output": "No TypeScript diagnostics (Clean)"
+  },
+  "sourceHashesPost": [
+    {
+      "path": "D:\\kenditasarl\\src\\components\\editor\\FabricCanvas.tsx",
+      "name": "FabricCanvas.tsx",
+      "bytes": 565332,
+      "sha256": "ff204b77b832306639bb3fb5208eaa5131c8e63d3b1d26577df26ba22fe8cb99",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\src\\app\\[locale]\\kendin-tasarla\\page.tsx",
+      "name": "page.tsx",
+      "exists": false,
+      "matched": false
+    },
+    {
+      "path": "D:\\kenditasarl\\src\\components\\editor\\MugStudioControls.tsx",
+      "name": "MugStudioControls.tsx",
+      "bytes": 17188,
+      "sha256": "726cb2d1747fb570ee8363c83ad58025440ee6fe9ad227d2a501f764798c7d34",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\src\\components\\editor\\Mug3DPreviewModal.tsx",
+      "name": "Mug3DPreviewModal.tsx",
+      "bytes": 28273,
+      "sha256": "864495ac3c9588969677f499f36454e1b105dfbf5faf3526ad1fac578c1b21df",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\src\\components\\editor\\Mug3DStage.tsx",
+      "name": "Mug3DStage.tsx",
+      "bytes": 29420,
+      "sha256": "c0ec51a20487e89b73b2ee3b75202e916cee5499364cf6ad622cca1f68f8cfda",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\src\\lib\\customizationConfig.ts",
+      "name": "customizationConfig.ts",
+      "bytes": 16426,
+      "sha256": "eb16b23b7acaf2b900f848d1833ce6148c827a320491d10faec5b0c357c6acb6",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\src\\lib\\products.ts",
+      "name": "products.ts",
+      "bytes": 13375,
+      "sha256": "6cd80f68d50fefc86aa2b5826b7818d0f90643348f58ade709fdb83b4ac7727b",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\src\\lib\\server\\checkout.ts",
+      "name": "checkout.ts",
+      "bytes": 34489,
+      "sha256": "1b739f3307b0537bc87b52357e60895acad7d4a4f4380faf188ad6ba2f169d61",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\src\\lib\\server\\checkoutArt.ts",
+      "name": "checkoutArt.ts",
+      "bytes": 23275,
+      "sha256": "6527a4e8667c4fe02a1f3023038e0370ceae3820c3ee716f1e140558e352ba84",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\src\\lib\\server\\cloudinaryServer.ts",
+      "name": "cloudinaryServer.ts",
+      "bytes": 6498,
+      "sha256": "bb08b07467115546cccc2b6a1c1140d5adae2a180ca73e164cb7839c3cdbce4c",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\messages\\tr.json",
+      "name": "tr.json",
+      "bytes": 34822,
+      "sha256": "dd386eac187a4d218b3e6b2176335e625f7b7d90628d16569b1558fd88a94a35",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\messages\\ar.json",
+      "name": "ar.json",
+      "bytes": 42491,
+      "sha256": "cabb84fcc7d3fd78ea42722a2df3614f6d7e7be77e00417b9764ce8c682c2b5e",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\messages\\en.json",
+      "name": "en.json",
+      "bytes": 32084,
+      "sha256": "6c26d1f0e478c824b85591376e41b9ea9721dd1eda74d4a3f57963baee674ba9",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\next.config.mjs",
+      "name": "next.config.mjs",
+      "bytes": 1094,
+      "sha256": "48e219301c1b518bd733f3a2d9c99eded1817f029682e547acc94321ab1f477d",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\package.json",
+      "name": "package.json",
+      "bytes": 1434,
+      "sha256": "3211a1478fc6cfb3b865959900d43e896c68fb8d8e8097c2e91bc9d9b418178b",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\package-lock.json",
+      "name": "package-lock.json",
+      "bytes": 378194,
+      "sha256": "ac23b727096ccb1cb28d7dda566545301754f2c86b20f995326f05cddfd39848",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\firestore.rules",
+      "name": "firestore.rules",
+      "bytes": 17034,
+      "sha256": "e1fdf57f0aafd7196304fb3807087097ca834ace79471edf2969573ea13e9556",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\firestore.indexes.json",
+      "name": "firestore.indexes.json",
+      "bytes": 277,
+      "sha256": "18cd00712d7aec9a31a3a331b1d6f64a6ab71e46bb9cd2ab4ce297fe9c7dae03",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\src\\lib\\production-job.ts",
+      "name": "production-job.ts",
+      "bytes": 5305,
+      "sha256": "754ca23f8ed165195eccb98576866c3d4dd351bef308a1fad3307630228fa43e",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\src\\lib\\production-renderer.ts",
+      "name": "production-renderer.ts",
+      "bytes": 4324,
+      "sha256": "73876e70b9a147e3545c3dd9fa6423ff88a2ff58dac1f3e6e857b294f32ea63d",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\src\\app\\(admin)\\orders\\[id]\\page.tsx",
+      "name": "page.tsx",
+      "bytes": 60967,
+      "sha256": "aa1676017f9d1f2771ca0c5f2f09171a7b6bbba11b41b2ace66ea6a6129a8027",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\next.config.ts",
+      "name": "next.config.ts",
+      "bytes": 133,
+      "sha256": "614bce25b089c3f19b1e17a6346c74b858034040154c6621e7d35303004767cc",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\package.json",
+      "name": "package.json",
+      "bytes": 842,
+      "sha256": "1d6fa4d8aea976310833214fb51eecad9a809d235676c0f84a21672dd9b84f3c",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\package-lock.json",
+      "name": "package-lock.json",
+      "bytes": 368527,
+      "sha256": "f189d329f6e5d6709de90286da796e903fb33a1325126d86cd819b0a4081908f",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\messages\\tr.json",
+      "name": "tr.json",
+      "bytes": 11705,
+      "sha256": "87df54db8ca4a34c214ba229ecee7d1f8ab19f316d3042a690d9027d23f93e54",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\messages\\ar.json",
+      "name": "ar.json",
+      "bytes": 14307,
+      "sha256": "15ca0e26fd125b9e570fb7e19640c2c96ecd1656e709c858abde60fd88066895",
+      "matched": true
+    },
+    {
+      "path": "D:\\kenditasarl\\kenditasarl-admin\\messages\\en.json",
+      "name": "en.json",
+      "bytes": 10688,
+      "sha256": "6710ea2b99ad0886e79eafbfa14588ecc0460cb66431b6a4129f3a76e2535314",
+      "matched": true
+    }
+  ]
+}

@@ -7,10 +7,13 @@ import {
   PRINT_CONFIG,
   normalizeGarmentType,
   isFaceMatching,
+  getLocalizedFaceLabel,
 } from '@/lib/printPlacementConfig';
 import { resolveProductStudioProfile } from '@/lib/productStudioProfile';
 import { Ruler, Check, Shirt, Coffee, Smartphone, ShoppingBag, X, ShieldAlert, CheckCircle2, Zap } from 'lucide-react';
 import { getLocalizedColorName } from '@/lib/colorTranslations';
+import { useTranslations } from 'next-intl';
+import StudioDialog from './StudioDialog';
 
 interface GarmentPlacementGuideProps {
   isOpen?: boolean;
@@ -37,6 +40,9 @@ interface GarmentPlacementGuideProps {
   selectedPrintMethod?: 'DTF' | 'Sublimation';
   onSelectPrintMethod?: (method: 'DTF' | 'Sublimation') => void;
   isCurrentColorDark?: boolean;
+  placementsOverride?: PlacementSpec[];
+  facePreviewImages?: Record<string, string>;
+  getPlacementDimensions?: (spec: PlacementSpec) => { widthCm: number; heightCm: number };
 }
 
 /**
@@ -436,9 +442,13 @@ export default function GarmentPlacementGuide({
   selectedPrintMethod = 'DTF',
   onSelectPrintMethod,
   isCurrentColorDark = false,
+  placementsOverride,
+  facePreviewImages,
+  getPlacementDimensions,
 }: GarmentPlacementGuideProps) {
+  const t = useTranslations('Editor');
   const isSublimationActive = /sublim|süblim|سبلم|تسام/i.test(printMethod || '');
-  const [activeTab, setActiveTab] = useState<'all' | 'front' | 'back' | 'sleeves'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'front' | 'back' | 'right' | 'left' | 'sleeves'>('all');
 
   const normalizedType = normalizeGarmentType(garmentType);
   const garmentConfig = PRINT_CONFIG[normalizedType] || PRINT_CONFIG.tshirt;
@@ -446,35 +456,66 @@ export default function GarmentPlacementGuide({
     () => resolveProductStudioProfile({ category: normalizedType, config: { garmentType: normalizedType } }),
     [normalizedType]
   );
+  const isHatProduct = productProfile.family === 'hat';
   const ProductIcon =
     productProfile.family === 'mug'
       ? Coffee
       : productProfile.family === 'phone_case'
         ? Smartphone
-        : productProfile.family === 'hat'
-          ? ShoppingBag
-          : Shirt;
+        : Shirt;
+  const renderProductHeaderIcon = () =>
+    isHatProduct ? <span className="text-lg leading-none" aria-hidden="true">🧢</span> : <ProductIcon size={20} />;
   const localizedColorName = getLocalizedColorName(selectedColor, locale);
 
-  // Filter allowed placements
+  // Filter allowed placements (prefer unified product resolver list when provided)
   const allPlacementsList = useMemo(() => {
+    if (Array.isArray(placementsOverride)) {
+      return placementsOverride;
+    }
     let list = garmentConfig.placements;
     if (allowedPlacements && allowedPlacements.length > 0) {
       list = list.filter((p) => allowedPlacements.includes(p.id));
     }
     return list;
-  }, [garmentConfig, allowedPlacements]);
+  }, [garmentConfig, allowedPlacements, placementsOverride]);
 
-  // Sync initial tab with active face when guide is opened or activeFace changes
+  const availableTabSet = useMemo(() => {
+    const hasFront = allPlacementsList.some((p) => p.targetFace === 'front');
+    const hasBack = allPlacementsList.some((p) => p.targetFace === 'back');
+    const hasRight = allPlacementsList.some((p) => isFaceMatching(p.targetFace, 'right'));
+    const hasLeft = allPlacementsList.some((p) => isFaceMatching(p.targetFace, 'left'));
+    const hasSleeves = hasRight || hasLeft;
+    return { hasFront, hasBack, hasRight, hasLeft, hasSleeves };
+  }, [allPlacementsList]);
+
+  // Sync initial tab with active face ONLY when dialog opens (don't fight user clicks on tabs like "All")
+  const wasOpenRef = React.useRef(false);
   useEffect(() => {
-    if (activeFace === 'front') {
-      setActiveTab('front');
-    } else if (activeFace === 'back') {
-      setActiveTab('back');
-    } else if (activeFace === 'left' || activeFace === 'left_shoulder' || activeFace === 'right' || activeFace === 'right_shoulder') {
-      setActiveTab('sleeves');
+    if (isOpen && !wasOpenRef.current) {
+      if (activeFace === 'front' && availableTabSet.hasFront) {
+        setActiveTab('front');
+      } else if (activeFace === 'back' && availableTabSet.hasBack) {
+        setActiveTab('back');
+      } else if (isHatProduct && isFaceMatching(activeFace, 'right') && availableTabSet.hasRight) {
+        setActiveTab('right');
+      } else if (isHatProduct && isFaceMatching(activeFace, 'left') && availableTabSet.hasLeft) {
+        setActiveTab('left');
+      } else if (!isHatProduct && (isFaceMatching(activeFace, 'left') || isFaceMatching(activeFace, 'right')) && availableTabSet.hasSleeves) {
+        setActiveTab('sleeves');
+      } else {
+        setActiveTab('all');
+      }
     }
-  }, [activeFace]);
+    wasOpenRef.current = Boolean(isOpen);
+  }, [isOpen, activeFace, isHatProduct, availableTabSet]);
+
+  useEffect(() => {
+    if (activeTab === 'front' && !availableTabSet.hasFront) setActiveTab('all');
+    else if (activeTab === 'back' && !availableTabSet.hasBack) setActiveTab('all');
+    else if (activeTab === 'right' && !availableTabSet.hasRight) setActiveTab('all');
+    else if (activeTab === 'left' && !availableTabSet.hasLeft) setActiveTab('all');
+    else if (activeTab === 'sleeves' && !availableTabSet.hasSleeves) setActiveTab('all');
+  }, [activeTab, availableTabSet]);
 
   // Selected specs
   const selectedSpecs = useMemo(() => {
@@ -485,13 +526,21 @@ export default function GarmentPlacementGuide({
   const countsPerCategory = useMemo(() => {
     let front = 0;
     let back = 0;
+    let right = 0;
+    let left = 0;
     let sleeves = 0;
     selectedSpecs.forEach((p) => {
       if (p.targetFace === 'front') front++;
       else if (p.targetFace === 'back') back++;
-      else if (p.targetFace === 'left' || p.targetFace === 'right' || p.targetFace === 'left_shoulder' || p.targetFace === 'right_shoulder') sleeves++;
+      else if (isFaceMatching(p.targetFace, 'right')) {
+        right++;
+        sleeves++;
+      } else if (isFaceMatching(p.targetFace, 'left')) {
+        left++;
+        sleeves++;
+      }
     });
-    return { front, back, sleeves, total: selectedSpecs.length };
+    return { front, back, right, left, sleeves, total: selectedSpecs.length };
   }, [selectedSpecs]);
 
   // Placements filtered by current tab
@@ -502,27 +551,28 @@ export default function GarmentPlacementGuide({
     if (activeTab === 'back') {
       return allPlacementsList.filter((p) => p.targetFace === 'back');
     }
+    if (activeTab === 'right') {
+      return allPlacementsList.filter((p) => isFaceMatching(p.targetFace, 'right'));
+    }
+    if (activeTab === 'left') {
+      return allPlacementsList.filter((p) => isFaceMatching(p.targetFace, 'left'));
+    }
     if (activeTab === 'sleeves') {
       return allPlacementsList.filter((p) =>
-        p.targetFace === 'left' || p.targetFace === 'right' || p.targetFace === 'left_shoulder' || p.targetFace === 'right_shoulder'
+        isFaceMatching(p.targetFace, 'left') || isFaceMatching(p.targetFace, 'right')
       );
     }
     return allPlacementsList;
   }, [allPlacementsList, activeTab]);
 
-  if (!isOpen || allPlacementsList.length === 0) return null;
+  if (!isOpen) return null;
 
   return (
-    <div className={`fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 select-none ${className}`}>
-      {/* Dim Backdrop with blur */}
-      <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
-        onClick={onClose}
-      />
+    <StudioDialog label={t('placementGuideTitle')} onClose={() => onClose?.()} className={`flex items-end sm:items-center justify-center p-0 sm:p-4 select-none bg-black/60 backdrop-blur-xs ${className}`}>
 
       {/* Centered Modal Card (Bottom sheet on mobile, centered modal on desktop) */}
       <div
-        className="relative w-full max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl h-[82dvh] max-h-[82dvh] sm:h-auto sm:max-h-[90vh] flex flex-col shadow-2xl z-10 overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 border border-gray-100"
+        className="relative w-full max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl h-[82%] max-h-full sm:h-auto sm:max-h-[90%] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 border border-gray-100"
         dir={locale === 'ar' ? 'rtl' : 'ltr'}
         onClick={(e) => e.stopPropagation()}
       >
@@ -530,7 +580,7 @@ export default function GarmentPlacementGuide({
         <div className="flex items-center justify-between gap-2 px-5 sm:px-6 py-4 border-b border-gray-100 shrink-0 bg-white">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/25 shrink-0">
-              <ProductIcon size={20} />
+              {renderProductHeaderIcon()}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -578,7 +628,7 @@ export default function GarmentPlacementGuide({
                   : 'bg-white hover:bg-gray-100 text-gray-700 border border-gray-200'
                 }`}
             >
-              <ProductIcon size={16} className={!isFreeMode ? 'text-white' : 'text-gray-500'} />
+              {isHatProduct ? <span className="text-sm leading-none" aria-hidden="true">🧢</span> : <ProductIcon size={16} className={!isFreeMode ? 'text-white' : 'text-gray-500'} />}
               <span>{locale === 'tr' ? 'Onaylı Baskı Alanları' : locale === 'en' ? 'Approved Standards' : 'المواضع المعتمدة عالمياً'}</span>
             </button>
 
@@ -703,7 +753,7 @@ export default function GarmentPlacementGuide({
                 }}
                 className="py-3 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer border border-gray-300"
               >
-                <ProductIcon size={15} />
+                {isHatProduct ? <span className="text-sm leading-none" aria-hidden="true">🧢</span> : <ProductIcon size={15} />}
                 <span>
                   {locale === 'tr' ? 'Onaylı Baskı Alanlarına Geri Dön' : locale === 'en' ? 'Return to Approved Standards' : 'الرجوع للمواضع القياسية المعتمدة'}
                 </span>
@@ -755,13 +805,13 @@ export default function GarmentPlacementGuide({
               </div>
             </div>
 
-            {/* Category Filter Tabs */}
+            {/* Category Filter Tabs (Hide unavailable empty tabs dynamically) */}
             <div className="px-5 sm:px-6 pt-3 pb-2 border-b border-gray-100 bg-white shrink-0">
-              <div className="flex items-center bg-gray-100 p-1 rounded-2xl gap-1 text-xs font-bold">
+              <div className="flex items-center bg-gray-100 p-1 rounded-2xl gap-1 text-xs font-bold overflow-x-auto no-scrollbar">
                 <button
                   type="button"
                   onClick={() => setActiveTab('all')}
-                  className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${activeTab === 'all'
+                  className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${activeTab === 'all'
                       ? 'bg-white text-gray-900 shadow-2xs font-black'
                       : 'text-gray-600 hover:text-gray-900'
                     }`}
@@ -774,34 +824,38 @@ export default function GarmentPlacementGuide({
                   )}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('front');
-                    if (onSelectFace && !isFaceMatching(activeFace, 'front')) {
-                      onSelectFace('front');
-                    }
-                  }}
-                  className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${activeTab === 'front'
-                      ? 'bg-white text-gray-900 shadow-2xs font-black'
-                      : 'text-gray-600 hover:text-gray-900'
-                    }`}
-                >
-                  <span>
-                    {productProfile.family === 'mug'
-                      ? (locale === 'tr' ? 'Ön / 360°' : locale === 'en' ? 'Front / 360°' : 'الأمام / 360°')
-                      : productProfile.family === 'phone_case'
-                        ? (locale === 'tr' ? 'Arka Yüzey' : locale === 'en' ? 'Case Back' : 'ظهر الغلاف')
-                        : (locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front' : 'الواجهة الأمامية')}
-                  </span>
-                  {countsPerCategory.front > 0 && (
-                    <span className="w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] flex items-center justify-center font-mono">
-                      {countsPerCategory.front}
+                {availableTabSet.hasFront && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('front');
+                      if (onSelectFace && !isFaceMatching(activeFace, 'front')) {
+                        onSelectFace('front');
+                      }
+                    }}
+                    className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${activeTab === 'front'
+                        ? 'bg-white text-gray-900 shadow-2xs font-black'
+                        : 'text-gray-600 hover:text-gray-900'
+                      }`}
+                  >
+                    <span>
+                      {isHatProduct
+                        ? (locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front' : 'الأمام')
+                        : productProfile.family === 'mug'
+                          ? (locale === 'tr' ? 'Ön / 360°' : locale === 'en' ? 'Front / 360°' : 'الأمام / 360°')
+                          : productProfile.family === 'phone_case'
+                            ? (locale === 'tr' ? 'Arka Yüzey' : locale === 'en' ? 'Case Back' : 'ظهر الكفر')
+                            : (locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front' : 'الواجهة الأمامية')}
                     </span>
-                  )}
-                </button>
+                    {countsPerCategory.front > 0 && (
+                      <span className="w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] flex items-center justify-center font-mono">
+                        {countsPerCategory.front}
+                      </span>
+                    )}
+                  </button>
+                )}
 
-                {productProfile.family !== 'phone_case' && productProfile.family !== 'generic' && (
+                {availableTabSet.hasBack && productProfile.family !== 'phone_case' && productProfile.family !== 'generic' && (
                   <button
                     type="button"
                     onClick={() => {
@@ -810,15 +864,17 @@ export default function GarmentPlacementGuide({
                         onSelectFace('back');
                       }
                     }}
-                    className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${activeTab === 'back'
+                    className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${activeTab === 'back'
                         ? 'bg-white text-gray-900 shadow-2xs font-black'
                         : 'text-gray-600 hover:text-gray-900'
                       }`}
                   >
                     <span>
-                      {productProfile.family === 'mug'
-                        ? (locale === 'tr' ? 'Karşı Yüz' : locale === 'en' ? 'Opposite' : 'الجهة المقابلة')
-                        : (locale === 'tr' ? 'Arka Yüz' : locale === 'en' ? 'Back' : 'الجهة الخلفية')}
+                      {isHatProduct
+                        ? (locale === 'tr' ? 'Arka Yüz' : locale === 'en' ? 'Back' : 'الخلف')
+                        : productProfile.family === 'mug'
+                          ? (locale === 'tr' ? 'Karşı Yüz' : locale === 'en' ? 'Opposite' : 'الجهة المقابلة')
+                          : (locale === 'tr' ? 'Arka Yüz' : locale === 'en' ? 'Back' : 'الجهة الخلفية')}
                     </span>
                     {countsPerCategory.back > 0 && (
                       <span className="w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] flex items-center justify-center font-mono">
@@ -828,7 +884,55 @@ export default function GarmentPlacementGuide({
                   </button>
                 )}
 
-                {(productProfile.hasSleeves || productProfile.family === 'hat') && (
+                {isHatProduct && availableTabSet.hasRight && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('right');
+                      if (onSelectFace && availableFaces && availableFaces.length > 0) {
+                        const matched = availableFaces.find((af) => isFaceMatching(af, 'right'));
+                        onSelectFace(matched || 'right_shoulder');
+                      }
+                    }}
+                    className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${activeTab === 'right'
+                        ? 'bg-white text-gray-900 shadow-2xs font-black'
+                        : 'text-gray-600 hover:text-gray-900'
+                      }`}
+                  >
+                    <span>{locale === 'tr' ? 'Sağ Yan' : locale === 'en' ? 'Right' : 'اليمين'}</span>
+                    {countsPerCategory.right > 0 && (
+                      <span className="w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] flex items-center justify-center font-mono">
+                        {countsPerCategory.right}
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                {isHatProduct && availableTabSet.hasLeft && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('left');
+                      if (onSelectFace && availableFaces && availableFaces.length > 0) {
+                        const matched = availableFaces.find((af) => isFaceMatching(af, 'left'));
+                        onSelectFace(matched || 'left_shoulder');
+                      }
+                    }}
+                    className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${activeTab === 'left'
+                        ? 'bg-white text-gray-900 shadow-2xs font-black'
+                        : 'text-gray-600 hover:text-gray-900'
+                      }`}
+                  >
+                    <span>{locale === 'tr' ? 'Sol Yan' : locale === 'en' ? 'Left' : 'اليسار'}</span>
+                    {countsPerCategory.left > 0 && (
+                      <span className="w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] flex items-center justify-center font-mono">
+                        {countsPerCategory.left}
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                {!isHatProduct && productProfile.hasSleeves && availableTabSet.hasSleeves && (
                   <button
                     type="button"
                     onClick={() => {
@@ -844,16 +948,12 @@ export default function GarmentPlacementGuide({
                         onSelectFace(availableSleeveFace || preferredTarget || 'right_shoulder');
                       }
                     }}
-                    className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${activeTab === 'sleeves'
+                    className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${activeTab === 'sleeves'
                         ? 'bg-white text-gray-900 shadow-2xs font-black'
                         : 'text-gray-600 hover:text-gray-900'
                       }`}
                   >
-                    <span>
-                      {productProfile.family === 'hat'
-                        ? (locale === 'tr' ? 'Yanlar' : locale === 'en' ? 'Sides' : 'الجانبين')
-                        : (locale === 'tr' ? 'Kollar' : locale === 'en' ? 'Sleeves' : 'الأكمام')}
-                    </span>
+                    <span>{locale === 'tr' ? 'Kollar' : locale === 'en' ? 'Sleeves' : 'الأكمام'}</span>
                     {countsPerCategory.sleeves > 0 && (
                       <span className="w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] flex items-center justify-center font-mono">
                         {countsPerCategory.sleeves}
@@ -866,8 +966,31 @@ export default function GarmentPlacementGuide({
 
             {/* Scrollable Placements Cards Area */}
             <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 space-y-3">
+              {filteredPlacements.length === 0 && (
+                <div className="p-6 rounded-2xl border border-dashed border-gray-200 bg-gray-50 text-center space-y-1.5">
+                  <p className="text-xs sm:text-sm font-bold text-gray-700">
+                    {locale === 'tr'
+                      ? 'Bu yön veya baskı yöntemi için kullanılabilir baskı alanı bulunmuyor.'
+                      : locale === 'en'
+                        ? 'No approved print placements are enabled for this view or print method.'
+                        : 'لا توجد مواضع طباعة مفعّلة ومتاحة لهذا الاتجاه أو طريقة الطباعة حالياً.'}
+                  </p>
+                </div>
+              )}
               {filteredPlacements.map((placement) => {
                 const isSelected = selectedPlacementIds.includes(placement.id);
+                const previewUrl =
+                  facePreviewImages?.[placement.targetFace] ||
+                  (facePreviewImages
+                    ? Object.entries(facePreviewImages).find(([fk]) => isFaceMatching(fk, placement.targetFace))?.[1]
+                    : undefined);
+                const resolvedDims = getPlacementDimensions
+                  ? getPlacementDimensions(placement)
+                  : {
+                      widthCm: placement.dimensions.recommended.widthCm,
+                      heightCm: placement.dimensions.recommended.heightCm,
+                    };
+                const localizedDirection = getLocalizedFaceLabel(placement.targetFace, productProfile.family, locale);
 
                 return (
                   <button
@@ -907,12 +1030,26 @@ export default function GarmentPlacementGuide({
                       )}
                     </div>
 
-                    {/* Miniature SVG Garment with Glowing Highlight */}
-                    <GarmentMiniature
-                      garmentType={normalizedType}
-                      placement={placement}
-                      isActive={isSelected}
-                    />
+                    {/* Product Preview Thumbnail (real Blank Hat mockup for Hats, else clean SVG silhouette) */}
+                    {isHatProduct && previewUrl ? (
+                      <div className={`relative w-12 h-12 rounded-xl overflow-hidden bg-slate-100 p-1 shrink-0 transition-all ${
+                        isSelected
+                          ? 'border-2 border-amber-500 ring-2 ring-amber-400/30 shadow-xs'
+                          : 'border border-slate-300'
+                      }`}>
+                        <img
+                          src={previewUrl}
+                          alt={localizedDirection}
+                          className="w-full h-full object-contain rounded-lg"
+                        />
+                      </div>
+                    ) : (
+                      <GarmentMiniature
+                        garmentType={normalizedType}
+                        placement={placement}
+                        isActive={isSelected}
+                      />
+                    )}
 
                     {/* Placement Info */}
                     <div className="flex-1 min-w-0">
@@ -932,7 +1069,7 @@ export default function GarmentPlacementGuide({
                             </span>
                           )}
                           <span className="text-[11px] font-mono font-black text-amber-700 bg-amber-500/15 px-2 py-0.5 rounded-md" dir="ltr">
-                            {placement.dimensions.recommended.widthCm}×{placement.dimensions.recommended.heightCm} cm
+                            {resolvedDims.widthCm}×{resolvedDims.heightCm} cm
                           </span>
                         </div>
                       </div>
@@ -955,20 +1092,8 @@ export default function GarmentPlacementGuide({
                             <span>•</span>
                           </>
                         )}
-                        <span className="text-gray-500 font-medium">
-                          {placement.targetFace === 'front'
-                            ? (productProfile.family === 'mug'
-                              ? (locale === 'tr' ? 'Ön / Çevre' : locale === 'en' ? 'Front / Wrap' : 'الأمام / البانوراما')
-                              : productProfile.family === 'phone_case'
-                                ? (locale === 'tr' ? 'Arka Yüzey' : locale === 'en' ? 'Case Back' : 'ظهر الغلاف')
-                                : (locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front' : 'الواجهة الأمامية'))
-                            : placement.targetFace === 'back'
-                              ? (productProfile.family === 'mug'
-                                ? (locale === 'tr' ? 'Karşı Yüz' : locale === 'en' ? 'Opposite Side' : 'الجهة المقابلة')
-                                : (locale === 'tr' ? 'Arka Yüz' : locale === 'en' ? 'Back' : 'الجهة الخلفية'))
-                              : productProfile.family === 'hat'
-                                ? (locale === 'tr' ? 'Yan Panel' : locale === 'en' ? 'Side Panel' : 'اللوح الجانبي')
-                                : (locale === 'tr' ? 'Kollar' : locale === 'en' ? 'Sleeve' : 'الكتف / الكم')}
+                        <span className="text-gray-600 font-semibold">
+                          {localizedDirection}
                         </span>
                       </div>
 
@@ -982,7 +1107,7 @@ export default function GarmentPlacementGuide({
             </div>
 
             {/* Sticky Bottom Actions Bar */}
-            <div className="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50 flex items-center justify-between gap-3 shrink-0">
+            <div className="px-5 sm:px-6 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-gray-100 bg-gray-50 flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-xs sm:text-sm text-gray-800 font-bold truncate">
                   {selectedSpecs.length === 0
@@ -1004,7 +1129,7 @@ export default function GarmentPlacementGuide({
               <button
                 type="button"
                 onClick={onClose}
-                className="py-2.5 px-6 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-black shadow-md transition-all cursor-pointer flex items-center gap-2 shrink-0"
+                className="min-h-11 py-2.5 px-4 sm:px-6 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-black shadow-md transition-all cursor-pointer flex items-center gap-2 shrink-0"
               >
                 <Check size={16} strokeWidth={3} />
                 <span>{locale === 'tr' ? 'Baskı Alanlarını Onayla' : locale === 'en' ? 'Confirm Placements' : 'تأكيد المواضع'}</span>
@@ -1013,6 +1138,6 @@ export default function GarmentPlacementGuide({
           </>
         )}
       </div>
-    </div>
+    </StudioDialog>
   );
 }

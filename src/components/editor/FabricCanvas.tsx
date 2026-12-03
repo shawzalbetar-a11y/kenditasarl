@@ -1,17 +1,18 @@
 "use client";
 
 import { effectivePolicy, type PrintTemplate } from "@/lib/printTemplate";
-import { editorFrame, faceCoordinates, readSavedFrame, canUpdateSavedDesign, serializeEditorFace, type EditorFrame, SERIALIZE_PROPERTIES } from "@/lib/faceCoordinates";
+import { editorFrame, faceCoordinates, readSavedFrame, canUpdateSavedDesign, serializeEditorFace, templateRevision, type EditorFrame, SERIALIZE_PROPERTIES } from "@/lib/faceCoordinates";
 export { SERIALIZE_PROPERTIES };
 import { freePlacementBounds, placementBounds } from "@/lib/placementBounds";
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { fabric } from 'fabric';
-import { Ruler, Type, Upload, Sticker, Undo, Redo, AlignCenter, AlignLeft, AlignRight, Save, ShoppingCart, Trash2, LayoutTemplate, X, Layers, Settings, Plus, Minus, ZoomIn, ZoomOut, Hand, Zap, Eye, CheckCircle2, AlertTriangle, Sparkles, Tag, RotateCcw, RotateCw, Bookmark, Box, Shirt, ChevronDown, ArrowUp, ArrowDown, EyeOff, ChevronLeft, ChevronRight, Loader2, Search, Wand2, Target, Truck, ShieldCheck, Check, Crosshair, Copy, ArrowUpDown, FolderOpen, Lock, Unlock, AlertCircle, ArrowLeft, ArrowRight, Cloud, Coffee } from 'lucide-react';
+import { Ruler, Type, Upload, Sticker, Undo, Redo, AlignCenter, AlignLeft, AlignRight, Save, ShoppingCart, Trash2, LayoutTemplate, X, Layers, Settings, Plus, Minus, ZoomIn, ZoomOut, Hand, Zap, Eye, CheckCircle2, AlertTriangle, Sparkles, Tag, RotateCcw, RotateCw, Bookmark, Box, Shirt, ChevronDown, ArrowUp, ArrowDown, EyeOff, ChevronLeft, ChevronRight, Loader2, Search, Wand2, Target, Truck, ShieldCheck, Check, Crosshair, Copy, ArrowUpDown, FolderOpen, Lock, Unlock, AlertCircle, ArrowLeft, ArrowRight, Cloud, Coffee, Smartphone } from 'lucide-react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import AuthModal from '@/components/auth/AuthModal';
 import { auth, db } from '@/lib/firebase';
 import { checkoutCall, CheckoutProblem } from "@/lib/checkoutClient";
 import { uploadCustomerImage } from '@/lib/uploadCustomerImage';
+import {createStudioCanvas} from './studioCanvas';
 import { collection, addDoc, getDocs, doc, getDoc, updateDoc, query, orderBy, where, deleteDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { useTranslations, useLocale } from 'next-intl';
@@ -41,7 +42,6 @@ import {
 import { optimizeImageForUpload } from '@/lib/image-optimizer';
 import { setupModernFabricControls, applyModernObjectStyles as applyCustomModernStyles, applyModernStyleToObject } from '@/lib/fabricCustomControls';
 import {
-  setupSmartGuidesOnCanvas,
   applySmartSnappingToCanvas,
   applySmartScalingGuidesToCanvas,
   clearSmartGuidelinesFromCanvas,
@@ -62,22 +62,58 @@ import {
   renderMugWrapThumbnailDataUrl,
 } from './Mug3DStage';
 import Mug3DPreviewModal from './Mug3DPreviewModal';
-import { PlacementSpec, getPlacementById, isFaceMatching, getPlacementsForGarment as catalogPlacements } from '@/lib/printPlacementConfig';
+import {
+  PlacementSpec,
+  getPlacementById,
+  isFaceMatching,
+  getPlacementsForGarment as catalogPlacements,
+  getLocalizedFaceLabel,
+  resolveProductPlacements,
+  resolvePlacementDisplayDimensions,
+} from '@/lib/printPlacementConfig';
+import {
+  resolvePhoneCaseVariantSelection,
+  resolvePhoneCaseVariantGeometry,
+  getLocalizedPhoneCatalogName,
+  type PhoneBrandRecord,
+  type PhoneModelRecord,
+  type PhoneCaseVariantRecord,
+  type ResolvedPhoneCaseVariantGeometry,
+} from '@/lib/phoneCase';
+import {
+  buildPhoneCaseClipSvgPath,
+  shapeToPolygon,
+  polygonToSvgSubpath,
+} from '@/lib/phoneCaseGeometry';
+import { buildEffectivePhoneCaseCustomizationConfig } from '@/lib/phoneCaseSnapshot';
 
 export interface PreviewSlideItem {
   face: string;
+  label: string;
+  imageUrl: string;
   designUrl?: string;
   mockupUrl?: string;
+  hasDesign?: boolean;
 }
 
 export const MUG_PANORAMA_SHEET_WIDTH = 1840; // 23 cm @ 80 px/cm (<= 1 cm ceramic clearance beside handle)
 export const MUG_PANORAMA_SHEET_HEIGHT = 760; // Exact 23 : 9.5 cm aspect ratio (80 px/cm)
 
 // A new Fabric instance has a known writer. Loading JSON replaces its provenance,
-// including for history, colour changes and remix. An absent frame stays unknown.
+// including for history, colour changes and remix. An absent non-empty frame stays unknown,
+// while an empty face clears provenance instead of poisoning later edits with `null`.
 const canvasFrames = new WeakMap<fabric.Canvas, EditorFrame | null>();
 function restoreFrame(canvas: fabric.Canvas, json: any) {
-  canvasFrames.set(canvas, readSavedFrame(json));
+  const savedFrame = readSavedFrame(json);
+  if (savedFrame) {
+    canvasFrames.set(canvas, savedFrame);
+    return;
+  }
+  if (countUserObjectsInFaceJson(json) === 0) {
+    canvasFrames.delete(canvas);
+    return;
+  }
+  canvasFrames.set(canvas, null);
 }
 /** Re-centers legacy panoramic mug drafts (e.g. 1600x760) onto the current 1840x760 wrap sheet without stretching artwork. */
 function previewLegacyMugPanoramaObjects(targetCanvas: fabric.StaticCanvas, parsed: any): boolean {
@@ -255,10 +291,12 @@ function wipeFullCanvasContext(fabricCanvas: any, ctx: CanvasRenderingContext2D 
 function applyActiveSelectionBoundsStyle(
   activeObj: fabric.Object,
   canvasWidth: number,
-  isOutOfBounds: boolean
+  _isOutOfBounds: boolean
 ) {
   const scale = Math.max(1, canvasWidth / 400);
-  const strokeColor = isOutOfBounds ? '#dc2626' : '#2563EB';
+  // Creative Freedom (MATCHING-03A5D): Extending beyond the print zone is permitted
+  // with non-destructive clipping; keep the normal selection border without error red.
+  const strokeColor = '#2563EB';
   (activeObj.set as any)({
     borderColor: strokeColor,
     cornerStrokeColor: strokeColor,
@@ -447,13 +485,18 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   const router = useRouter();
   const searchParams = useSearchParams();
   const designIdFromUrl = searchParams.get('designId');
+  const cartItemIdFromUrl = searchParams.get('cartItemId');
   const mode = searchParams.get('mode');
   const colorFromUrl = searchParams.get('color');
   const sizeFromUrl = searchParams.get('size');
+  const variantIdFromUrl = searchParams.get('variantId');
+  const brandIdFromUrl = searchParams.get('brandId');
+  const modelIdFromUrl = searchParams.get('modelId');
   const quantityFromUrl = searchParams.get('quantity');
   const printMethodFromUrl = searchParams.get('printMethod') || searchParams.get('print_method');
 
   const studioProfile = useMemo(() => resolveProductStudioProfile(productData), [productData]);
+  const isDraftPreview = Boolean(productData?.isDraftPreview);
   const mugMeta = useMemo(() => resolveMugMeta(productData), [productData]);
   const [mug3DPreviewOpen, setMug3DPreviewOpen] = useState(false);
   const [isQualityTipsModalOpen, setIsQualityTipsModalOpen] = useState(false);
@@ -480,6 +523,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   } | null>(null);
   const scaleHudTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mug3DSlides, setMug3DSlides] = useState<PreviewSlideItem[]>([]);
+  const [mug3DFrontUrl, setMug3DFrontUrl] = useState<string | null>(null);
+  const [mug3DBackUrl, setMug3DBackUrl] = useState<string | null>(null);
   const [liveMugTextureUrl, setLiveMugTextureUrl] = useState<string | null>(null);
   const [showLive3DPanel, setShowLive3DPanel] = useState<boolean>(true);
   const [mobilePanoramaView, setMobilePanoramaView] = useState<'2d' | '3d'>('2d');
@@ -497,7 +542,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   
   // The faces we support depending on the product
   const configFaces = productData?.config?.faces || { front: { name: 'Front', printArea: { id: 'front', name: 'Front', left: 0, top: 0, width: 1000, height: 1000 } } };
-  const availableFaces = Object.keys(configFaces);
+  const enabledConfigFaces = Object.keys(configFaces).filter((faceKey) => configFaces[faceKey]?.enabled !== false);
+  const availableFaces = enabledConfigFaces.length > 0 ? enabledConfigFaces : (Object.keys(configFaces).length > 0 ? [Object.keys(configFaces)[0]] : ['front']);
   
   const [activeFace, setActiveFace] = useState<string>(availableFaces[0] || 'front');
 
@@ -539,8 +585,11 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   const failedUploadsRef = useRef<Record<string, { file: File; name: string; error: string }>>({});
   failedUploadsRef.current = failedUploads;
   const [isSaving, setIsSaving] = useState(false);
+  const [designName, setDesignName] = useState<string>('');
+  const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
+  const [saveDialogName, setSaveDialogName] = useState<string>('');
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [previewSlides, setPreviewSlides] = useState<{ face: string; label: string; imageUrl: string; hasDesign: boolean }[]>([]);
+  const [previewSlides, setPreviewSlides] = useState<PreviewSlideItem[]>([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState<number>(0);
   const [previewIntent, setPreviewIntent] = useState<'cart_confirm' | 'inspect' | null>(null);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
@@ -571,8 +620,113 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   
   const [selectedSize, setSelectedSize] = useState(resolvedInitialSize);
   const [selectedColor, setSelectedColor] = useState(resolvedInitialColor);
+
+  // Interactive Phone Case Brand -> Model -> Variant State & Dynamic Geometry Contract (CASE-02)
+  const [phoneBrandId, setPhoneBrandId] = useState<string>(
+    () => brandIdFromUrl || productData?.selectedBrandId || productData?.activePhoneCaseVariant?.brandId || ''
+  );
+  const [phoneModelId, setPhoneModelId] = useState<string>(
+    () => modelIdFromUrl || productData?.selectedModelId || productData?.activePhoneCaseVariant?.modelId || ''
+  );
+  const [phoneVariantId, setPhoneVariantId] = useState<string>(
+    () => variantIdFromUrl || productData?.activePhoneCaseVariant?.id || ''
+  );
+  const [pendingPhoneModelSwitch, setPendingPhoneModelSwitch] = useState<{
+    brandId: string;
+    modelId: string;
+    variantId?: string;
+    hex?: string;
+  } | null>(null);
+  const [phoneSavedRevisionMismatch, setPhoneSavedRevisionMismatch] = useState<boolean>(
+    () => Boolean(productData?.activePhoneCaseGeometry?.revisionMismatch)
+  );
+  const phoneAlphaMaskCacheRef = useRef<Record<string, HTMLImageElement | fabric.Image>>({});
+
+  useEffect(() => {
+    if (studioProfile.family !== 'phone_case') return;
+    if (productData?.selectedBrandId && !phoneBrandId) setPhoneBrandId(productData.selectedBrandId);
+    if (productData?.selectedModelId && !phoneModelId) setPhoneModelId(productData.selectedModelId);
+    if (productData?.activePhoneCaseVariant?.id && !phoneVariantId) setPhoneVariantId(productData.activePhoneCaseVariant.id);
+    if (productData?.activePhoneCaseGeometry?.revisionMismatch) setPhoneSavedRevisionMismatch(true);
+  }, [studioProfile.family, productData?.selectedBrandId, productData?.selectedModelId, productData?.activePhoneCaseVariant?.id, productData?.activePhoneCaseGeometry?.revisionMismatch, phoneBrandId, phoneModelId, phoneVariantId]);
+
+  const phoneCaseSelection = useMemo(() => {
+    if (studioProfile.family !== 'phone_case') return null;
+    const brands: PhoneBrandRecord[] = Array.isArray(productData?.phoneCaseBrands) ? productData.phoneCaseBrands : [];
+    const models: PhoneModelRecord[] = Array.isArray(productData?.phoneCaseAllModels)
+      ? productData.phoneCaseAllModels
+      : (Array.isArray(productData?.phoneCaseModels) ? productData.phoneCaseModels : []);
+    const variants: PhoneCaseVariantRecord[] = Array.isArray(productData?.variants) ? productData.variants : [];
+    return resolvePhoneCaseVariantSelection({
+      brands,
+      models,
+      variants,
+      requestedVariantId: phoneVariantId || variantIdFromUrl || undefined,
+      requestedBrandId: phoneBrandId || brandIdFromUrl || undefined,
+      requestedModelId: phoneModelId || modelIdFromUrl || undefined,
+      requestedColor: selectedColor,
+    });
+  }, [studioProfile.family, productData, phoneVariantId, phoneBrandId, phoneModelId, selectedColor, variantIdFromUrl, brandIdFromUrl, modelIdFromUrl]);
+
+  const activePhoneVariant: PhoneCaseVariantRecord | null = useMemo(() => {
+    if (studioProfile.family !== 'phone_case') return null;
+    return phoneCaseSelection?.selectedVariant || productData?.activePhoneCaseVariant || null;
+  }, [studioProfile.family, phoneCaseSelection, productData?.activePhoneCaseVariant]);
+
+  const phoneCaseGeometryResolution = useMemo(() => {
+    if (studioProfile.family !== 'phone_case' || !productData) return null;
+    return resolvePhoneCaseVariantGeometry({
+      product: productData,
+      variant: activePhoneVariant,
+      locale,
+    });
+  }, [studioProfile.family, productData, activePhoneVariant, locale]);
+
+  const activePhoneGeometry: ResolvedPhoneCaseVariantGeometry | null =
+    phoneCaseGeometryResolution?.ok
+      ? phoneCaseGeometryResolution
+      : (productData?.activePhoneCaseGeometry?.ok ? productData.activePhoneCaseGeometry : null);
+
+  const phoneGeometryError: string | null =
+    studioProfile.family === 'phone_case'
+      ? (phoneCaseGeometryResolution && !phoneCaseGeometryResolution.ok
+          ? phoneCaseGeometryResolution.message
+          : (productData?.phoneCaseGeometryError || null))
+      : null;
+
+  const effectiveStudioConfig = useMemo(() => {
+    const baseCfg = productData?.customization_config || productData?.config;
+    if (!baseCfg) return baseCfg;
+    if (studioProfile.family !== 'phone_case' || !activePhoneGeometry) return baseCfg;
+    return buildEffectivePhoneCaseCustomizationConfig(baseCfg, activePhoneGeometry);
+  }, [productData?.customization_config, productData?.config, studioProfile.family, activePhoneGeometry]);
+
+  const [activePhoneRevision, setActivePhoneRevision] = useState<string>('');
+
+  useEffect(() => {
+    if (studioProfile.family === 'phone_case' && activePhoneGeometry && effectiveStudioConfig) {
+      templateRevision(effectiveStudioConfig).then((rev: string) => {
+        if (rev) setActivePhoneRevision(rev);
+      });
+    }
+  }, [studioProfile.family, activePhoneGeometry, effectiveStudioConfig]);
+
+  const activeRevision =
+    (studioProfile.family === 'phone_case' ? activePhoneRevision : null) ||
+    productData?.coordinateRevision ||
+    '';
+
+  const phoneCaseColors = useMemo(() => {
+    if (studioProfile.family !== 'phone_case' || !phoneCaseSelection) return [];
+    const cols = phoneCaseSelection.modelVariants.map((v) => v.hex).filter(Boolean);
+    return Array.from(new Set(cols));
+  }, [studioProfile.family, phoneCaseSelection]);
+
   const availableSizes = Array.isArray(productData?.sizes) && productData.sizes.length > 0 ? productData.sizes : studioProfile.defaultVariantSizes;
-  const availableColors = Array.isArray(productData?.colors) && productData.colors.length > 0 ? productData.colors : ['white', 'black', 'navy', '#DC2626', '#4B5563'];
+  const availableColors =
+    studioProfile.family === 'phone_case' && phoneCaseColors.length > 0
+      ? phoneCaseColors
+      : (Array.isArray(productData?.colors) && productData.colors.length > 0 ? productData.colors : ['white', 'black', 'navy', '#DC2626', '#4B5563']);
 
   useEffect(() => {
     if (!studioProfile.hasApparelSizes && Array.isArray(availableSizes) && availableSizes.length > 0) {
@@ -626,6 +780,20 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       if (defaultMugPlacement && (!allowedList || allowedList.includes(defaultMugPlacement))) {
         const initialKey = canonicalizeColorKey(resolvedInitialColor || 'default');
         return { [initialKey]: [defaultMugPlacement], default: [defaultMugPlacement] };
+      }
+    }
+    if (studioProfile.family === 'phone_case') {
+      const allowedList: string[] | undefined = Array.isArray(productData?.config?.allowedPlacements)
+        ? productData.config.allowedPlacements
+        : undefined;
+      const defaultPhonePlacement =
+        productData?.config?.defaultPlacementId ||
+        (allowedList
+          ? (allowedList.includes('phone_full_back') ? 'phone_full_back' : allowedList[0])
+          : 'phone_full_back');
+      if (defaultPhonePlacement && (!allowedList || allowedList.includes(defaultPhonePlacement))) {
+        const initialKey = canonicalizeColorKey(resolvedInitialColor || 'default');
+        return { [initialKey]: [defaultPhonePlacement], default: [defaultPhonePlacement] };
       }
     }
     return {};
@@ -1002,7 +1170,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                   productData?.category || 
                   productData?.category_id;
       if (cat && typeof cat === 'string' && cat.trim()) {
-        parts.push(cat.trim());
+        const localizedCat = getCategoryLocalizedName(cat.trim(), locale);
+        parts.push(localizedCat || cat.trim());
       }
     }
 
@@ -1035,6 +1204,9 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     if (currentSelectedPlacementIds.includes('mug_back')) return 'mug_two_sided';
     return 'mug_front';
   }, [currentSelectedPlacementIds]);
+
+  const activeMugModeRef = useRef<MugPrintMode>(activeMugMode);
+  activeMugModeRef.current = activeMugMode;
 
   const isMugPanoramicWorkspace = studioProfile.family === 'mug' && !isFreeMode && activeMugMode === 'mug_full_wrap';
   const isMugPanoramicWorkspaceRef = useRef<boolean>(isMugPanoramicWorkspace);
@@ -1121,10 +1293,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     const groups: Record<string, { face: string; count: number; firstPlacementId: string; label: string }> = {};
     for (const spec of otherFacesSelectedPlacements) {
       if (!groups[spec.targetFace]) {
-        const faceLabel = spec.targetFace === 'front' ? (locale === 'tr' ? 'Ön' : locale === 'en' ? 'Front' : 'الأمام') :
-                          spec.targetFace === 'back' ? (locale === 'tr' ? 'Arka' : locale === 'en' ? 'Back' : 'الخلف') :
-                          spec.targetFace === 'right' ? (locale === 'tr' ? 'Sağ Kol' : locale === 'en' ? 'Right Sleeve' : 'الكتف الأيمن') :
-                          (locale === 'tr' ? 'Sol Kol' : locale === 'en' ? 'Left Sleeve' : 'الكتف الأيسر');
+        const faceLabel = getLocalizedFaceLabel(spec.targetFace, studioProfile.family, locale);
         groups[spec.targetFace] = {
           face: spec.targetFace,
           count: 0,
@@ -1135,7 +1304,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       groups[spec.targetFace].count += 1;
     }
     return Object.values(groups);
-  }, [otherFacesSelectedPlacements, locale]);
+  }, [otherFacesSelectedPlacements, studioProfile.family, locale]);
 
   const activeFaceSelectedPlacementsRef = useRef<PlacementSpec[]>(activeFaceSelectedPlacements);
   activeFaceSelectedPlacementsRef.current = activeFaceSelectedPlacements;
@@ -1208,9 +1377,29 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   };
   const disabledTools = (["allowText","allowCustomerUpload","allowStickers","allowLayers"] as const)
     .filter(k=>toolPolicy?.[k]===false).map(k=>t("templateTools."+k));
+  const productAvailablePlacements = useMemo(() => {
+    if (versioned) {
+      const ids = versioned.faces.flatMap(f => f.placements.map(p => p.id));
+      return ids
+        .map(id => catalogPlacements(studioProfile.normalizedPlacementType).find(s => s.id === id))
+        .filter((s): s is PlacementSpec => !!s);
+    }
+    return resolveProductPlacements({
+      garmentType: studioProfile.normalizedPlacementType,
+      config: productData?.config,
+      rawImages: productData?.raw_images || productData?.images,
+      availableFaces,
+      selectedColor,
+      printMethod: selectedPrintMethod,
+    });
+  }, [versioned, studioProfile.normalizedPlacementType, productData, availableFaces, selectedColor, selectedPrintMethod]);
+
   // Placements available for the current garment face
   const availablePlacementsForActiveFace = useMemo(() => {
-    const gType = productData?.config?.garmentType || productData?.category || 'tshirt';
+    if (studioProfile.family === 'hat') {
+      return productAvailablePlacements.filter(p => isFaceMatching(p.targetFace, activeFace));
+    }
+    const gType = productData?.config?.garmentType || productData?.category || studioProfile.normalizedPlacementType || 'tshirt';
     let allForFace = getPlacementsForGarment(gType, activeFace);
     if (studioProfile.family === 'mug') {
       if (activeMugMode === 'mug_full_wrap') {
@@ -1229,13 +1418,15 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       return allForFace.filter(p => productData.config.allowedPlacements.includes(p.id));
     }
     return allForFace;
-  }, [productData, activeFace, studioProfile.family, activeMugMode, isMugSingleMode, allSelectedPlacements]);
+  }, [productAvailablePlacements, productData, activeFace, studioProfile.family, studioProfile.normalizedPlacementType, activeMugMode, isMugSingleMode, allSelectedPlacements]);
 
   // Placement Required Modal state (triggers when user attempts to add art without selecting a placement)
   const [isPlacementRequiredModalOpen, setIsPlacementRequiredModalOpen] = useState(false);
   const [pendingAddCallback, setPendingAddCallback] = useState<(() => void) | null>(null);
   const pendingAddCallbackRef = useRef<(() => void) | null>(null);
   pendingAddCallbackRef.current = pendingAddCallback;
+  const isConfirmingPlacementRef = useRef(false);
+  const showToastRef = useRef<((text: string, type?: 'success' | 'error' | 'info', durationMs?: number) => void) | null>(null);
 
   const ensurePlacementSelected = useCallback((onProceed: () => void): boolean => {
     if (isFreeModeRef.current || activeFaceSelectedPlacementsRef.current.length > 0) {
@@ -1243,6 +1434,18 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     }
 
     if (availablePlacementsForActiveFace.length === 0) {
+      if (studioProfile.family === 'hat' || productData?.config?.allowFreeMode === false) {
+        showToastRef.current?.(
+          locale === 'tr'
+            ? 'Bu yüz veya baskı yöntemi için kullanılabilir baskı alanı bulunmuyor'
+            : locale === 'en'
+              ? 'No approved print placement is available for this face or print method'
+              : 'لا يوجد موضع طباعة معتمد متاح لهذا الاتجاه أو طريقة الطباعة حالياً',
+          'error',
+          4000
+        );
+        return false;
+      }
       return true;
     }
 
@@ -1253,7 +1456,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       setActiveMobileTab(null);
     }
     return false;
-  }, [availablePlacementsForActiveFace]);
+  }, [availablePlacementsForActiveFace, studioProfile.family, productData?.config?.allowFreeMode, locale]);
 
   const uniqueSelectedColors = useMemo(() => {
     const list: string[] = [];
@@ -1338,7 +1541,10 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       return 999;
     }
     const colorClean = color.trim().toLowerCase();
-    const variant = productData.variants.find((v: any) => {
+    const variantPool = studioProfile.family === 'phone_case' && phoneModelId
+      ? productData.variants.filter((v: any) => v.modelId === phoneModelId)
+      : productData.variants;
+    const variant = variantPool.find((v: any) => {
       const vColor = (v.color || v.hex || v.id || '').trim().toLowerCase();
       const vHex = (v.hex || '').trim().toLowerCase();
       const vNameAr = (v.colorName_ar || '').trim().toLowerCase();
@@ -1362,7 +1568,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       return Object.values(variant.sizes).reduce((a: number, b: any) => a + (Number(b) || 0), 0);
     }
     return 999;
-  }, [productData]);
+  }, [productData, studioProfile.family, phoneModelId]);
 
   const isSizeAvailable = useCallback((size: string, color?: string): boolean => {
     return getStockForVariant(color || selectedColor, size) > 0;
@@ -1386,19 +1592,30 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   const selectedColorRef = useRef(selectedColor);
   selectedColorRef.current = selectedColor;
 
-  const coordinateContext = useRef({productData, studioProfile, selectedPrintMethod});
-  coordinateContext.current = {productData, studioProfile, selectedPrintMethod};
+  const coordinateContext = useRef({productData, studioProfile, selectedPrintMethod, effectiveStudioConfig, activeRevision});
+  coordinateContext.current = {productData, studioProfile, selectedPrintMethod, effectiveStudioConfig, activeRevision};
+  const outdatedDesignKeysRef = useRef<Set<string>>(new Set());
   function buildSerializedFaceJson(c: fabric.Canvas, pano: boolean, w: number, h: number) {
     const context = coordinateContext.current;
-    const json = serializeEditorFace(c.toJSON(SERIALIZE_PROPERTIES), {
+    const rawJson = c.toJSON(SERIALIZE_PROPERTIES);
+    if (context.studioProfile.family === 'phone_case' && Array.isArray(rawJson?.objects)) {
+      rawJson.objects = rawJson.objects.map((o: any) => {
+        if (!o || typeof o !== 'object' || !o.clipPath) return o;
+        const copy = { ...o };
+        delete copy.clipPath;
+        return copy;
+      });
+    }
+    const resolvedRev = context.activeRevision || context.productData?.coordinateRevision || '';
+    const json = serializeEditorFace(rawJson, {
       face: (c as any).coordinateFace || activeFaceRef.current, panorama: pano, nativeWidth: w, nativeHeight: h,
       canvasWidth: c.getWidth(), canvasHeight: c.getHeight(), loaded: canvasFrames.get(c),
     }, {
-      revision: context.productData?.coordinateRevision || '', config: context.productData?.config,
+      revision: resolvedRev, config: context.effectiveStudioConfig || context.productData?.config,
       family: context.studioProfile.family, garment: context.productData?.category,
       selected: currentSelectedPlacementIdsRef.current, free: isFreeModeRef.current, method: context.selectedPrintMethod,
     });
-    if (json.coordinates && json.objects.some((o: any) => !['mockup','background','guideline','print_area_guide'].includes(o.name))) {
+    if (json.coordinates) {
       canvasFrames.set(c, json.coordinates.frame);
     }
     return json;
@@ -1477,6 +1694,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       toastTimerRef.current = null;
     }, durationMs);
   }, []);
+  showToastRef.current = showToast;
 
   useEffect(() => {
     return () => {
@@ -1717,7 +1935,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       return next;
     });
 
-    if (auth.currentUser && db) {
+    if (auth.currentUser && !auth.currentUser.isAnonymous && db) {
       try {
         const docRef = await addDoc(collection(db, 'user_uploads'), {
           user_id: auth.currentUser.uid,
@@ -2249,6 +2467,55 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
             if (data.size && !sizeFromUrl && !initialSize) setSelectedSize(data.size);
             if (data.color && !colorFromUrl && !initialColor) setSelectedColor(data.color);
+            if (studioProfile.family === 'phone_case') {
+              let snapMeta: any = data.phone_case_snapshot || null;
+              if (!snapMeta && data.production_snapshot) {
+                try {
+                  const parsedSnap = typeof data.production_snapshot === 'string'
+                    ? JSON.parse(data.production_snapshot)
+                    : data.production_snapshot;
+                  snapMeta = parsedSnap?.phone_case_snapshot || null;
+                } catch {}
+              }
+              const savedBrandId = snapMeta?.brandId || data.brand_id || '';
+              const savedModelId = snapMeta?.modelId || data.model_id || '';
+              const savedVariantId = snapMeta?.variantId || data.variant_id || '';
+              const savedMaskId = snapMeta?.maskId || data.mask_id || '';
+              const savedMaskRevision = snapMeta?.maskRevision || data.mask_revision || '';
+              const savedCalibrationRevision = snapMeta?.calibrationRevision || data.calibration_revision || '';
+
+              if (savedBrandId) setPhoneBrandId(savedBrandId);
+              if (savedModelId) setPhoneModelId(savedModelId);
+              if (savedVariantId) setPhoneVariantId(savedVariantId);
+              if (Array.isArray(data.selected_placement_ids) && data.selected_placement_ids.length > 0) {
+                const cKey = normalizeColorKey(snapMeta?.hex || designColor);
+                setPlacementsByColor((prev) => ({ ...prev, [cKey]: data.selected_placement_ids }));
+              }
+              if (coordinateContext.current.productData && Array.isArray(coordinateContext.current.productData.variants)) {
+                const targetVariant =
+                  coordinateContext.current.productData.variants.find((v: any) => v.id === savedVariantId) ||
+                  coordinateContext.current.productData.activePhoneCaseVariant ||
+                  null;
+                if (targetVariant) {
+                  const revCheck = resolvePhoneCaseVariantGeometry({
+                    product: coordinateContext.current.productData,
+                    variant: targetVariant,
+                    locale,
+                    expectedSavedRef: {
+                      variantId: savedVariantId,
+                      modelId: savedModelId,
+                      maskId: savedMaskId,
+                      maskRevision: savedMaskRevision,
+                      calibrationRevision: savedCalibrationRevision,
+                    },
+                  });
+                  setPhoneSavedRevisionMismatch(revCheck.ok ? Boolean(revCheck.revisionMismatch) : true);
+                }
+              }
+            }
+            if (typeof data.design_name === 'string' && data.design_name.trim()) {
+              setDesignName(data.design_name.trim());
+            }
             const savedDesignMethod = String(data.print_method || data.print_type || '').toLowerCase();
             if (isCustomerChoiceAllowedRef.current && savedDesignMethod) {
               if (savedDesignMethod.includes('sublim') || savedDesignMethod.includes('süblim')) {
@@ -2260,11 +2527,22 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
               }
             }
             
-            if (mode === 'remix' || !canUpdateSavedDesign(parsedFaces || {}, coordinateContext.current.productData?.coordinateRevision)) {
+            const currentRevision = coordinateContext.current.activeRevision || coordinateContext.current.productData?.coordinateRevision || '';
+            if (mode === 'remix' || !canUpdateSavedDesign(parsedFaces || {}, currentRevision)) {
               // Saving edits to an unverified historical document creates a separate design.
               currentDesignIdRef.current = null;
+              outdatedDesignKeysRef.current = new Set(
+                Object.entries(facesData.current)
+                  .filter(([, rawVal]) => {
+                    if (!rawVal || countUserObjectsInFaceJson(rawVal) === 0) return false;
+                    const rf = readSavedFrame(rawVal);
+                    return !rf || (currentRevision && rf.templateRevision !== currentRevision);
+                  })
+                  .map(([k]) => k),
+              );
             } else {
               currentDesignIdRef.current = designIdFromUrl;
+              outdatedDesignKeysRef.current.clear();
             }
             
             // Reload canvas if already initialized with context guards
@@ -2297,6 +2575,26 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
   // Dynamic Face Mockup Image Resolver based on selectedColor & activeFace
   const getFaceMockupForColor = useCallback((face: string, color: string): string => {
+    if (studioProfile.family === 'phone_case') {
+      if (activePhoneVariant && isColorEqual(activePhoneVariant.hex, color) && activePhoneGeometry?.blankImageUrl) {
+        return activePhoneGeometry.blankImageUrl;
+      }
+      const variantsPool: PhoneCaseVariantRecord[] = Array.isArray(productData?.variants) ? productData.variants : [];
+      const sameModelVariant = variantsPool.find(
+        (v) =>
+          v.modelId === (phoneModelId || activePhoneVariant?.modelId) &&
+          (isColorEqual(v.hex, color) || isColorEqual(v.colorName_en, color) || isColorEqual(v.colorName_ar, color) || isColorEqual(v.colorName_tr, color))
+      );
+      if (sameModelVariant && productData) {
+        const res = resolvePhoneCaseVariantGeometry({
+          product: productData,
+          variant: sameModelVariant,
+          locale,
+        });
+        if (res.ok && res.blankImageUrl) return res.blankImageUrl;
+      }
+      return activePhoneGeometry?.blankImageUrl || '';
+    }
     if(productData?.config?.builderRevision) return productFaces[face as keyof typeof productFaces] || "";
     const rawImages = productData?.raw_images || productData?.images || [];
     const variants = productData?.variants || [];
@@ -2367,12 +2665,15 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       }
     }
     return productFaces['front'] || '';
-  }, [productData, productFaces]);
+  }, [productData, productFaces, studioProfile.family, activePhoneVariant, activePhoneGeometry, phoneModelId, locale]);
 
   const currentFaceMockupUrl = getFaceMockupForColor(activeFace, selectedColor);
 
   // 1. Resolve face geometry from product configuration
-  const resolvedFaceConfig = configFaces[activeFace]?.printArea;
+  const resolvedFaceConfig =
+    studioProfile.family === 'phone_case' && activePhoneGeometry
+      ? activePhoneGeometry.printArea
+      : configFaces[activeFace]?.printArea;
 
   // 2. Dynamic tracking of the current mockup image's true natural dimensions
   const [mockupNaturalSize, setMockupNaturalSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
@@ -2390,17 +2691,29 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   }, [currentFaceMockupUrl]);
 
   // True Native Workspace Dimensions (Unwrapped 23x9.5 Panoramic Sheet when mug_full_wrap active, else Mockup Native Size)
-  const nativeWidth = isMugPanoramicWorkspace
-    ? MUG_PANORAMA_SHEET_WIDTH
-    : templateSurface?.nativeWidth || (mockupNaturalSize.width > 0
-      ? mockupNaturalSize.width
-      : (Number(resolvedFaceConfig?.nativeWidth) || 1000));
+  const phoneNativeW =
+    studioProfile.family === 'phone_case' && activePhoneGeometry?.printArea?.nativeWidth
+      ? Number(activePhoneGeometry.printArea.nativeWidth)
+      : null;
+  const phoneNativeH =
+    studioProfile.family === 'phone_case' && activePhoneGeometry?.printArea?.nativeHeight
+      ? Number(activePhoneGeometry.printArea.nativeHeight)
+      : null;
 
-  const nativeHeight = isMugPanoramicWorkspace
-    ? MUG_PANORAMA_SHEET_HEIGHT
-    : templateSurface?.nativeHeight || (mockupNaturalSize.height > 0
+  const resolvedMockupWidth =
+    phoneNativeW ||
+    (mockupNaturalSize.width > 0
+      ? mockupNaturalSize.width
+      : (templateSurface?.nativeWidth || (Number(resolvedFaceConfig?.nativeWidth) >= 800 ? Number(resolvedFaceConfig?.nativeWidth) : 1000)));
+
+  const resolvedMockupHeight =
+    phoneNativeH ||
+    (mockupNaturalSize.height > 0
       ? mockupNaturalSize.height
-      : (Number(resolvedFaceConfig?.nativeHeight) || 1000));
+      : (templateSurface?.nativeHeight || (Number(resolvedFaceConfig?.nativeHeight) >= 800 ? Number(resolvedFaceConfig?.nativeHeight) : 1000)));
+
+  const nativeWidth = isMugPanoramicWorkspace ? MUG_PANORAMA_SHEET_WIDTH : resolvedMockupWidth;
+  const nativeHeight = isMugPanoramicWorkspace ? MUG_PANORAMA_SHEET_HEIGHT : resolvedMockupHeight;
 
   const nativeWidthRef = useRef<number>(nativeWidth);
   nativeWidthRef.current = nativeWidth;
@@ -2442,8 +2755,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
   // Free Mode Printable Area bounds (per product face)
   const freePrintZone = React.useMemo(() => {
-    return freePlacementBounds(productData?.config, studioProfile.family, activeFace, nativeWidth, nativeHeight);
-  }, [productData?.config?.freeModeBounds, productData?.config?.faces, studioProfile.family, activeFace, nativeWidth, nativeHeight]);
+    return freePlacementBounds(effectiveStudioConfig || productData?.config, studioProfile.family, activeFace, nativeWidth, nativeHeight);
+  }, [effectiveStudioConfig, productData?.config?.freeModeBounds, productData?.config?.faces, studioProfile.family, activeFace, nativeWidth, nativeHeight]);
 
   const freePrintZoneRef = useRef<any>(freePrintZone);
   freePrintZoneRef.current = freePrintZone;
@@ -2491,6 +2804,13 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       canvas.requestRenderAll();
       canvas.renderAll();
       scheduleLiveMugTextureRefreshRef.current?.(canvas, 60);
+      if (sizeChanged && !isRestoring.current) {
+        try {
+          const isPanoNow = studioProfile.family === 'mug' && isMugPanoramicWorkspaceRef.current && isFaceMatching('front', activeFaceRef.current);
+          const currentSaveKey = getFaceStateKey(activeFaceRef.current, selectedColorRef.current, isPanoNow);
+          facesData.current[currentSaveKey] = JSON.stringify(buildSerializedFaceJson(canvas, isPanoNow, totalCanvasWidth, totalCanvasHeight));
+        } catch {}
+      }
     }
   }, [canvas, totalCanvasWidth, totalCanvasHeight, mockupNaturalSize.width, mockupNaturalSize.height]);
 
@@ -2507,7 +2827,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     const nh = customNh ?? nativeHeight;
 
     const {fabricLeft,fabricTop,fabricWidth,fabricHeight,calibratedWidthCm,calibratedHeightCm} =
-      placementBounds(spec, productData?.config, studioProfile.family, resolvedFace, nw, nh,
+      placementBounds(spec, effectiveStudioConfig || productData?.config, studioProfile.family, resolvedFace, nw, nh,
         !forceNonPanoramic && isMugPanoramicWorkspace);
     const fabricCenterX = fabricLeft + fabricWidth / 2;
     const fabricCenterY = fabricTop + fabricHeight / 2;
@@ -2536,7 +2856,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       calibratedWidthCm,
       calibratedHeightCm,
     };
-  }, [nativeWidth, nativeHeight, productData?.config?.calibratedPlacements, productData?.config?.faces, studioProfile.family, activeFace]);
+  }, [nativeWidth, nativeHeight, effectiveStudioConfig, productData?.config?.calibratedPlacements, productData?.config?.faces, studioProfile.family, activeFace]);
 
   // Universal Print Boundary Validator (Used across Drag, Scale, Select, Undo/Redo & Save)
   const isObjectInsidePrintBounds = useCallback((obj: fabric.Object | null | undefined): boolean => {
@@ -2547,25 +2867,34 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     const br = obj.getBoundingRect(true, true);
     if (!br || br.width <= 0 || br.height <= 0) return true;
 
-    // Helper to test if object intersects with a rectangular print zone
+    // Helper to test if object is fully inside a rectangular print zone (with subpixel tolerance)
     const checkZoneContainment = (zone: { left: number; top: number; width: number; height: number }) => {
-      const interLeft = Math.max(br.left, zone.left);
-      const interTop = Math.max(br.top, zone.top);
-      const interRight = Math.min(br.left + br.width, zone.left + zone.width);
-      const interBottom = Math.min(br.top + br.height, zone.top + zone.height);
-
-      const interW = Math.max(0, interRight - interLeft);
-      const interH = Math.max(0, interBottom - interTop);
-      const interArea = interW * interH;
-
-      // The object remains valid as long as ANY portion of it intersects the print zone.
-      // Customers frequently position graphics partially cropped / bleeding at borders.
-      // It is ONLY out of bounds if it has completely exited the zone (0% overlap / interArea === 0).
-      return interArea > 0;
+      const margin = 2;
+      return (
+        br.left >= zone.left - margin &&
+        br.left + br.width <= zone.left + zone.width + margin &&
+        br.top >= zone.top - margin &&
+        br.top + br.height <= zone.top + zone.height + margin
+      );
     };
 
     if (isFreeModeRef.current) {
       return checkZoneContainment(freePrintZone);
+    }
+
+    if (studioProfile.family === 'mug' && (activeMugModeRef.current || activeMugMode) !== 'mug_full_wrap') {
+      const currentFace = activeFaceRef.current || activeFace;
+      const mugPlacementId = isFaceMatching('back', currentFace) ? 'mug_back' : 'mug_front';
+      const mugSpec = getPlacementById(mugPlacementId, 'mug');
+      if (mugSpec) {
+        const pb = getPlacementFabricBounds(mugSpec);
+        return checkZoneContainment({
+          left: pb.fabricLeft,
+          top: pb.fabricTop,
+          width: pb.fabricWidth,
+          height: pb.fabricHeight,
+        });
+      }
     }
 
     const candidatePlacements = activeFaceSelectedPlacementsRef.current.length > 0
@@ -2629,6 +2958,77 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     const resolvedNw = (typeof overrideNw === 'number' && overrideNw > 0) ? overrideNw : nativeWidthRef.current;
     const resolvedNh = (typeof overrideNh === 'number' && overrideNh > 0) ? overrideNh : nativeHeightRef.current;
 
+    if (studioProfile.family === 'phone_case') {
+      if (!activePhoneGeometry) {
+        delete (obj as any).clipPath;
+        obj.dirty = true;
+        return;
+      }
+      const assignedId = (obj as any).assignedPlacementId;
+      const specId = !isFreeModeRef.current && (
+        assignedId === 'phone_lower_badge' ||
+        (!assignedId && activeFaceSelectedPlacementsRef.current[0]?.id === 'phone_lower_badge')
+      )
+        ? 'phone_lower_badge'
+        : 'phone_full_back';
+
+      if (
+        activePhoneGeometry.mask.kind === 'png_alpha_mask' &&
+        activePhoneGeometry.mask.maskImageUrl &&
+        !activePhoneGeometry.studioGeometry.composedSvgPathNative
+      ) {
+        const maskUrl = activePhoneGeometry.mask.maskImageUrl;
+        const applyMaskImg = (img: fabric.Image) => {
+          const w = img.width || resolvedNw;
+          const h = img.height || resolvedNh;
+          img.set({
+            left: 0,
+            top: 0,
+            originX: 'left',
+            originY: 'top',
+            scaleX: resolvedNw / Math.max(1, w),
+            scaleY: resolvedNh / Math.max(1, h),
+            absolutePositioned: true,
+          });
+          obj.clipPath = img;
+          obj.dirty = true;
+          obj.canvas?.requestRenderAll();
+        };
+        const cached = phoneAlphaMaskCacheRef.current[maskUrl];
+        if (cached && cached instanceof fabric.Image) {
+          cached.clone((cloned: fabric.Image) => applyMaskImg(cloned));
+        } else {
+          fabric.Image.fromURL(
+            maskUrl,
+            (img) => {
+              if (!img) return;
+              phoneAlphaMaskCacheRef.current[maskUrl] = img;
+              img.clone((cloned: fabric.Image) => applyMaskImg(cloned));
+            },
+            { crossOrigin: 'anonymous' }
+          );
+        }
+        return;
+      }
+
+      const clipSvgPath = buildPhoneCaseClipSvgPath(
+        activePhoneGeometry.studioGeometry,
+        specId,
+        resolvedNw,
+        resolvedNh,
+        effectiveStudioConfig?.calibratedPlacements?.phone_lower_badge
+      );
+      if (clipSvgPath) {
+        const pathClip = new fabric.Path(clipSvgPath, {
+          absolutePositioned: true,
+          fillRule: 'evenodd',
+        });
+        obj.clipPath = pathClip;
+        obj.dirty = true;
+        return;
+      }
+    }
+
     let boundary: { left: number; top: number; width: number; height: number; rx?: number; ry?: number } | null = null;
 
     if (isFreeModeRef.current) {
@@ -2640,8 +3040,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         top: zone.top,
         width: zone.width,
         height: zone.height,
-        rx: 24,
-        ry: 24,
+        rx: 0,
+        ry: 0,
       };
     } else {
       let spec: PlacementSpec | undefined;
@@ -2657,14 +3057,20 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         }
       }
 
-      if (!spec && studioProfile.family === 'mug') {
+      const currentMugMode = activeMugModeRef.current || activeMugMode;
+      if (studioProfile.family === 'mug' && currentMugMode !== 'mug_full_wrap') {
+        const mugPlacementId = isFaceMatching('back', currentFace) ? 'mug_back' : 'mug_front';
+        spec = getPlacementById(mugPlacementId, 'mug');
+        (obj as any).assignedPlacementId = mugPlacementId;
+      } else if (!spec && studioProfile.family === 'mug') {
         const mugPlacementId =
-          activeMugMode === 'mug_full_wrap'
+          currentMugMode === 'mug_full_wrap'
             ? 'mug_full_wrap'
-            : activeMugMode === 'mug_two_sided'
+            : currentMugMode === 'mug_two_sided'
               ? (isFaceMatching('back', currentFace) ? 'mug_back' : 'mug_front')
               : 'mug_front';
         spec = getPlacementById(mugPlacementId, 'mug');
+        if (spec) (obj as any).assignedPlacementId = mugPlacementId;
       }
 
       if (!spec && activeFaceSelectedPlacementsRef.current.length > 0) {
@@ -2691,14 +3097,13 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
       if (spec) {
         const p = getPlacementFabricBounds(spec, resolvedNw, resolvedNh);
-        const radius = isMugPanoramicWorkspaceRef.current && spec.id === 'mug_full_wrap' ? 8 : 16;
         boundary = {
           left: p.fabricLeft,
           top: p.fabricTop,
           width: p.fabricWidth,
           height: p.fabricHeight,
-          rx: radius,
-          ry: radius,
+          rx: 0,
+          ry: 0,
         };
       }
     }
@@ -2709,8 +3114,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         top: boundary.top,
         width: boundary.width,
         height: boundary.height,
-        rx: boundary.rx || 16,
-        ry: boundary.ry || 16,
+        rx: boundary.rx || 0,
+        ry: boundary.ry || 0,
         absolutePositioned: true,
       });
       obj.clipPath = clipRect;
@@ -2719,12 +3124,18 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       delete (obj as any).clipPath;
       obj.dirty = true;
     }
-  }, [productData, activeFace, freePrintZone, getPlacementFabricBounds, nativeWidth, nativeHeight, studioProfile.family, activeMugMode, isMugSingleMode]);
+  }, [productData, effectiveStudioConfig, activeFace, freePrintZone, getPlacementFabricBounds, nativeWidth, nativeHeight, studioProfile.family, activeMugMode, isMugSingleMode, activePhoneGeometry]);
 
   const applyPrintBoundaryClipRef = useRef(applyPrintBoundaryClip);
   useEffect(() => {
     applyPrintBoundaryClipRef.current = applyPrintBoundaryClip;
-  }, [applyPrintBoundaryClip]);
+    if (studioProfile.family === 'phone_case' && canvas) {
+      try {
+        canvas.getObjects().forEach((o) => applyPrintBoundaryClip(o));
+        canvas.requestRenderAll();
+      } catch {}
+    }
+  }, [applyPrintBoundaryClip, studioProfile.family, canvas]);
 
   const applyAllPrintBoundaryClips = useCallback((targetCanvas?: fabric.Canvas | null) => {
     const c = targetCanvas || canvas;
@@ -2827,7 +3238,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     }
 
     // Clip rendering cleanly to active print boundary so excess parts are hidden
-    applyPrintBoundaryClip(obj);
+    applyPrintBoundaryClipRef.current?.(obj, canvas?.getWidth() || nativeWidth, canvas?.getHeight() || nativeHeight);
 
     const nw = nativeWidth;
     const nh = nativeHeight;
@@ -2888,8 +3299,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     const placementTop_px = pBounds.fabricTop;
     const placementCenterX_px = pBounds.fabricCenterX;
 
-    const recW_cm = spec.dimensions.recommended.widthCm;
-    const recH_cm = spec.dimensions.recommended.heightCm;
+    const recW_cm = pBounds.calibratedWidthCm || spec.dimensions.recommended.widthCm;
+    const recH_cm = pBounds.calibratedHeightCm || spec.dimensions.recommended.heightCm;
     const pxPerCm = placementW_px / recW_cm;
 
     const widthCm = (scaledW / pxPerCm).toFixed(1);
@@ -3088,7 +3499,14 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         targetPlacement = activeFaceSelectedPlacementsRef.current[0];
       }
 
-      const pBounds = getPlacementFabricBounds(targetPlacement);
+      // 4. Strict Mug Mode Placement Guarantee:
+      if (studioProfile.family === 'mug' && (activeMugModeRef.current || activeMugMode) !== 'mug_full_wrap') {
+        const mugPlacementId = isFaceMatching('back', activeFaceRef.current || activeFace) ? 'mug_back' : 'mug_front';
+        const mugSpec = getPlacementById(mugPlacementId, 'mug');
+        if (mugSpec) targetPlacement = mugSpec;
+      }
+
+      const pBounds = getPlacementFabricBounds(targetPlacement, c.getWidth(), c.getHeight());
       const maxWidth = pBounds.fabricWidth * 0.85;
       const maxHeight = pBounds.fabricHeight * 0.85;
       const currentWidth = obj.getScaledWidth();
@@ -3110,7 +3528,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       (obj as any).createdInMode = 'approved';
       setFocusedPlacementId(targetPlacement.id);
 
-      applyPrintBoundaryClip(obj);
+      applyPrintBoundaryClipRef.current?.(obj, c.getWidth(), c.getHeight());
       c.add(obj);
       c.setActiveObject(obj);
       obj.setCoords();
@@ -3127,9 +3545,9 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       return;
     }
 
-    // Guard: If in Approved Mode and no placement is selected yet, trigger placement prompt
-    if (!isFreeModeRef.current && activeFaceSelectedPlacementsRef.current.length === 0 && availablePlacementsForActiveFace.length > 0) {
-      if (!isPlacementRequiredModalOpen) {
+    // Guard: If in Approved Mode and no placement is selected yet, trigger placement prompt (never silent Free Mode!)
+    if (!isFreeModeRef.current && activeFaceSelectedPlacementsRef.current.length === 0) {
+      if (availablePlacementsForActiveFace.length > 0 && !isPlacementRequiredModalOpen) {
         pendingAddCallbackRef.current = () => prepareAndAddObject(obj, canvasInstance);
         setPendingAddCallback(() => () => prepareAndAddObject(obj, canvasInstance));
         setIsPlacementRequiredModalOpen(true);
@@ -3256,19 +3674,11 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     let restoreTimer: NodeJS.Timeout | null = null;
     let fallbackTimer: NodeJS.Timeout | null = null;
 
-    const initCanvas = new fabric.Canvas(canvasRef.current, {
-      width: totalCanvasWidth,
-      height: totalCanvasHeight,
-      preserveObjectStacking: true,
-      selection: true,
-      stopContextMenu: true,
-      imageSmoothingEnabled: true,
-      enableRetinaScaling: true,
-    });
+    const initCanvas = createStudioCanvas(canvasRef.current,totalCanvasWidth,totalCanvasHeight,() => isObjectDraggingRef.current || isObjectScalingRef.current);
 
-    (initCanvas as any).printAreaWidth = totalCanvasWidth;
-    (initCanvas as any).printAreaHeight = totalCanvasHeight;
-    initCanvas.viewportTransform = [1, 0, 0, 1, 0, 0];
+    if (typeof window !== 'undefined') {
+      (window as any).__fabricCanvas = initCanvas;
+    }
 
     // Ensure 100% full canvas clean wipe on every frame to prevent any trailing, smearing or ghosting
     initCanvas.clearContext = function(ctx: CanvasRenderingContext2D) {
@@ -3287,7 +3697,6 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     }
 
     // Attach Smart Alignment Guides & Magnetic Snapping Engine (Upper-Canvas Renderer)
-    setupSmartGuidesOnCanvas(initCanvas, () => isObjectDraggingRef.current || isObjectScalingRef.current);
 
     const handleGlobalPointerUp = () => {
       isObjectDraggingRef.current = false;
@@ -3441,13 +3850,16 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         return;
       }
 
-      // 1. Boundary Clamping: Keep at least 20px visible inside the active canvas
+      // 1. Boundary Clamping: Keep at least 20px visible inside the active canvas (or strictly within print bounds for mugs)
       const minVisible = 20;
       const cw = initCanvas.getWidth() || nativeWidthRef.current;
       const ch = initCanvas.getHeight() || nativeHeightRef.current;
       const bound = activeObj.getBoundingRect(true, true);
       let newLeft = activeObj.left || 0;
       let newTop = activeObj.top || 0;
+
+      const isMugFamily = studioProfile.family === 'mug';
+      const isFree = isFreeModeRef.current;
 
       if (bound.left + bound.width < minVisible) {
         newLeft += (minVisible - (bound.left + bound.width));
@@ -3467,7 +3879,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         activeObj.setCoords();
       }
 
-      // 2. Centerline Snapping (Only for centered placements, bypass for off-center chest logos or sleeves)
+      // 2. Centerline Snapping (Only for centered placements, bypass for off-center chest logos, sleeves, or mugs)
       const isOffCenterPlacement = 
         (activeObj as any).assignedPlacementId === 'left_chest' ||
         (activeObj as any).assignedPlacementId === 'right_sleeve' ||
@@ -3477,15 +3889,18 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         (activeObj as any).assignedPlacementId?.includes('left') ||
         (activeObj as any).assignedPlacementId?.includes('right');
 
-      if (!isOffCenterPlacement) {
+      if (!isOffCenterPlacement && !isMugFamily) {
         const centerX = cw / 2;
         const SNAP_ZONE = Math.round(cw * 0.008);
         const centerPt = activeObj.getCenterPoint();
 
         if (Math.abs(centerPt.x - centerX) < SNAP_ZONE) {
           activeObj.set({ left: (activeObj.left || 0) + (centerX - centerPt.x) });
+          activeObj.setCoords();
         }
       }
+
+
 
       // 3. Print Area & Placement Boundary Validation
       const isOutOfBounds = !isObjectInsidePrintBoundsRef.current(activeObj);
@@ -3583,7 +3998,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         });
       }
 
-      applyPrintBoundaryClip(activeObj);
+      applyPrintBoundaryClipRef.current?.(activeObj, initCanvas.getWidth(), initCanvas.getHeight());
       validateAndSnap();
     };
 
@@ -3610,10 +4025,11 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           // Strict Mug Mode Isolation:
           // Moving or adjusting an object on a mug must NEVER switch the mug mode,
           // nor should it ever add 'mug_full_wrap' to placements when in Single Face or Two Faces mode.
+          const effectiveMugMode = activeMugModeRef.current || activeMugMode;
           const expectedMugPlacementId =
-            activeMugMode === 'mug_full_wrap'
+            effectiveMugMode === 'mug_full_wrap'
               ? 'mug_full_wrap'
-              : activeMugMode === 'mug_two_sided'
+              : effectiveMugMode === 'mug_two_sided'
                 ? (isFaceMatching('back', currentFace) ? 'mug_back' : 'mug_front')
                 : 'mug_front';
 
@@ -3797,7 +4213,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       }
 
       if (activeObj) {
-        applyPrintBoundaryClip(activeObj);
+        applyPrintBoundaryClipRef.current?.(activeObj, initCanvas.getWidth(), initCanvas.getHeight());
       }
       validateAndSnap();
       if (!isRestoring.current) {
@@ -3826,7 +4242,14 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         });
       }
       if (activeObj) {
-        applyPrintBoundaryClip(activeObj);
+        applyPrintBoundaryClipRef.current?.(activeObj, initCanvas.getWidth(), initCanvas.getHeight());
+      }
+      validateAndSnap();
+    });
+    initCanvas.on('object:rotating', (e) => {
+      const activeObj = e.target || initCanvas.getActiveObject();
+      if (activeObj) {
+        applyPrintBoundaryClipRef.current?.(activeObj, initCanvas.getWidth(), initCanvas.getHeight());
       }
       validateAndSnap();
     });
@@ -3885,7 +4308,34 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         if (savedRaw) {
           const parsed = JSON.parse(savedRaw);
           if (parsed?.faces) {
-            facesData.current = normalizeFacesMap(parsed.faces); // استعادة جميع الأوجه بمفاتيح ألوان موحدة مع دعم المسودات القديمة
+            const normalizedDraftFaces = normalizeFacesMap(parsed.faces);
+            const activeRev = activeRevision;
+            let droppedStaleDraft = false;
+            const cleanedDraftFaces: Record<string, string | null> = {};
+            for (const [fKey, fVal] of Object.entries(normalizedDraftFaces)) {
+              if (!fVal || countUserObjectsInFaceJson(fVal) === 0) continue;
+              const draftFrame = readSavedFrame(fVal);
+              if (!versioned && activeRev && (!draftFrame || draftFrame.templateRevision !== activeRev)) {
+                droppedStaleDraft = true;
+                continue;
+              }
+              cleanedDraftFaces[fKey] = fVal;
+            }
+            facesData.current = cleanedDraftFaces; // استعادة جميع الأوجه بمفاتيح ألوان موحدة مع تنقية المسودات منتهية الصلاحية
+            if (droppedStaleDraft) {
+              try {
+                localStorage.setItem(storageKey, JSON.stringify({ ...parsed, faces: cleanedDraftFaces }));
+              } catch {}
+              showToast(
+                locale === 'tr'
+                  ? 'Ürün baskı alanı kalibrasyonu güncellendiği için eski taslak sıfırlandı.'
+                  : locale === 'en'
+                    ? 'Product calibration was updated; outdated draft layers were cleared.'
+                    : 'تم تحديث معايرة مناطق الطباعة للمنتج، وتم تنظيف المسودة القديمة تلقائياً.',
+                'info',
+                4500
+              );
+            }
             if (parsed.selectedSize && !sizeFromUrl && !initialSize) setSelectedSize(parsed.selectedSize);
             if (parsed.selectedColor && !colorFromUrl && !initialColor) setSelectedColor(parsed.selectedColor);
             if (Array.isArray(parsed.variantMatrix) && parsed.variantMatrix.length > 0 && !quantityFromUrl && !initialQuantity) {
@@ -4104,6 +4554,9 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           (initCanvas as any).cancelRequestedRender?.();
           (initCanvas as any).disposed = true;
           initCanvas.dispose();
+          if (typeof window !== 'undefined' && (window as any).__fabricCanvas === initCanvas) {
+            (window as any).__fabricCanvas = null;
+          }
         } catch(e) {}
       }
     };
@@ -4158,6 +4611,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
   const clearDraft = () => {
     if (!canvas) return;
+    canvasFrames.delete(canvas);
     canvas.clear();
     canvas.backgroundColor = 'transparent';
     canvas.renderAll();
@@ -4600,10 +5054,10 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
     const nonPanoW = mockupNaturalSize.width > 0
       ? mockupNaturalSize.width
-      : (Number(resolvedFaceConfig?.nativeWidth) || 1000);
+      : (templateSurface?.nativeWidth || (Number(resolvedFaceConfig?.nativeWidth) >= 800 ? Number(resolvedFaceConfig?.nativeWidth) : 1000));
     const nonPanoH = mockupNaturalSize.height > 0
       ? mockupNaturalSize.height
-      : (Number(resolvedFaceConfig?.nativeHeight) || 1000);
+      : (templateSurface?.nativeHeight || (Number(resolvedFaceConfig?.nativeHeight) >= 800 ? Number(resolvedFaceConfig?.nativeHeight) : 1000));
 
     const targetSingleFace = availableFaces.includes(activeFace)
       ? activeFace
@@ -4883,28 +5337,53 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     );
   }, [canvas, activeFace, selectedColor, getFaceStateKey, applyExplicitPlacementList, switchFace, showToast, locale]);
 
+  useEffect(() => {
+    if (!isPlacementRequiredModalOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsPlacementRequiredModalOpen(false);
+        setPendingAddCallback(null);
+        pendingAddCallbackRef.current = null;
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isPlacementRequiredModalOpen]);
+
   const handleSelectPlacementAndProceed = useCallback((placement: PlacementSpec) => {
+    if (isConfirmingPlacementRef.current) return;
+    isConfirmingPlacementRef.current = true;
     setIsPlacementRequiredModalOpen(false);
     setIsPlacementGuideModalOpen(false);
-    handleTogglePlacement(placement);
+    const cb = pendingAddCallbackRef.current;
+    pendingAddCallbackRef.current = null;
+    setPendingAddCallback(null);
+
+    if (!currentSelectedPlacementIds.includes(placement.id)) {
+      handleTogglePlacement(placement);
+    }
     activeFaceSelectedPlacementsRef.current = [placement];
+    setFocusedPlacementId(placement.id);
 
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setActiveMobileTab(null);
     }
 
-    const cb = pendingAddCallbackRef.current;
-    pendingAddCallbackRef.current = null;
-    setPendingAddCallback(null);
     if (cb) {
       setTimeout(() => {
-        cb();
+        try {
+          cb();
+        } finally {
+          isConfirmingPlacementRef.current = false;
+        }
         if (typeof window !== 'undefined' && window.innerWidth < 1024) {
           setActiveMobileTab(null);
         }
-      }, 80);
+      }, 90);
+    } else {
+      isConfirmingPlacementRef.current = false;
     }
-  }, [handleTogglePlacement]);
+  }, [handleTogglePlacement, currentSelectedPlacementIds]);
 
   const handleEnableFreeModeAndProceed = useCallback(() => {
     setIsPlacementRequiredModalOpen(false);
@@ -5440,6 +5919,25 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
     setSelectedColor(newColor);
 
+    if (studioProfile.family === 'phone_case' && Array.isArray(productData?.variants)) {
+      const matched = (productData.variants as PhoneCaseVariantRecord[]).find(
+        (v) =>
+          v.modelId === (phoneModelId || activePhoneVariant?.modelId) &&
+          (isColorEqual(v.hex, newColor) || isColorEqual(v.colorName_en, newColor) || isColorEqual(v.colorName_ar, newColor) || isColorEqual(v.colorName_tr, newColor))
+      );
+      if (matched) {
+        setPhoneVariantId(matched.id);
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          url.searchParams.set('brandId', matched.brandId);
+          url.searchParams.set('modelId', matched.modelId);
+          url.searchParams.set('variantId', matched.id);
+          url.searchParams.set('color', newColor);
+          window.history.replaceState(null, '', url.toString());
+        }
+      }
+    }
+
     // If single item, update its color. If multi-item matrix, preserve it!
     setVariantMatrix(prev => {
       if (!prev || prev.length <= 1) {
@@ -5448,12 +5946,83 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       return prev;
     });
 
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && studioProfile.family !== 'phone_case') {
       const url = new URL(window.location.href);
       url.searchParams.set('color', newColor);
       window.history.replaceState(null, '', url.toString());
     }
-  }, [canvas, activeFace, selectedColor, selectedSize, totalOrderQuantity, getFaceStateKey, propagateDesignToAllColors]);
+  }, [canvas, activeFace, selectedColor, selectedSize, totalOrderQuantity, getFaceStateKey, propagateDesignToAllColors, studioProfile.family, productData?.variants, phoneModelId, activePhoneVariant]);
+
+  const executePhoneModelSwitch = useCallback((target: { brandId: string; modelId: string; variantId?: string; hex?: string }) => {
+    const brands: PhoneBrandRecord[] = Array.isArray(productData?.phoneCaseBrands) ? productData.phoneCaseBrands : [];
+    const models: PhoneModelRecord[] = Array.isArray(productData?.phoneCaseAllModels)
+      ? productData.phoneCaseAllModels
+      : (Array.isArray(productData?.phoneCaseModels) ? productData.phoneCaseModels : []);
+    const variants: PhoneCaseVariantRecord[] = Array.isArray(productData?.variants) ? productData.variants : [];
+    const nextSel = resolvePhoneCaseVariantSelection({
+      brands,
+      models,
+      variants,
+      requestedVariantId: target.variantId,
+      requestedBrandId: target.brandId,
+      requestedModelId: target.modelId,
+      requestedColor: target.hex || selectedColor,
+    });
+    const nextVariant = nextSel.selectedVariant;
+    setPhoneBrandId(nextSel.selectedBrandId);
+    setPhoneModelId(nextSel.selectedModelId);
+    setPhoneSavedRevisionMismatch(false);
+    if (nextVariant) {
+      setPhoneVariantId(nextVariant.id);
+      if (nextVariant.hex) {
+        setSelectedColor(nextVariant.hex);
+        setVariantMatrix([{ color: nextVariant.hex, size: 'Standard', quantity: totalOrderQuantity || 1 }]);
+      }
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.set('brandId', nextSel.selectedBrandId);
+        url.searchParams.set('modelId', nextSel.selectedModelId);
+        url.searchParams.set('variantId', nextVariant.id);
+        if (nextVariant.hex) url.searchParams.set('color', nextVariant.hex);
+        window.history.replaceState(null, '', url.toString());
+      }
+    }
+    setPendingPhoneModelSwitch(null);
+  }, [productData, selectedColor, totalOrderQuantity]);
+
+  const requestPhoneModelSwitch = useCallback((nextBrandId: string, nextModelId: string) => {
+    if (nextBrandId === phoneBrandId && nextModelId === phoneModelId) return;
+    const brands: PhoneBrandRecord[] = Array.isArray(productData?.phoneCaseBrands) ? productData.phoneCaseBrands : [];
+    const models: PhoneModelRecord[] = Array.isArray(productData?.phoneCaseAllModels)
+      ? productData.phoneCaseAllModels
+      : (Array.isArray(productData?.phoneCaseModels) ? productData.phoneCaseModels : []);
+    const variants: PhoneCaseVariantRecord[] = Array.isArray(productData?.variants) ? productData.variants : [];
+    const previewSel = resolvePhoneCaseVariantSelection({
+      brands,
+      models,
+      variants,
+      requestedBrandId: nextBrandId,
+      requestedModelId: nextModelId || undefined,
+      requestedColor: selectedColor,
+    });
+    const target = {
+      brandId: previewSel.selectedBrandId,
+      modelId: previewSel.selectedModelId,
+      variantId: previewSel.selectedVariant?.id,
+      hex: previewSel.selectedVariant?.hex,
+    };
+    const hasArtOnCanvas = Boolean(
+      canvas?.getObjects().some((o) => {
+        const n = (o.name || '').toLowerCase();
+        return n !== 'background' && n !== 'mockup' && n !== 'print_area_guide' && n !== 'guideline';
+      })
+    );
+    if (hasArtOnCanvas && target.modelId && target.modelId !== phoneModelId) {
+      setPendingPhoneModelSwitch(target);
+      return;
+    }
+    executePhoneModelSwitch(target);
+  }, [phoneBrandId, phoneModelId, productData, selectedColor, canvas, executePhoneModelSwitch]);
 
   const addText = (customText?: string, options?: { fontFamily?: string; fontWeight?: string; fontStyle?: string }) => {
     if(!canUseTool("allowText"))return;
@@ -5537,13 +6106,15 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       if (text.getScaledHeight() > maxTextH) {
         text.scaleToHeight(maxTextH);
       }
-    } else {
+    } else if (isFreeModeRef.current) {
       const maxTextW = freePrintZone.width * 0.85;
       const maxTextH = freePrintZone.height * 0.35;
       text.scaleToWidth(Math.min(targetTextWidth, maxTextW));
       if (text.getScaledHeight() > maxTextH) {
         text.scaleToHeight(maxTextH);
       }
+    } else {
+      return;
     }
 
     text.set({
@@ -5726,10 +6297,33 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     if (!ensurePlacementSelected(() => addSticker(url, asset))) return;
     const matchedAsset = designAssets.find((a) => (asset?.id && a.id === asset.id) || a.url === url);
     const resolvedVersion = asset?.version ?? matchedAsset?.version ?? 1;
+    const isPlaceholderName = (val?: string) => {
+      const low = (val || '').trim().toLowerCase();
+      return !low || ['untitled', 'بدون عنوان', 'دون عنوان', 'no name', 'adsız', 'isimsiz', 'sticker', 'print'].includes(low);
+    };
+    const pickAssetName = () => {
+      const candidates = [
+        (asset as any)?.[`name_${locale}`],
+        asset?.name,
+        (asset as any)?.title,
+        matchedAsset?.[`name_${locale}`],
+        matchedAsset?.name,
+        matchedAsset?.title,
+      ];
+      for (const c of candidates) {
+        if (typeof c === 'string' && c.trim() && !isPlaceholderName(c)) return c.trim();
+      }
+      const catStr = asset?.category || matchedAsset?.category || '';
+      if (catStr.trim()) {
+        const localizedCat = getCategoryLocalizedName(catStr.trim(), locale);
+        if (localizedCat && !isPlaceholderName(localizedCat)) return localizedCat;
+      }
+      return t('stickerLayerFallback');
+    };
     const resolvedAsset = {
       ...asset,
       id: asset?.id || matchedAsset?.id,
-      name: asset?.name || matchedAsset?.name,
+      name: pickAssetName(),
       price: typeof asset?.price === 'number' ? asset.price : (typeof matchedAsset?.price === 'number' ? matchedAsset.price : 0),
       category: asset?.category || matchedAsset?.category || '',
       type: asset?.type || matchedAsset?.type || 'sticker',
@@ -6199,7 +6793,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     faceJsonStr: string,
     productMockupUrl?: string,
     facePrintArea?: any
-  ): Promise<string> => {
+  ): Promise<{ imageUrl: string; designUrl: string }> => {
     try {
       const parsed = typeof faceJsonStr === 'string' ? JSON.parse(faceJsonStr) : faceJsonStr;
       const userObjs = (parsed?.objects || []).filter((obj: any) => {
@@ -6210,12 +6804,14 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
       // If face has no user objects, return the clean garment mockup image
       if (userObjs.length === 0) {
-        return productMockupUrl || '';
+        return { imageUrl: productMockupUrl || '', designUrl: '' };
       }
 
-      const facePrintArea = configFaces[faceName]?.printArea;
-      const fnw = facePrintArea?.nativeWidth || nativeWidth;
-      const fnh = facePrintArea?.nativeHeight || nativeHeight;
+      const resolvedFacePrintArea = studioProfile.family === 'phone_case' && activePhoneGeometry
+        ? activePhoneGeometry.printArea
+        : configFaces[faceName]?.printArea;
+      const fnw = (Number(resolvedFacePrintArea?.nativeWidth) >= 800 ? Number(resolvedFacePrintArea?.nativeWidth) : null) || nativeWidth;
+      const fnh = (Number(resolvedFacePrintArea?.nativeHeight) >= 800 ? Number(resolvedFacePrintArea?.nativeHeight) : null) || nativeHeight;
 
       // Render design inside offscreen canvas 1:1 with garment space
       const offscreenEl = document.createElement('canvas');
@@ -6237,6 +6833,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         const name = (obj.name || '').toLowerCase();
         if (name === 'background' || name === 'mockup' || name === 'print_area_guide' || name === 'guideline') {
           staticCanvas.remove(obj);
+        } else if (studioProfile.family === 'phone_case') {
+          applyPrintBoundaryClip(obj, fnw, fnh);
         }
       });
       if (isPanoramicFace) {
@@ -6253,11 +6851,11 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       staticCanvas.dispose();
 
       if (!productMockupUrl) {
-        return printDataUrl;
+        return { imageUrl: printDataUrl, designUrl: printDataUrl };
       }
 
       // Composite Garment Mockup Image + Rendered Design 1:1
-      return await new Promise<string>((resolve) => {
+      const compositeUrl = await new Promise<string>((resolve) => {
         const mockupImg = new Image();
         mockupImg.crossOrigin = 'anonymous';
         mockupImg.onload = () => {
@@ -6301,21 +6899,17 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         mockupImg.onerror = () => resolve(printDataUrl || '');
         mockupImg.src = productMockupUrl;
       });
+
+      return { imageUrl: compositeUrl, designUrl: printDataUrl };
     } catch (err) {
       console.warn("generateFaceMockupPreview error for face:", faceName, err);
-      return '';
+      return { imageUrl: '', designUrl: '' };
     }
   };
 
   const getFaceDisplayName = useCallback((face: string): string => {
-    const f = (face || '').trim().toLowerCase();
-    if (f === 'front') return locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front Side' : 'الواجهة الأمامية';
-    if (f === 'back') return locale === 'tr' ? 'Arka Yüz' : locale === 'en' ? 'Back Side' : 'الواجهة الخلفية';
-    if (f === 'right_shoulder' || f === 'right') return locale === 'tr' ? 'Sağ Kol' : locale === 'en' ? 'Right Shoulder' : 'الكتف الأيمن';
-    if (f === 'left_shoulder' || f === 'left') return locale === 'tr' ? 'Sol Kol' : locale === 'en' ? 'Left Shoulder' : 'الكتف الأيسر';
-    if (f === 'collar') return locale === 'tr' ? 'Yaka' : locale === 'en' ? 'Collar' : 'الياقة';
-    return face;
-  }, [locale]);
+    return getLocalizedFaceLabel(face, studioProfile.family, locale);
+  }, [locale, studioProfile.family]);
 
   const checkFaceHasDesign = useCallback((face: string, color: string): boolean => {
     if (face === activeFace && isColorEqual(color, selectedColor)) {
@@ -6339,7 +6933,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     }
   }, [activeFace, selectedColor, canvas, getFaceStateKey]);
 
-  const generateAllFacePreviews = useCallback(async (): Promise<{ face: string; label: string; imageUrl: string; hasDesign: boolean }[]> => {
+  const generateAllFacePreviews = useCallback(async (): Promise<PreviewSlideItem[]> => {
     if (!canvas) return [];
 
     // 1. Commit active canvas state to facesData.current immediately
@@ -6379,14 +6973,18 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     const slidePromises = targetFaces.map(async (face) => {
       try {
         let imageUrl = '';
+        let designUrl = '';
         if (face === activeFace && activeMockupUrl) {
           imageUrl = activeMockupUrl;
+          designUrl = activeFacePrintData?.printReadyImage || '';
         } else {
           const productMockupUrl = getFaceMockupForColor(face, selectedColor);
           const faceArea = configFaces[face]?.printArea || currentPrintArea;
           const faceKey = getFaceStateKey(face, selectedColor);
           const faceJson = facesData.current[faceKey] || facesData.current[face] || "";
-          imageUrl = await generateFaceMockupPreview(face, faceJson, productMockupUrl, faceArea);
+          const prevRes = await generateFaceMockupPreview(face, faceJson, productMockupUrl, faceArea);
+          imageUrl = prevRes.imageUrl;
+          designUrl = prevRes.designUrl;
         }
 
         if (!imageUrl) return null;
@@ -6395,6 +6993,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           face,
           label: getFaceDisplayName(face),
           imageUrl,
+          designUrl,
           hasDesign: designedFaces.includes(face)
         };
       } catch (err) {
@@ -6403,7 +7002,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       }
     });
 
-    const slides = (await Promise.all(slidePromises)).filter((s): s is { face: string; label: string; imageUrl: string; hasDesign: boolean } => !!s && !!s.imageUrl);
+    const slides: PreviewSlideItem[] = (await Promise.all(slidePromises)).filter((s): s is NonNullable<typeof s> => !!s && !!s.imageUrl);
     return slides;
   }, [canvas, activeFace, selectedColor, availableFaces, checkFaceHasDesign, getFaceStateKey, exportDesignData, getFaceMockupForColor, configFaces, currentPrintArea, generateFaceMockupPreview, getFaceDisplayName]);
 
@@ -6540,6 +7139,24 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         const mugSlides = await prepareMugCroppedSlides(slides);
         setPreviewSlides(mugSlides as any);
         setMug3DSlides(mugSlides);
+
+        let fUrl: string | undefined = undefined;
+        let bUrl: string | undefined = undefined;
+
+        if (activeMugMode === 'mug_full_wrap') {
+          fUrl = mugSlides.find(s => s.face === 'front')?.designUrl || mugSlides[0]?.designUrl;
+        } else if (activeMugMode === 'mug_two_sided') {
+          fUrl = mugSlides.find(s => s.face === 'front')?.designUrl;
+          bUrl = mugSlides.find(s => s.face === 'back')?.designUrl;
+        } else {
+          if (isFaceMatching('back', mugSingleSideFace)) {
+            bUrl = mugSlides.find(s => s.face === mugSingleSideFace || s.face === 'back')?.designUrl;
+          } else {
+            fUrl = mugSlides.find(s => s.face === mugSingleSideFace || s.face === 'front' || s.face === 'other')?.designUrl;
+          }
+        }
+        setMug3DFrontUrl(fUrl ? fUrl : null);
+        setMug3DBackUrl(bUrl ? bUrl : null);
         setPreviewIntent('cart_confirm');
         setMug3DPreviewOpen(true);
       } else if (slides.length > 0) {
@@ -6547,10 +7164,10 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         const initialIdx = slides.findIndex(s => s.face === activeFace);
         const chosenIdx = initialIdx >= 0 ? initialIdx : 0;
         setCurrentSlideIndex(chosenIdx);
-        setPreviewImage(slides[chosenIdx].imageUrl);
+        setPreviewImage(slides[chosenIdx].imageUrl || null);
         setPreviewIntent('cart_confirm');
       } else {
-        if (!auth?.currentUser) {
+        if (!auth?.currentUser || auth.currentUser.isAnonymous) {
           setPendingAction('cart');
           setIsAuthModalOpen(true);
         } else {
@@ -6559,7 +7176,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       }
     } catch (err) {
       console.error("Cart preview generation error:", err);
-      if (!auth?.currentUser) {
+      if (!auth?.currentUser || auth.currentUser.isAnonymous) {
         setPendingAction('cart');
         setIsAuthModalOpen(true);
       } else {
@@ -6579,6 +7196,24 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         const mugSlides = await prepareMugCroppedSlides(slides);
         setPreviewSlides(mugSlides as any);
         setMug3DSlides(mugSlides);
+
+        let fUrl: string | undefined = undefined;
+        let bUrl: string | undefined = undefined;
+
+        if (activeMugMode === 'mug_full_wrap') {
+          fUrl = mugSlides.find(s => s.face === 'front')?.designUrl || mugSlides[0]?.designUrl;
+        } else if (activeMugMode === 'mug_two_sided') {
+          fUrl = mugSlides.find(s => s.face === 'front')?.designUrl;
+          bUrl = mugSlides.find(s => s.face === 'back')?.designUrl;
+        } else {
+          if (isFaceMatching('back', mugSingleSideFace)) {
+            bUrl = mugSlides.find(s => s.face === mugSingleSideFace || s.face === 'back')?.designUrl;
+          } else {
+            fUrl = mugSlides.find(s => s.face === mugSingleSideFace || s.face === 'front' || s.face === 'other')?.designUrl;
+          }
+        }
+        setMug3DFrontUrl(fUrl ? fUrl : null);
+        setMug3DBackUrl(bUrl ? bUrl : null);
         setPreviewIntent('inspect');
         setMug3DPreviewOpen(true);
       } else if (slides.length > 0) {
@@ -6586,7 +7221,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         const initialIdx = slides.findIndex(s => s.face === activeFace);
         const chosenIdx = initialIdx >= 0 ? initialIdx : 0;
         setCurrentSlideIndex(chosenIdx);
-        setPreviewImage(slides[chosenIdx].imageUrl);
+        setPreviewImage(slides[chosenIdx].imageUrl || null);
         setPreviewIntent('inspect');
       }
     } catch (err) {
@@ -6599,6 +7234,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   const closePreviewModal = () => {
     setPreviewImage(null);
     setMug3DPreviewOpen(false);
+    setMug3DFrontUrl(null);
+    setMug3DBackUrl(null);
     setMug3DSlides([]);
     setPreviewSlides([]);
     setCurrentSlideIndex(0);
@@ -6608,7 +7245,11 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   };
 
   const handleConfirmDesignAndAddToCart = async () => {
-    if (!auth?.currentUser) {
+    if (isDraftPreview) {
+      showToast(t('draftPreviewCartDisabled'), 'error', 4500);
+      return;
+    }
+    if (!auth?.currentUser || auth.currentUser.isAnonymous) {
       setPreviewImage(null);
       setMug3DPreviewOpen(false);
       setPreviewIntent(null);
@@ -6726,15 +7367,53 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
   // Auth and Save Handlers
   
+  const buildDefaultDesignName = useCallback(() => {
+    if (designName.trim()) return designName.trim();
+    const localizedProductTitle =
+      productData?.[`name_${locale}`] ||
+      productData?.name_en ||
+      productData?.name_ar ||
+      productData?.name_tr ||
+      t('saveDesign');
+    const colorSuffix = selectedColor ? getLocalizedColorName(selectedColor, locale) : '';
+    return colorSuffix ? `${localizedProductTitle} - ${colorSuffix}` : localizedProductTitle;
+  }, [designName, productData, locale, t, selectedColor]);
+
+  const openSaveDesignModal = useCallback(() => {
+    setSaveDialogName(buildDefaultDesignName());
+    setIsSaveDialogOpen(true);
+  }, [buildDefaultDesignName]);
+
   const onAuthSuccess = () => {
+    if (pendingAction === 'save') {
+      setPendingAction(null);
+      openSaveDesignModal();
+      return;
+    }
     if (pendingAction) {
       executeAction(pendingAction);
       setPendingAction(null);
     }
   };
 
-  const executeAction = async (action: 'save' | 'cart' | 'buy_now') => {
+  const executeAction = async (
+    action: 'save' | 'cart' | 'buy_now',
+    saveOpts?: { saveAsCopy?: boolean; customDesignName?: string }
+  ) => {
     if (!canvas) return;
+    if (isDraftPreview && (action === 'cart' || action === 'buy_now')) {
+      showToast(t('draftPreviewCartDisabled'), 'error', 4500);
+      return;
+    }
+    if (studioProfile.family === 'phone_case' && !activePhoneGeometry) {
+      showToast(phoneGeometryError || t('phoneMissingGeometryError'), 'error', 4500);
+      return;
+    }
+    if (!auth?.currentUser || auth.currentUser.isAnonymous) {
+      setPendingAction(action);
+      setIsAuthModalOpen(true);
+      return;
+    }
     if (isUploading) {
       showToast(t('waitUpload', { fallback: 'جاري رفع الصور، يرجى الانتظار...' }), 'info');
       return;
@@ -6775,6 +7454,10 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
       const sanitizeObjectTree = (obj: any): any => {
         if (!obj || typeof obj !== 'object') return obj;
+        if (studioProfile.family === 'phone_case' && obj.clipPath) {
+          obj = { ...obj };
+          delete obj.clipPath;
+        }
         const name = (obj.name || '').toLowerCase();
         if (name === 'background' || name === 'mockup' || name === 'print_area_guide' || name === 'guideline') {
           return obj;
@@ -6809,6 +7492,17 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         return obj;
       };
 
+      let currentRev = activeRevision;
+      if (studioProfile.family === 'phone_case' && activePhoneGeometry && effectiveStudioConfig) {
+        const computed = await templateRevision(effectiveStudioConfig);
+        if (computed) {
+          currentRev = computed;
+          setActivePhoneRevision(computed);
+        }
+      }
+      const placementsSnapshot = placementsByColorRef.current || {};
+      const missingCoordFaces: string[] = [];
+
       Object.entries(targetFaces).forEach(([stateKey, jsonStr]) => {
         try {
           let faceObj = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
@@ -6816,6 +7510,65 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           if (faceObj && faceObj.objects && Array.isArray(faceObj.objects)) {
             faceObj.objects = faceObj.objects.map(sanitizeObjectTree);
           }
+
+          const hasPrintableObjs = countUserObjectsInFaceJson(faceObj) > 0;
+          if (hasPrintableObjs && currentRev && (effectiveStudioConfig || productData?.config)) {
+            const sepIdx = stateKey.indexOf(':::');
+            const stateColor = sepIdx >= 0 ? stateKey.slice(0, sepIdx) : selectedColor;
+            const stateFace = sepIdx >= 0 ? stateKey.slice(sepIdx + 3) : stateKey;
+            const isPanoFace = stateFace === 'mug_full_wrap';
+            const faceAreaCfg =
+              studioProfile.family === 'phone_case' && activePhoneGeometry
+                ? activePhoneGeometry.printArea
+                : (configFaces[stateFace]?.printArea || configFaces[isPanoFace ? 'front' : stateFace]?.printArea);
+            const faceNativeW = isPanoFace
+              ? MUG_PANORAMA_SHEET_WIDTH
+              : (Number(faceAreaCfg?.nativeWidth) || Number(faceObj?.width) || nativeWidthRef.current || 1000);
+            const faceNativeH = isPanoFace
+              ? MUG_PANORAMA_SHEET_HEIGHT
+              : (Number(faceAreaCfg?.nativeHeight) || Number(faceObj?.height) || nativeHeightRef.current || 1000);
+            const stateColorKey = normalizeColorKey(stateColor);
+            const statePlacements = syncPlacementsAcrossColorsRef.current
+              ? (placementsSnapshot['__synced__'] || placementsSnapshot[stateColorKey] || currentSelectedPlacementIds)
+              : (placementsSnapshot[stateColorKey] || currentSelectedPlacementIds);
+            const existingFrame = readSavedFrame(faceObj);
+            const isOutdatedLoadedFace = outdatedDesignKeysRef.current.has(stateKey);
+
+            // Re-sync coordinates for current-revision faces when printMethod / placements / sync colors changed,
+            // and repair non-outdated faces missing coordinates if canvas dimensions match native resolution.
+            if (!isOutdatedLoadedFace && (!existingFrame || existingFrame.templateRevision === currentRev)) {
+              const resynced = serializeEditorFace(
+                faceObj,
+                {
+                  face: stateFace,
+                  panorama: isPanoFace,
+                  nativeWidth: faceNativeW,
+                  nativeHeight: faceNativeH,
+                  canvasWidth: Number(faceObj?.width) || faceNativeW,
+                  canvasHeight: Number(faceObj?.height) || faceNativeH,
+                  loaded: existingFrame && existingFrame.templateRevision === currentRev ? existingFrame : undefined,
+                },
+                {
+                  revision: currentRev,
+                  config: effectiveStudioConfig || productData.config,
+                  family: studioProfile.family,
+                  garment: productData?.category,
+                  selected: statePlacements,
+                  free: isFreeMode,
+                  method: selectedPrintMethod,
+                }
+              );
+              if (resynced?.coordinates) {
+                faceObj = resynced;
+              }
+            }
+
+            const finalFrame = readSavedFrame(faceObj);
+            if (!finalFrame || finalFrame.templateRevision !== currentRev) {
+              missingCoordFaces.push(getFaceDisplayName(stateFace === 'mug_full_wrap' ? 'front' : stateFace));
+            }
+          }
+
           cleanFacesData[stateKey] = JSON.stringify(faceObj);
         } catch (e) {
           cleanFacesData[stateKey] = typeof jsonStr === 'string' ? jsonStr : JSON.stringify(jsonStr);
@@ -6824,6 +7577,20 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
       if (hasInvalidImageSource) {
         showToast(t('invalidImageSourceError'), 'error', 5000);
+        return;
+      }
+
+      if (action !== 'save' && missingCoordFaces.length > 0) {
+        const faceListStr = Array.from(new Set(missingCoordFaces)).join('، ');
+        showToast(
+          locale === 'tr'
+            ? `Şu yüzeylerin baskı koordinatları güncel kalibrasyonla uyuşmuyor: ${faceListStr}. Lütfen tasarımı güncelleyip tekrar deneyin.`
+            : locale === 'en'
+              ? `Coordinate references are missing or outdated for: ${faceListStr}. Please refresh/re-place within the calibrated zone.`
+              : `مرجع إحداثيات الطباعة ناقص أو قديم للأوجه التالية: ${faceListStr}. يرجى تحديث المعايرة أو إعادة ضبط العنصر قبل الإضافة للسلة.`,
+          'error',
+          6000
+        );
         return;
       }
 
@@ -6855,7 +7622,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           } else {
             const faceMockup = getFaceMockupForColor(faceName, faceColor);
             const faceArea = configFaces[faceName]?.printArea || currentPrintArea;
-            faceDataUrl = await generateFaceMockupPreview(faceName, jsonContent, faceMockup, faceArea);
+            const prevRes = await generateFaceMockupPreview(faceName, jsonContent, faceMockup, faceArea);
+            faceDataUrl = prevRes.imageUrl || prevRes.designUrl || '';
           }
 
           if (faceDataUrl && faceDataUrl.startsWith('data:image/')) {
@@ -6911,27 +7679,68 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         locale === 'tr' ? p.nameTr : locale === 'en' ? p.nameEn : p.nameAr
       ).join(' + ');
 
+      const resolvedDesignName = (saveOpts?.customDesignName ?? designName).trim() || buildDefaultDesignName();
+      if (saveOpts?.saveAsCopy) {
+        currentDesignIdRef.current = null;
+      }
+
+      const phoneCaseSnapshotPayload = studioProfile.family === 'phone_case' && activePhoneVariant && activePhoneGeometry
+        ? {
+            variantId: activePhoneVariant.id,
+            brandId: activePhoneVariant.brandId,
+            modelId: activePhoneVariant.modelId,
+            variantKey: activePhoneGeometry.variantKey,
+            hex: activePhoneVariant.hex,
+            caseType: activePhoneVariant.caseType || productData?.phone_case_meta?.caseType || null,
+            material: activePhoneVariant.material || productData?.phone_case_meta?.material || null,
+            maskId: activePhoneGeometry.maskId,
+            maskRevision: activePhoneGeometry.maskRevision,
+            calibrationRevision: activePhoneGeometry.calibrationRevision,
+            coordinateSpace: activePhoneGeometry.studioGeometry.coordinateSpace,
+            blankImageUrl: activePhoneGeometry.blankImageUrl,
+            readyImageUrl: activePhoneGeometry.readyImageUrl,
+            printArea: activePhoneGeometry.printArea,
+            physicalDimensionsCm: activePhoneGeometry.physicalDimensionsCm,
+          }
+        : null;
+
+      const resolvedSnapshotPrintAreas = studioProfile.family === 'phone_case' && activePhoneGeometry
+        ? { front: activePhoneGeometry.printArea }
+        : Object.keys(configFaces).reduce((acc: any, face: string) => {
+            acc[face] = configFaces[face]?.printArea || {};
+            return acc;
+          }, {});
+
       // NOTE: canvas_json & production_snapshot are stored as JSON strings to prevent Firestore nested entity & dot-notation key errors. Use JSON.parse() when retrieving.
       const docData = sanitizeForFirestore({
         ...(versioned ? {print_template_revision:productData.config.builderRevision} : {}),
-        user_id: auth.currentUser?.uid || 'guest_user',
+        user_id: auth.currentUser.uid,
+        design_name: resolvedDesignName,
         product_id: productId,
-        variant_id: `${selectedColor}_${selectedSize}`,
+        variant_id: phoneCaseSnapshotPayload ? phoneCaseSnapshotPayload.variantId : `${selectedColor}_${selectedSize}`,
+        ...(phoneCaseSnapshotPayload ? {
+          brand_id: phoneCaseSnapshotPayload.brandId,
+          model_id: phoneCaseSnapshotPayload.modelId,
+          variant_key: phoneCaseSnapshotPayload.variantKey,
+          mask_id: phoneCaseSnapshotPayload.maskId,
+          mask_revision: phoneCaseSnapshotPayload.maskRevision,
+          calibration_revision: phoneCaseSnapshotPayload.calibrationRevision,
+          coordinate_space: phoneCaseSnapshotPayload.coordinateSpace,
+          phone_case_snapshot: phoneCaseSnapshotPayload,
+        } : {}),
         size: selectedSize,
         color: selectedColor,
         design_type: 'custom',
         customization_mode: customizationMode,
-        print_area_config: JSON.stringify(currentPrintArea || {}),
+        print_area_config: JSON.stringify((phoneCaseSnapshotPayload ? phoneCaseSnapshotPayload.printArea : currentPrintArea) || {}),
         production_snapshot: JSON.stringify({
           snapshotVersion: 1,
           editorVersion: 1,
-          customization_config: productData?.config || { faces: {} },
+          customization_config: effectiveStudioConfig || productData?.config || { faces: {} },
           ...(studioProfile.family === 'mug' ? { mug_meta: mugMeta } : {}),
+          ...(phoneCaseSnapshotPayload ? { phone_case_snapshot: phoneCaseSnapshotPayload } : {}),
           ...(snapshotAssetsMap.size > 0 ? { assets: Array.from(snapshotAssetsMap.values()) } : {}),
-          printAreas: Object.keys(configFaces).reduce((acc: any, face: string) => {
-            acc[face] = configFaces[face]?.printArea || {};
-            return acc;
-          }, {})
+          printAreas: resolvedSnapshotPrintAreas
         }),
         ...(studioProfile.family === 'mug' ? { mug_meta: mugMeta } : {}),
         quality_metadata: imageQualityReport ? JSON.stringify(imageQualityReport) : null,
@@ -6952,7 +7761,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         print_type: selectedPrintMethod,
         print_strategy: printStrategy,
         totalPrice: Number(totalPrice) || basePrice,
-        status: action === 'save' ? 'saved' : 'draft',
+        design_state: action === 'save' ? 'saved' : 'draft',
         updated_at: new Date().toISOString()
       });
       
@@ -6964,13 +7773,48 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       }
 
       if (action === 'save') {
+        setDesignName(resolvedDesignName);
+        setIsSaveDialogOpen(false);
         showToast(t('saveSuccess'), 'success');
       } else if (action === 'cart' || action === 'buy_now') {
         const itemsToCart = variantMatrix?.length ? variantMatrix : [{ color:selectedColor,size:selectedSize,quantity:totalOrderQuantity || 1 }];
-        await checkoutCall("cart/add", {lines:itemsToCart.map(item => ({
-          product_id:productId, variant_id:`${item.color}_${item.size}`, color:item.color, size:item.size,
-          design_id:currentDesignIdRef.current, design_type:"custom", quantity:item.quantity
-        }))});
+        const allVariantsList: any[] = Array.isArray(productData?.variants) ? productData.variants : [];
+        await checkoutCall("cart/add", {
+          lines: itemsToCart.map((item, idx) => {
+            const matchedPhoneVar =
+              studioProfile.family === 'phone_case'
+                ? (allVariantsList.find(
+                    (v) =>
+                      v.modelId === (phoneModelId || activePhoneVariant?.modelId) &&
+                      isColorEqual(v.hex, item.color) &&
+                      v.isActive !== false,
+                  ) || (activePhoneVariant && isColorEqual(activePhoneVariant.hex, item.color) ? activePhoneVariant : null))
+                : null;
+            return {
+              product_id: productId,
+              variant_id: matchedPhoneVar ? matchedPhoneVar.id : `${item.color}_${item.size}`,
+              ...(matchedPhoneVar
+                ? {
+                    variant_doc_id: matchedPhoneVar.id,
+                    brand_id: matchedPhoneVar.brandId,
+                    model_id: matchedPhoneVar.modelId,
+                  }
+                : {}),
+              ...(cartItemIdFromUrl && idx === 0 && itemsToCart.length === 1 && !saveOpts?.saveAsCopy
+                ? { replace_cart_item_id: cartItemIdFromUrl }
+                : {}),
+              ...(productData?.isAdminTestCheckout && productData?.adminTestToken
+                ? { admin_test_token: productData.adminTestToken }
+                : {}),
+              locale,
+              color: item.color,
+              size: item.size,
+              design_id: currentDesignIdRef.current,
+              design_type: "custom",
+              quantity: item.quantity,
+            };
+          }),
+        });
 
         // Clear local draft to prevent ghost designs in future orders
         if (typeof window !== 'undefined') {
@@ -6985,6 +7829,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           router.push('/checkout');
         } else {
           // Clear canvas for a fresh clean state
+          canvasFrames.delete(canvas);
           canvas.clear();
           canvas.backgroundColor = 'transparent';
           canvas.renderAll();
@@ -7024,17 +7869,16 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       }
     }
 
-    let hasOutofBounds = false;
     let hasDefaultText = false;
+    const printableObjects = objects.filter(
+      (obj) =>
+        obj.name !== 'background' &&
+        obj.name !== 'mockup' &&
+        obj.name !== 'print_area_guide' &&
+        obj.name !== 'guideline',
+    );
 
-    objects.forEach(obj => {
-      if (obj.name === 'background' || obj.name === 'mockup' || obj.name === 'print_area_guide') return;
-      const insideBounds = isObjectInsidePrintBounds(obj);
-
-      if (!insideBounds) {
-        hasOutofBounds = true;
-      }
-
+    printableObjects.forEach(obj => {
       if (obj.type === 'textbox' || obj.type === 'i-text') {
         const textObj = obj as fabric.Textbox;
         if (textObj.text === t('newText', { fallback: 'New Text' }) || textObj.text === 'New Text' || textObj.text === 'نص جديد' || textObj.text === 'Yeni Metin') {
@@ -7043,12 +7887,65 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       }
     });
 
-    if (hasOutofBounds) {
-      issues.push({ 
-        type: 'warning', 
-        message: t('outOfBoundsWarn', { fallback: 'توجد بعض العناصر خارج إطار الطباعة، يمكنك ملاءمتها تلقائياً بضغطة زر لتكون داخل الإطار بشكل مثالي.' }) 
+    // Creative Freedom (MATCHING-03A5D): Elements may extend beyond print borders
+    // with non-destructive clipping. Verify at least one visible pixel exists inside
+    // the clipped print area/mask (not relying on bounding box alone).
+    let hasVisiblePrintableInk = false;
+    try {
+      const prevActive = canvas.getActiveObject();
+      canvas.discardActiveObject();
+      const hiddenGuides: fabric.Object[] = [];
+      canvas.getObjects().forEach((o) => {
+        const n = String(o.name || '').toLowerCase();
+        if (
+          n === 'background' ||
+          n === 'mockup' ||
+          n === 'print_area_guide' ||
+          n === 'guideline' ||
+          o.excludeFromExport
+        ) {
+          if (o.visible !== false) {
+            o.visible = false;
+            hiddenGuides.push(o);
+          }
+        }
       });
+      canvas.renderAll();
+      const ctx = canvas.getContext();
+      if (ctx) {
+        const imgData = ctx.getImageData(0, 0, canvas.getWidth(), canvas.getHeight()).data;
+        for (let i = 3; i < imgData.length; i += 4) {
+          if (imgData[i] > 0) {
+            hasVisiblePrintableInk = true;
+            break;
+          }
+        }
+      }
+      hiddenGuides.forEach((o) => {
+        o.visible = true;
+      });
+      if (prevActive) canvas.setActiveObject(prevActive);
+      canvas.renderAll();
+    } catch {
+      // Fallback if canvas pixel read is tainted in dev/mock setups: require at least one printable object
+      hasVisiblePrintableInk = printableObjects.length > 0;
     }
+
+    if (!hasVisiblePrintableInk) {
+      const otherFaceHasDesign = availableFaces.some(
+        (face) => face !== activeFace && checkFaceHasDesign(face, selectedColor),
+      );
+      if (!otherFaceHasDesign) {
+        showToast(
+          t('noVisiblePrintableContent', {
+            fallback: 'يرجى وضع عنصر مرئي داخل مساحة الطباعة المعتمدة.',
+          }),
+          'error',
+        );
+        return;
+      }
+    }
+
     if (hasDefaultText) {
       issues.push({ 
         type: 'warning', 
@@ -7065,7 +7962,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       if (targetAction === 'cart') {
         openCartConfirmationPreview();
       } else {
-        if (!auth?.currentUser) {
+        if (!auth?.currentUser || auth.currentUser.isAnonymous) {
           setPendingAction(targetAction);
           setIsAuthModalOpen(true);
         } else {
@@ -7112,7 +8009,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     if (targetAction === 'cart') {
       openCartConfirmationPreview();
     } else {
-      if (!auth?.currentUser) {
+      if (!auth?.currentUser || auth.currentUser.isAnonymous) {
         setPendingAction(targetAction);
         setIsAuthModalOpen(true);
       } else {
@@ -7128,7 +8025,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     if (targetAction === 'cart') {
       openCartConfirmationPreview();
     } else {
-      if (!auth?.currentUser) {
+      if (!auth?.currentUser || auth.currentUser.isAnonymous) {
         setPendingAction(targetAction);
         setIsAuthModalOpen(true);
       } else {
@@ -7146,6 +8043,14 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   };
 
   const handleAction = (action: 'save' | 'cart' | 'buy_now') => {
+    if (isDraftPreview && (action === 'cart' || action === 'buy_now')) {
+      showToast(t('draftPreviewCartDisabled'), 'error', 4500);
+      return;
+    }
+    if (studioProfile.family === 'phone_case' && !activePhoneGeometry) {
+      showToast(phoneGeometryError || t('phoneMissingGeometryError'), 'error', 4500);
+      return;
+    }
     if (isUploading) {
       showToast(t('waitUpload', { fallback: 'جاري رفع الصور، يرجى الانتظار...' }), 'info');
       return;
@@ -7173,9 +8078,11 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       return;
     }
     
-    if (!auth?.currentUser) {
+    if (!auth?.currentUser || auth.currentUser.isAnonymous) {
       setPendingAction(action);
       setIsAuthModalOpen(true);
+    } else if (action === 'save') {
+      openSaveDesignModal();
     } else {
       executeAction(action);
     }
@@ -7617,7 +8524,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
               title={
                 locale === 'tr' ? `Fiziksel Boyut: ${liveDimensions.widthCm} × ${liveDimensions.heightCm} cm` :
                 locale === 'en' ? `Actual Size: ${liveDimensions.widthCm} × ${liveDimensions.heightCm} cm` :
-                `المقاس الفعلي على القماش: ${liveDimensions.widthCm} × ${liveDimensions.heightCm} سم`
+                `المقاس الفعلي على ${studioProfile.getPrintSurfaceNoun(locale)}: ${liveDimensions.widthCm} × ${liveDimensions.heightCm} سم`
               }
             >
               <Ruler size={isDocked ? 10 : 12} className={liveDimensions.isScaling ? "text-amber-400 animate-pulse shrink-0" : "text-amber-400 shrink-0"} />
@@ -7747,6 +8654,40 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     <div className="w-full h-full flex-1 min-h-0 flex flex-col gap-2 sm:gap-2.5 transition-all overflow-hidden">
       {/* ========================================================================= */}
       {disabledTools.length>0 && <p role="status" className="text-xs px-2">{t("templateToolLimits",{tools:disabledTools.join(" · ")})}</p>}
+      {isDraftPreview && (
+        <div role="status" className="mx-1 sm:mx-0 px-3 py-2 rounded-2xl bg-amber-50 border border-amber-300/90 text-amber-950 flex flex-wrap items-center justify-between gap-2 text-xs shadow-2xs shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white font-black text-[10px] shrink-0">
+              {t('draftPreviewBadge')}
+            </span>
+            <span className="font-semibold text-amber-900 leading-snug">{t('draftPreviewNotice')}</span>
+          </div>
+        </div>
+      )}
+      {studioProfile.family === 'phone_case' && phoneSavedRevisionMismatch && (
+        <div role="status" className="mx-1 sm:mx-0 px-3 py-2 rounded-2xl bg-orange-50 border border-orange-300 text-orange-950 flex items-center justify-between gap-2 text-xs shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle size={15} className="text-orange-600 shrink-0" />
+            <div className="min-w-0">
+              <span className="font-bold">{t('phoneRevisionMismatchTitle')}: </span>
+              <span className="text-orange-900">{t('phoneRevisionMismatchDesc')}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPhoneSavedRevisionMismatch(false)}
+            className="p-1 rounded-lg hover:bg-orange-100 text-orange-700 shrink-0 cursor-pointer"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+      {studioProfile.family === 'phone_case' && phoneGeometryError && (
+        <div role="alert" className="mx-1 sm:mx-0 px-3 py-2.5 rounded-2xl bg-red-50 border border-red-300 text-red-900 flex items-center gap-2 text-xs font-bold shrink-0">
+          <AlertCircle size={16} className="text-red-600 shrink-0" />
+          <span>{phoneGeometryError}</span>
+        </div>
+      )}
       {/* 1. STUDIO HEADER NAVIGATION (PRO STUDIO BAR) */}
       {/* ========================================================================= */}
       {/* 1A. MOBILE SLIM SUBHEADER (Hidden on mobile to eliminate ghost icon and give 100% space to workspace) */}
@@ -7790,15 +8731,26 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           >
             <RotateCw size={12} />
           </button>
-          <button
-            type="button"
-            onClick={handlePreview}
-            disabled={isPreviewLoading}
-            className="w-7 h-7 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 flex items-center justify-center active:scale-90 transition shadow-2xs"
-            title={locale === 'tr' ? '3D Önizleme' : locale === 'en' ? '3D Preview' : 'معاينة 3D'}
-          >
-            <Box size={13} />
-          </button>
+          {studioProfile.family !== 'hat' && (
+            <button
+              type="button"
+              onClick={handlePreview}
+              disabled={isPreviewLoading}
+              className={cn(
+                "w-7 h-7 rounded-lg border flex items-center justify-center active:scale-90 transition shadow-2xs",
+                studioProfile.family === 'phone_case'
+                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                  : "bg-purple-50 text-purple-700 border-purple-200"
+              )}
+              title={
+                studioProfile.family === 'phone_case'
+                  ? t('preview2DButton')
+                  : (locale === 'tr' ? '3D Önizleme' : locale === 'en' ? '3D Preview' : 'معاينة 3D')
+              }
+            >
+              {studioProfile.family === 'phone_case' ? <Eye size={13} /> : <Box size={13} />}
+            </button>
+          )}
           <button
             type="button"
             onClick={clearDraft}
@@ -7852,7 +8804,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                 </>
               ) : null}
 
-              {auth?.currentUser ? (
+              {auth?.currentUser && !auth.currentUser.isAnonymous ? (
                 <button
                   type="button"
                   onClick={() => handleAction('save')}
@@ -7927,17 +8879,29 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
             </button>
           </div>
 
-          {/* 3D Live Preview Button */}
-          <button
-            type="button"
-            onClick={handlePreview}
-            disabled={isPreviewLoading}
-            className="flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl border border-gray-200/90 bg-white hover:bg-gray-50 text-gray-800 text-xs font-bold shadow-xs hover:shadow-md transition active:scale-95 cursor-pointer"
-          >
-            <Box size={15} className="text-[var(--color-primary)]" />
-            <span className="hidden sm:inline">{locale === 'tr' ? '3D Canlı Önizleme' : locale === 'en' ? '3D Live Preview' : 'معاينة ثلاثية الأبعاد 3D'}</span>
-            <span className="sm:hidden">{locale === 'tr' ? '3D' : locale === 'en' ? '3D' : 'معاينة'}</span>
-          </button>
+          {/* 2D/3D Live Preview Button */}
+          {studioProfile.family !== 'hat' && (
+            <button
+              type="button"
+              onClick={handlePreview}
+              disabled={isPreviewLoading}
+              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl border border-gray-200/90 bg-white hover:bg-gray-50 text-gray-800 text-xs font-bold shadow-xs hover:shadow-md transition active:scale-95 cursor-pointer"
+            >
+              {studioProfile.family === 'phone_case' ? (
+                <>
+                  <Eye size={15} className="text-[var(--color-primary)]" />
+                  <span className="hidden sm:inline">{t('preview2DTitle')}</span>
+                  <span className="sm:hidden">{t('preview2DButton')}</span>
+                </>
+              ) : (
+                <>
+                  <Box size={15} className="text-[var(--color-primary)]" />
+                  <span className="hidden sm:inline">{locale === 'tr' ? '3D Canlı Önizleme' : locale === 'en' ? '3D Live Preview' : 'معاينة ثلاثية الأبعاد 3D'}</span>
+                  <span className="sm:hidden">{locale === 'tr' ? '3D' : locale === 'en' ? '3D' : 'معاينة'}</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         {/* Final Order & Cart CTAs: Save, Multi-Size Matrix, Cart, Buy Now */}
@@ -7974,10 +8938,16 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           <button
             type="button"
             onClick={() => handleAction('cart')}
-            disabled={isSaving || isPreviewLoading}
-            className="flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-gray-900 hover:bg-black text-white shadow-sm hover:shadow-md transition active:scale-95 font-heading font-bold text-xs sm:text-sm cursor-pointer"
+            disabled={isDraftPreview || isSaving || isPreviewLoading || (studioProfile.family === 'phone_case' && Boolean(phoneGeometryError))}
+            title={isDraftPreview ? t('draftPreviewCartDisabled') : undefined}
+            className={cn(
+              "flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl text-white shadow-sm transition font-heading font-bold text-xs sm:text-sm",
+              isDraftPreview || (studioProfile.family === 'phone_case' && Boolean(phoneGeometryError))
+                ? "bg-slate-400 opacity-60 cursor-not-allowed shadow-none"
+                : "bg-gray-900 hover:bg-black hover:shadow-md active:scale-95 cursor-pointer"
+            )}
           >
-            <ShoppingCart size={15} className="text-[var(--color-primary)]" />
+            {isDraftPreview ? <Lock size={14} className="text-amber-200" /> : <ShoppingCart size={15} className="text-[var(--color-primary)]" />}
             <span>{t('addToCart')}</span>
             <span className="bg-gray-800 text-amber-400 font-mono text-xs px-2 py-0.5 rounded-lg font-bold">
               {grandTotalPrice} ₺
@@ -7988,10 +8958,16 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           <button
             type="button"
             onClick={() => handleAction('buy_now')}
-            disabled={isSaving}
-            className="hidden sm:flex items-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-r from-[var(--color-primary)] to-orange-500 hover:from-orange-600 hover:to-orange-700 text-white font-heading font-black text-xs sm:text-sm shadow-md shadow-orange-500/20 transition active:scale-95 cursor-pointer"
+            disabled={isDraftPreview || isSaving || (studioProfile.family === 'phone_case' && Boolean(phoneGeometryError))}
+            title={isDraftPreview ? t('draftPreviewCartDisabled') : undefined}
+            className={cn(
+              "hidden sm:flex items-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl text-white font-heading font-black text-xs sm:text-sm transition",
+              isDraftPreview || (studioProfile.family === 'phone_case' && Boolean(phoneGeometryError))
+                ? "bg-slate-400 opacity-60 cursor-not-allowed shadow-none"
+                : "bg-gradient-to-r from-[var(--color-primary)] to-orange-500 hover:from-orange-600 hover:to-orange-700 shadow-md shadow-orange-500/20 active:scale-95 cursor-pointer"
+            )}
           >
-            <Zap size={14} className="fill-amber-300 text-amber-300" />
+            {isDraftPreview ? <Lock size={14} /> : <Zap size={14} className="fill-amber-300 text-amber-300" />}
             <span>{t('buyNow')}</span>
           </button>
         </div>
@@ -8265,9 +9241,16 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                       {filteredStickers.map((sticker) => (
                         <div
                           key={sticker.id}
+                          role="button"
+                          tabIndex={0}
                           onClick={() => {
                             const assetPayload = { id: sticker.id, name: sticker.name, price: sticker.price, category: sticker.category, type: sticker.type, version: sticker.version };
-                            if (!ensurePlacementSelected(() => addSticker(sticker.url, assetPayload))) return;
+                            if (!ensurePlacementSelected(() => {
+                              addSticker(sticker.url, assetPayload);
+                              if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                                setActiveMobileTab(null);
+                              }
+                            })) return;
                             addSticker(sticker.url, assetPayload);
                             if (typeof window !== 'undefined' && window.innerWidth < 1024) {
                               setActiveMobileTab(null);
@@ -8500,8 +9483,12 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                   }
                   if (allStickersList.length > 0) {
                     const candidateAsset = allStickersList[0];
+                    const aiAssetWithName = {
+                      ...candidateAsset,
+                      name: aiPrompt.trim().slice(0, 28) || candidateAsset.name,
+                    };
                     if (!ensurePlacementSelected(() => {
-                      addSticker(candidateAsset.url, candidateAsset);
+                      addSticker(aiAssetWithName.url, aiAssetWithName);
                       if (typeof window !== 'undefined' && window.innerWidth < 1024) {
                         setActiveMobileTab(null);
                       }
@@ -8511,7 +9498,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
                     showToast(locale === 'tr' ? 'Yapay zeka çizimi hazırlanıyor...' : locale === 'en' ? 'Generating AI artwork...' : 'جاري توليد التصميم بالذكاء الاصطناعي...', 'info');
                     setTimeout(() => {
-                      addSticker(candidateAsset.url, candidateAsset);
+                      addSticker(aiAssetWithName.url, aiAssetWithName);
                       if (typeof window !== 'undefined' && window.innerWidth < 1024) {
                         setActiveMobileTab(null);
                       }
@@ -8531,28 +9518,53 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         {/* ------------------------------------------------------------------------- */}
         {/* COLUMN 2: CENTRAL VISUAL CANVAS STAGE                                      */}
         {/* ------------------------------------------------------------------------- */}
-        <section className="flex-1 min-h-0 flex flex-col relative canvas-grid overflow-hidden bg-slate-50/50 pb-28 lg:pb-0">
+        <section className={cn(
+          "flex-1 min-h-0 flex flex-col relative canvas-grid overflow-hidden bg-slate-50/50 lg:pb-0",
+          studioProfile.family === 'phone_case' ? "pb-[7.25rem]" : "pb-28"
+        )}>
           
-          {/* Top Canvas Controls Bar (Undo/Redo, 3D Preview, Safe Bounds, Smart Alignment) */}
-          <div className="min-h-11 border-b border-slate-200/60 bg-white/95 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-10 select-none">
-            {/* Quick Actions: 3D Preview + Undo / Redo */}
+          {/* Top Canvas Controls Bar (Undo/Redo, 2D/3D Preview, Safe Bounds, Smart Alignment) */}
+          <div className="min-h-11 border-b border-slate-200/60 bg-white/95 backdrop-blur-md px-2.5 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-10 select-none">
+            {/* Quick Actions: 2D/3D Preview + Undo / Redo */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {/* 3D Live Preview Button */}
-              <button
-                type="button"
-                onClick={handlePreview}
-                disabled={isPreviewLoading}
-                className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition shadow-2xs cursor-pointer"
-                title={locale === 'tr' ? '3D Önizleme' : locale === 'en' ? '3D Preview' : 'معاينة 3D'}
-              >
-                <Box size={13} className="text-purple-600" />
-                <span className="font-extrabold text-[11px] sm:text-xs">3D</span>
-                <span className="hidden sm:inline text-[11px] font-medium text-purple-600">
-                  {locale === 'tr' ? 'Önizleme' : locale === 'en' ? 'Preview' : 'معاينة'}
-                </span>
-              </button>
+              {/* Preview Button (Clean 2D for Phone Cases, 3D for Supported Products) */}
+              {studioProfile.family !== 'hat' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePreview}
+                    disabled={isPreviewLoading}
+                    className={cn(
+                      "px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 active:scale-95 transition shadow-2xs cursor-pointer",
+                      studioProfile.family === 'phone_case'
+                        ? "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200"
+                        : "bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200"
+                    )}
+                    title={
+                      studioProfile.family === 'phone_case'
+                        ? t('preview2DTitle')
+                        : (locale === 'tr' ? '3D Önizleme' : locale === 'en' ? '3D Preview' : 'معاينة 3D')
+                    }
+                  >
+                    {studioProfile.family === 'phone_case' ? (
+                      <>
+                        <Eye size={13} className="text-amber-600 shrink-0" />
+                        <span className="font-extrabold text-[11px] sm:text-xs">{t('preview2DButton')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Box size={13} className="text-purple-600 shrink-0" />
+                        <span className="font-extrabold text-[11px] sm:text-xs">3D</span>
+                        <span className="hidden sm:inline text-[11px] font-medium text-purple-600">
+                          {locale === 'tr' ? 'Önizleme' : locale === 'en' ? 'Preview' : 'معاينة'}
+                        </span>
+                      </>
+                    )}
+                  </button>
 
-              <div className="w-px h-4 bg-slate-200 mx-0.5" />
+                  <div className="w-px h-4 bg-slate-200 mx-0.5" />
+                </>
+              )}
 
               {/* Undo */}
               <button
@@ -8617,7 +9629,12 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
             const hasActivePlacement = isFreeMode || (allSelectedPlacements.length > 0);
 
             return (
-              <div className="min-h-11 border-b border-slate-200/60 bg-white/95 backdrop-blur-md px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2 shrink-0 z-10 select-none shadow-2xs">
+              <div className={cn(
+                "border-b border-slate-200/60 bg-white/95 backdrop-blur-md flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-10 select-none shadow-2xs",
+                studioProfile.family === 'phone_case'
+                  ? "min-h-10 sm:min-h-11 px-2.5 sm:px-6 py-1 sm:py-1.5 flex-wrap sm:flex-nowrap"
+                  : "min-h-11 px-3 sm:px-6 py-1.5"
+              )}>
                 {/* Placements Pill List / Badges */}
                 <div className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
                   <span className="text-xs font-bold text-slate-500 shrink-0 hidden md:inline">
@@ -8654,8 +9671,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                     </div>
                   )}
 
-                  {/* No Placement Selected Warning Badge */}
-                  {!hasActivePlacement && (
+                  {/* No Placement Selected Warning Badge (triggers whenever active face has no placement) */}
+                  {!isFreeMode && activeFaceSelectedPlacements.length === 0 && (
                     <button
                       type="button"
                       id="activePlacementBadge"
@@ -8675,7 +9692,15 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                     <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                       {activeFaceSelectedPlacements.map((spec) => {
                         const isActive = spec.id === activeGuidelinePlacementId;
-                        const dimText = `${spec.dimensions.recommended.widthCm}×${spec.dimensions.recommended.heightCm} cm`;
+                        const resolvedDims = resolvePlacementDisplayDimensions(
+                          spec,
+                          effectiveStudioConfig || productData?.config,
+                          productData?.raw_images || productData?.images,
+                          selectedColor,
+                          activePhoneGeometry?.variantKey,
+                          activePhoneGeometry?.modelId
+                        );
+                        const dimText = `${resolvedDims.widthCm}×${resolvedDims.heightCm} cm`;
 
                         return (
                           <button
@@ -8686,9 +9711,9 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                               setHoveredPlacementId(null);
                             }}
                             className={cn(
-                              "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shadow-xs whitespace-nowrap shrink-0",
+                              "inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer shadow-xs whitespace-nowrap shrink-0",
                               isActive
-                                ? "bg-[var(--color-primary)] text-white shadow-md shadow-orange-500/25 ring-2 ring-orange-400 ring-offset-1 font-black scale-[1.02]"
+                                ? "bg-[var(--color-primary)] text-white shadow-md shadow-orange-500/25 ring-2 ring-orange-400 ring-offset-1 font-black scale-[1.01]"
                                 : "bg-white text-slate-700 border border-slate-200 hover:border-orange-300 hover:text-[var(--color-primary)] hover:bg-orange-50/60"
                             )}
                             title={`${spec.nameAr} (${dimText}) - ${isActive ? (locale === 'ar' ? 'الموضع النشط حالياً' : 'Active') : (locale === 'ar' ? 'انقر للتفعيل' : 'Click to activate')}`}
@@ -8821,7 +9846,9 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
               "flex-1 min-h-0 relative flex flex-col items-center overflow-hidden select-none",
               isMugPanoramicWorkspace
                 ? "justify-start pt-1 sm:pt-1.5 pb-16 md:pb-[108px] px-1 sm:px-2 lg:ps-4 xl:ps-6 lg:pe-40 xl:pe-44 2xl:pe-48"
-                : "justify-start lg:justify-center pt-0 sm:pt-1 pb-10 lg:pb-6 px-1 sm:px-2"
+                : studioProfile.family === 'phone_case'
+                  ? "justify-center pt-1 sm:pt-2 pb-2 lg:pb-6 px-1.5 sm:px-2"
+                  : "justify-start lg:justify-center pt-0 sm:pt-1 pb-10 lg:pb-6 px-1 sm:px-2"
             )}
           >
             {/* Panoramic 360° Quick Actions Strip (Mobile Horizontal Bar, Desktop Vertical Left Dock) */}
@@ -8919,34 +9946,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
             {/* Floating Transform Controls Toolbar for Active Selected Object */}
             {activeObject && !isMugPanoramicWorkspace && renderActiveObjectToolbar('floating')}
 
-            {/* Out-of-Bounds Notification Banner */}
-            {isObjectOutOfBounds && !isWarningDismissed && (
-              <div className="absolute top-14 left-1/2 -translate-x-1/2 z-40 pointer-events-auto w-[92%] sm:w-auto max-w-sm animate-in fade-in slide-in-from-top-2 duration-200">
-                <div className="flex items-center justify-between gap-2 bg-red-600/90 hover:bg-red-600 backdrop-blur-md text-white px-3 py-1.5 rounded-full shadow-lg border border-red-400/60 text-xs font-bold transition-all">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <AlertTriangle size={15} className="text-amber-300 shrink-0" />
-                    <span className="truncate text-xs font-semibold">{t('outOfBoundsLiveNotice')}</span>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={handleAutoFitActiveObject}
-                      className="bg-white text-red-700 hover:bg-red-50 px-2.5 py-0.5 rounded-full text-[11px] font-black transition-all shadow-xs hover:scale-105 active:scale-95 cursor-pointer whitespace-nowrap"
-                    >
-                      {t('fitInsideFrame')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsWarningDismissed(true)}
-                      className="p-0.5 text-white/80 hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-                      title={t('close')}
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
+            {/* Creative Freedom (MATCHING-03A5D): No live out-of-bounds warning banner; clipping is non-destructive. */}
 
             {/* Failed Upload Recovery Banner (Only visible if an upload failed URL/CORS verification) */}
             {Object.keys(failedUploads).length > 0 && (
@@ -8997,7 +9997,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
               className={cn(
-                "relative w-full max-w-[660px] md:max-w-[740px] lg:max-w-[820px] xl:max-w-[890px] 2xl:max-w-[960px] flex-1 min-h-0 items-start lg:items-center justify-center select-none",
+                "relative w-full max-w-[660px] md:max-w-[740px] lg:max-w-[820px] xl:max-w-[890px] 2xl:max-w-[960px] flex-1 min-h-0 justify-center select-none",
+                studioProfile.family === 'phone_case' ? "items-center" : "items-start lg:items-center",
                 liveDimensions && activeObject && (liveDimensions.isScaling || isObjectDragging) ? "z-30" : "",
                 isMugPanoramicWorkspace
                   ? "overflow-visible pt-1 pb-7 px-6 sm:px-7"
@@ -9023,7 +10024,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                     mugMeta={mugMeta}
                     selectedColorHex={COLOR_MAP[(selectedColor || '').toLowerCase()] || selectedColor || '#ffffff'}
                   />
-                ) : (
+                ) : currentFaceMockupUrl ? (
                   <img
                     src={currentFaceMockupUrl}
                     alt={`${activeFace} view`}
@@ -9037,12 +10038,73 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                     }}
                     className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none rounded-lg drop-shadow-md"
                   />
+                ) : null}
+
+                {/* Phone Case Dynamic Printable Area & Cutout Exclusion Overlay (Strictly tied to Guides toggle) */}
+                {studioProfile.family === 'phone_case' && activePhoneGeometry && showSafeZone && (
+                  <svg
+                    viewBox={`0 0 ${nativeWidth} ${nativeHeight}`}
+                    className="absolute inset-0 w-full h-full pointer-events-none z-15"
+                    preserveAspectRatio="none"
+                  >
+                    {activePhoneGeometry.fullBackSvgPathNative && (
+                      <path
+                        d={
+                          !isFreeMode && activeFaceSelectedPlacements[0]?.id === 'phone_lower_badge' && activePhoneGeometry.lowerBadgeSvgPathNative
+                            ? activePhoneGeometry.lowerBadgeSvgPathNative
+                            : activePhoneGeometry.fullBackSvgPathNative
+                        }
+                        fill="rgba(249, 115, 22, 0.06)"
+                        fillRule="evenodd"
+                        stroke="#f97316"
+                        strokeWidth={Math.max(2, Math.round(nativeWidth * 0.003))}
+                        strokeDasharray="10 7"
+                      />
+                    )}
+                    {activePhoneGeometry.studioGeometry.exclusionsNormalized.map((ex) => {
+                      const sx = nativeWidth / Math.max(1, activePhoneGeometry.studioGeometry.nativeWidth);
+                      const sy = nativeHeight / Math.max(1, activePhoneGeometry.studioGeometry.nativeHeight);
+                      const pr = {
+                        left: activePhoneGeometry.studioGeometry.printRect.left * sx,
+                        top: activePhoneGeometry.studioGeometry.printRect.top * sy,
+                        width: activePhoneGeometry.studioGeometry.printRect.width * sx,
+                        height: activePhoneGeometry.studioGeometry.printRect.height * sy,
+                      };
+                      const box = {
+                        x: pr.left + ex.nx * pr.width,
+                        y: pr.top + ex.ny * pr.height,
+                        width: ex.nw * pr.width,
+                        height: ex.nh * pr.height,
+                      };
+                      const pts = ex.pointsNormalized?.map((pt) => ({
+                        x: pr.left + pt.x * pr.width,
+                        y: pr.top + pt.y * pr.height,
+                      }));
+                      const rad = Math.min(ex.borderRadiusNormalizedX * pr.width, ex.borderRadiusNormalizedY * pr.height);
+                      const poly = shapeToPolygon(ex.shape, box, rad, pts);
+                      const d = polygonToSvgSubpath(poly);
+                      if (!d) return null;
+                      return (
+                        <path
+                          key={ex.id}
+                          d={d}
+                          fill="rgba(239, 68, 68, 0.14)"
+                          stroke="#ef4444"
+                          strokeWidth={Math.max(2, Math.round(nativeWidth * 0.0028))}
+                          strokeDasharray="6 5"
+                        />
+                      );
+                    })}
+                  </svg>
                 )}
 
                 {/* Approved Print Placements Overlays */}
                 {!isFreeMode && activeFaceSelectedPlacements.length > 0 && (
                   <div className="absolute inset-0 w-full h-full pointer-events-none z-15">
                     {activeFaceSelectedPlacements.map((spec) => {
+                      if (studioProfile.family === 'phone_case' && activePhoneGeometry && spec.id === 'phone_full_back') {
+                        return null;
+                      }
                       // When multiple placements exist on this face, only show the actual/active zone
                       if (activeFaceSelectedPlacements.length > 1 && spec.id !== activeGuidelinePlacementId) {
                         return null;
@@ -9206,7 +10268,14 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
             </div>
 
             {/* FLOATING ZOOM DOCK (Visible and fully interactive on both Mobile & Desktop) */}
-            <div className="flex absolute bottom-14 sm:bottom-6 start-2 sm:start-6 items-center bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg rounded-2xl p-0.5 sm:p-1 gap-0.5 sm:gap-1 text-slate-700 z-20 select-none">
+            <div className={cn(
+              "flex absolute start-2 sm:start-6 items-center bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg rounded-2xl p-0.5 sm:p-1 gap-0.5 sm:gap-1 text-slate-700 z-20 select-none",
+              availableFaces.length > 1
+                ? "bottom-14 sm:bottom-20"
+                : studioProfile.family === 'phone_case'
+                  ? "bottom-2 sm:bottom-6"
+                  : "bottom-14 sm:bottom-6"
+            )}>
               <button
                 type="button"
                 onClick={handleZoomIn}
@@ -9267,15 +10336,14 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
             {/* PERSPECTIVE SWITCHER (Bottom Center, sleek mobile pill) */}
             {availableFaces.length > 1 && (
-              <div className="absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg shadow-slate-900/5 rounded-2xl p-1 sm:p-1.5 flex items-center gap-1 sm:gap-1.5 z-25 select-none max-w-[95%] overflow-x-auto no-scrollbar">
+              <div className="absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg shadow-slate-900/5 rounded-2xl p-1 sm:p-1.5 flex items-center gap-1 sm:gap-1.5 z-30 select-none max-w-[95%] overflow-x-auto no-scrollbar">
                 {availableFaces.map((face) => {
                   const f = (face || '').trim().toLowerCase();
-                  const label = f === 'front' ? (locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front' : 'الواجهة الأمامية') :
-                                f === 'back' ? (locale === 'tr' ? 'Arka Yüz' : locale === 'en' ? 'Back' : 'الجهة الخلفية') :
-                                f === 'other' ? tMug('faceOtherLabel') :
-                                f === 'right_shoulder' ? (locale === 'tr' ? 'Sağ Kol' : locale === 'en' ? 'Right Sleeve' : 'الكتف الأيمن') :
-                                f === 'left_shoulder' ? (locale === 'tr' ? 'Sol Kol' : locale === 'en' ? 'Left Sleeve' : 'الكتف الأيسر') :
-                                t(face, { fallback: face });
+                  const label = (f === 'other' && studioProfile.family === 'mug')
+                    ? tMug('faceOtherLabel')
+                    : (f === 'front' || f === 'back' || f === 'right_shoulder' || f === 'left_shoulder' || f === 'right' || f === 'left' || f === 'right_side' || f === 'left_side' || f === 'collar')
+                      ? getLocalizedFaceLabel(f, studioProfile.family, locale)
+                      : t(face, { fallback: face });
                   const isActive = activeFace === face;
                   const isLocked = isMugFaceLocked(face);
                   const isTwoSidedIncluded = studioProfile.family === 'mug'
@@ -9289,6 +10357,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                     <button
                       key={face}
                       type="button"
+                      data-testid={`face-switcher-${face}`}
+                      data-face={face}
                       disabled={isLocked}
                       aria-disabled={isLocked}
                       title={lockTitle}
@@ -9386,6 +10456,72 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           {/* Scrollable Content Container for Desktop & Mobile */}
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-8 lg:pb-0">
           
+          {/* Phone Case Brand & Model Selector */}
+          {studioProfile.family === 'phone_case' && phoneCaseSelection && (
+            <div className="p-4 border-b border-slate-100 space-y-3 bg-gradient-to-b from-slate-50/70 to-white">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <Smartphone size={14} className="text-[var(--color-primary)]" />
+                  <span>{t('phoneBrandLabel')} &amp; {t('phoneModelLabel')}</span>
+                </span>
+                {activePhoneGeometry && (
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200" dir="ltr">
+                    {activePhoneGeometry.physicalDimensionsCm.width}×{activePhoneGeometry.physicalDimensionsCm.height} cm
+                  </span>
+                )}
+              </div>
+
+              {/* Brand Selector */}
+              {phoneCaseSelection.availableBrands.length > 0 && (
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-600">{t('phoneBrandLabel')}</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {phoneCaseSelection.availableBrands.map((brand) => {
+                      const active = brand.id === (phoneBrandId || phoneCaseSelection.selectedBrandId);
+                      return (
+                        <button
+                          key={brand.id}
+                          type="button"
+                          onClick={() => {
+                            const brandModels = (productData?.phoneCaseAllModels || productData?.phoneCaseModels || []).filter((m: any) => m.brandId === brand.id);
+                            requestPhoneModelSwitch(brand.id, brandModels[0]?.id || '');
+                          }}
+                          className={cn(
+                            "px-2.5 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer flex items-center gap-1.5",
+                            active
+                              ? "border-[var(--color-primary)] bg-orange-50 text-orange-950 ring-1 ring-orange-200"
+                              : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                          )}
+                        >
+                          {brand.logoUrl ? (
+                            <img src={brand.logoUrl} alt="" className="w-3.5 h-3.5 object-contain rounded-xs" />
+                          ) : null}
+                          <span>{getLocalizedPhoneCatalogName(brand, locale)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Model Selector */}
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-600">{t('phoneModelLabel')}</label>
+                <select
+                  value={phoneModelId || phoneCaseSelection.selectedModelId}
+                  onChange={(e) => requestPhoneModelSwitch(phoneBrandId || phoneCaseSelection.selectedBrandId, e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:border-[var(--color-primary)] outline-none"
+                >
+                  {phoneCaseSelection.availableModels.map((model) => (
+                    <option key={model.id} value={model.id}>
+                      {getLocalizedPhoneCatalogName(model, locale)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
           {/* Color Variations */}
           <div className="p-4 border-b border-slate-100 space-y-3">
             <div className="flex items-center justify-between">
@@ -9722,17 +10858,26 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                                     ? "bg-[var(--color-primary)] text-white"
                                     : "bg-slate-200 text-slate-700"
                                 )}>
-                                  {spec.targetFace === 'front' ? (locale === 'tr' ? 'Ön' : locale === 'en' ? 'Front' : 'الأمام') :
-                                   spec.targetFace === 'back' ? (locale === 'tr' ? 'Arka' : locale === 'en' ? 'Back' : 'الخلف') :
-                                   spec.targetFace === 'right' ? (locale === 'tr' ? 'Sağ Kol' : locale === 'en' ? 'Right' : 'الكتف الأيمن') :
-                                   (locale === 'tr' ? 'Sol Kol' : locale === 'en' ? 'Left' : 'الكتف الأيسر')}
+                                  {getLocalizedFaceLabel(spec.targetFace, studioProfile.family, locale)}
                                 </span>
                                 <span className="text-xs font-bold text-slate-800 truncate">
                                   {locale === 'tr' ? spec.nameTr : locale === 'en' ? spec.nameEn : spec.nameAr}
                                 </span>
                               </div>
                               <div className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                                <span dir="ltr" className="font-mono">{spec.dimensions?.recommended?.widthCm}×{spec.dimensions?.recommended?.heightCm} cm</span>
+                                <span dir="ltr" className="font-mono">
+                                  {(() => {
+                                    const d = resolvePlacementDisplayDimensions(
+                                      spec,
+                                      effectiveStudioConfig || productData?.config,
+                                      productData?.raw_images || productData?.images,
+                                      selectedColor,
+                                      activePhoneGeometry?.variantKey,
+                                      activePhoneGeometry?.modelId
+                                    );
+                                    return `${d.widthCm}×${d.heightCm} cm`;
+                                  })()}
+                                </span>
                                 <span>•</span>
                                 <span>{locale === 'tr' ? `Standart ${dynamicPrintMethod} Baskı` : locale === 'en' ? `Standard ${dynamicPrintMethod} Print` : `طباعة حرارية ${dynamicPrintMethod} قياسية`}</span>
                               </div>
@@ -9903,10 +11048,16 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
             </div>
 
             {/* Giant Order Confirmation CTA Button */}
+            {isDraftPreview ? (
+              <div className="w-full py-3 px-4 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 font-bold text-xs text-center flex items-center justify-center gap-2">
+                <Lock size={15} className="shrink-0 text-amber-700" />
+                <span>{t('draftPreviewCartDisabled')}</span>
+              </div>
+            ) : (
             <button
               type="button"
               onClick={() => handleAction('cart')}
-              disabled={isSaving || isPreviewLoading}
+              disabled={isSaving || isPreviewLoading || (studioProfile.family === 'phone_case' && Boolean(phoneGeometryError))}
               className="w-full py-3.5 px-4 rounded-xl bg-[var(--color-primary)] hover:bg-[#e04826] text-white font-heading font-bold text-sm shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 transition transform active:scale-98 cursor-pointer disabled:opacity-50"
             >
               {isPreviewLoading && pendingAction === 'cart' ? (
@@ -9921,6 +11072,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                 </>
               )}
             </button>
+            )}
 
             <div className="flex items-center justify-around pt-1 text-[11px] text-slate-400">
               <span className="flex items-center gap-1">
@@ -10082,8 +11234,10 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
             <div className="flex items-center gap-1.5 text-[9.5px] text-slate-300">
               <span className="bg-slate-800 px-1.5 py-0.2 rounded font-bold">{totalOrderQuantity} {locale === 'tr' ? 'Adet' : locale === 'en' ? 'Pcs' : 'قطع'}</span>
               <span>•</span>
-              <span className="text-slate-400 font-bold">
-                {(studioProfile.hasApparelSizes || selectedSize !== 'Standard')
+              <span className="text-slate-400 font-bold truncate max-w-[140px]">
+                {studioProfile.family === 'phone_case' && phoneCaseSelection?.availableModels?.length
+                  ? `${getLocalizedPhoneCatalogName(phoneCaseSelection.availableModels.find(m => m.id === (phoneModelId || phoneCaseSelection.selectedModelId)) || phoneCaseSelection.availableModels[0], locale)} • ${getLocalizedColorName(selectedColor, locale)}`
+                  : (studioProfile.hasApparelSizes || selectedSize !== 'Standard')
                   ? `${selectedSize} / ${getLocalizedColorName(selectedColor, locale)}`
                   : getLocalizedColorName(selectedColor, locale)}
               </span>
@@ -10091,15 +11245,27 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           </div>
 
           <div className="flex items-center gap-1.5">
+            {isDraftPreview ? (
+              <button
+                type="button"
+                disabled
+                title={t('draftPreviewCartDisabled')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-700/80 border border-amber-400/50 text-amber-200 font-heading font-bold text-[11px] opacity-75 cursor-not-allowed"
+              >
+                <Lock size={12} className="shrink-0" />
+                <span>{t('addToCart')}</span>
+              </button>
+            ) : (
             <button
               type="button"
               onClick={() => handleAction('cart')}
-              disabled={isSaving || isPreviewLoading}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[var(--color-primary)] to-orange-500 hover:from-orange-600 hover:to-orange-700 text-white font-heading font-bold text-xs shadow-md shadow-orange-500/30 transition active:scale-95 cursor-pointer"
+              disabled={isSaving || isPreviewLoading || (studioProfile.family === 'phone_case' && Boolean(phoneGeometryError))}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[var(--color-primary)] to-orange-500 hover:from-orange-600 hover:to-orange-700 text-white font-heading font-bold text-xs shadow-md shadow-orange-500/30 transition active:scale-95 cursor-pointer disabled:opacity-50"
             >
               <ShoppingCart size={14} />
               <span>{t('addToCart')}</span>
             </button>
+            )}
           </div>
         </div>
       </div>
@@ -10136,7 +11302,56 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           selectedPrintMethod={selectedPrintMethod}
           onSelectPrintMethod={handleSelectPrintMethod}
           isCurrentColorDark={isCurrentColorDark}
+          placementsOverride={productAvailablePlacements}
+          facePreviewImages={availableFaces.reduce<Record<string, string>>((acc, f) => {
+            const url = getFaceMockupForColor(f, selectedColor);
+            if (url) acc[f] = url;
+            return acc;
+          }, {})}
+          getPlacementDimensions={(spec) =>
+            resolvePlacementDisplayDimensions(
+              spec,
+              effectiveStudioConfig || productData?.config,
+              productData?.raw_images || productData?.images,
+              selectedColor,
+              activePhoneGeometry?.variantKey,
+              activePhoneGeometry?.modelId
+            )
+          }
         />
+      )}
+
+      {/* Phone Case Model Switch Confirmation Modal */}
+      {pendingPhoneModelSwitch && (
+        <div className="fixed inset-0 z-[125] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden p-5 sm:p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <Smartphone size={20} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-base font-black text-slate-900">{t('phoneModelSwitchConfirmTitle')}</h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{t('phoneModelSwitchConfirmDesc')}</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingPhoneModelSwitch(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                {t('phoneModelSwitchCancelBtn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => executePhoneModelSwitch(pendingPhoneModelSwitch)}
+                className="px-4 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[#e04826] text-white text-xs font-bold cursor-pointer"
+              >
+                {t('phoneModelSwitchConfirmBtn')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Size Guide Modal (Apparel Only) */}
@@ -10224,7 +11439,9 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         onClose={closePreviewModal}
         previewIntent={previewIntent}
         frontDesignUrl={
-          activeMugMode === 'mug_front'
+          mug3DFrontUrl !== null
+            ? (mug3DFrontUrl || undefined)
+            : activeMugMode === 'mug_front'
             ? (
                 isFaceMatching('back', mugSingleSideFace)
                   ? undefined
@@ -10237,7 +11454,9 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
             : mug3DSlides.find(s => s.face === 'front')?.designUrl
         }
         backDesignUrl={
-          activeMugMode === 'mug_two_sided'
+          mug3DBackUrl !== null
+            ? (mug3DBackUrl || undefined)
+            : activeMugMode === 'mug_two_sided'
             ? mug3DSlides.find(s => s.face === 'back')?.designUrl
             : activeMugMode === 'mug_front' && isFaceMatching('back', mugSingleSideFace)
               ? mug3DSlides.find(s => s.face === 'back')?.designUrl
@@ -10245,7 +11464,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         }
         isFullWrapMode={activeMugMode === 'mug_full_wrap'}
         activeMode={activeMugMode}
-        singleFaceName={mugSingleSideFace}
+        singleFaceName={activeMugMode === 'mug_two_sided' ? activeFace : mugSingleSideFace}
         mugMeta={mugMeta}
         selectedColorHex={COLOR_MAP[(selectedColor || '').toLowerCase()] || selectedColor || '#ffffff'}
         selectedColorLabel={getLocalizedColorName(selectedColor, locale)}
@@ -10381,7 +11600,9 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                 <span className="font-black text-sm sm:text-base md:text-lg leading-tight">
                   {previewIntent === 'cart_confirm'
                     ? (tPreview('confirmTitle', { fallback: locale === 'tr' ? 'Ürün Önizleme ve Tasarım Onayı' : locale === 'en' ? 'Product Preview & Design Confirmation' : 'معاينة المنتج وتأكيد التصميم' }))
-                    : tPreview('title')}
+                    : studioProfile.family === 'phone_case'
+                      ? t('preview2DTitle')
+                      : tPreview('title')}
                 </span>
                 <span className="text-[11px] sm:text-xs text-gray-400">
                   {previewIntent === 'cart_confirm'
@@ -10601,6 +11822,12 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
               </button>
 
               {/* 2. Confirm Design & Add to Cart Button */}
+              {isDraftPreview ? (
+                <div className="flex-[1.25] py-3 sm:py-3.5 px-3 sm:px-4 bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold text-xs sm:text-sm rounded-xl sm:rounded-2xl flex items-center justify-center gap-2">
+                  <Lock size={16} className="shrink-0" />
+                  <span>{t('draftPreviewCartDisabled')}</span>
+                </div>
+              ) : (
               <button
                 type="button"
                 onClick={handleConfirmDesignAndAddToCart}
@@ -10619,6 +11846,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                   </>
                 )}
               </button>
+              )}
             </div>
           </div>
         </div>
@@ -10664,6 +11892,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         totalOrderQuantity={totalOrderQuantity}
         getStockForVariant={getStockForVariant}
         hasApparelSizes={studioProfile.hasApparelSizes}
+        isDraftPreview={isDraftPreview}
+        draftPreviewMessage={t('draftPreviewCartDisabled')}
         syncAllColors={syncAllColors}
         onToggleSyncAllColors={(val) => {
           setSyncAllColors(val);
@@ -10733,7 +11963,13 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
             {/* Header with Icon */}
             <div className="flex items-start gap-3 min-w-0 pr-1">
               <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 flex items-center justify-center shrink-0 shadow-xs">
-                <Shirt size={24} className="stroke-[2.2]" />
+                {studioProfile.family === 'hat' ? (
+                  <span className="text-2xl leading-none" aria-hidden="true">🧢</span>
+                ) : studioProfile.family === 'mug' ? (
+                  <Coffee size={24} className="stroke-[2.2]" />
+                ) : (
+                  <Shirt size={24} className="stroke-[2.2]" />
+                )}
               </div>
               <div className="flex flex-col min-w-0">
                 <h3 className="text-base sm:text-lg font-black text-gray-900 leading-snug">
@@ -10747,7 +11983,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                   {locale === 'tr'
                     ? 'Tasarımınızın ürün üzerinde doğru ve ideal boyutta yerleşmesi için lütfen aşağıdaki onaylı baskı alanlarından birini seçin:'
                     : locale === 'en'
-                    ? 'To ensure your design is positioned and scaled accurately on the garment, please choose an approved placement below:'
+                    ? 'To ensure your design is positioned and scaled accurately on the product, please choose an approved placement below:'
                     : 'لتثبيت تصميمك بدقة ومحاذاته بشكل احترافي على القطعة، يرجى اختيار أحد مواضع الطباعة المعتمدة التالية:'}
                 </p>
               </div>
@@ -10756,9 +11992,18 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
             {/* Available Placements Interactive List */}
             <div className="flex flex-col gap-2 max-h-[45vh] overflow-y-auto pr-1">
               {availablePlacementsForActiveFace.map((spec) => {
-                const displayW = spec.dimensions.recommended.widthCm;
-                const displayH = spec.dimensions.recommended.heightCm;
+                const resolvedDims = resolvePlacementDisplayDimensions(
+                  spec,
+                  effectiveStudioConfig || productData?.config,
+                  productData?.raw_images || productData?.images,
+                  selectedColor,
+                  activePhoneGeometry?.variantKey,
+                  activePhoneGeometry?.modelId
+                );
+                const displayW = resolvedDims.widthCm;
+                const displayH = resolvedDims.heightCm;
                 const displayOffset = spec.offsetFromCollarCm;
+                const specPreviewUrl = getFaceMockupForColor(spec.targetFace, selectedColor);
 
                 return (
                   <button
@@ -10768,8 +12013,16 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                     className="flex items-center justify-between p-3 sm:p-3.5 rounded-2xl border-2 border-gray-200/90 hover:border-amber-500 hover:bg-amber-50/50 transition-all text-right group cursor-pointer active:scale-[0.99] shadow-xs"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 border border-amber-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-amber-500 group-hover:text-white transition-all">
-                        <Shirt size={20} />
+                      <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 border border-amber-500/20 flex items-center justify-center shrink-0 overflow-hidden group-hover:scale-105 group-hover:bg-amber-500 group-hover:text-white transition-all">
+                        {studioProfile.family === 'hat' && specPreviewUrl ? (
+                          <img src={specPreviewUrl} alt={spec.nameAr} className="w-full h-full object-contain p-0.5 bg-white rounded-lg" />
+                        ) : studioProfile.family === 'hat' ? (
+                          <span className="text-lg leading-none" aria-hidden="true">🧢</span>
+                        ) : studioProfile.family === 'mug' ? (
+                          <Coffee size={20} />
+                        ) : (
+                          <Shirt size={20} />
+                        )}
                       </div>
                       <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -10821,6 +12074,70 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                 </button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Named Design Save / Save as Copy Modal */}
+      {isSaveDialogOpen && (
+        <div
+          className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => !isSaving && setIsSaveDialogOpen(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-3xl border border-gray-200 shadow-2xl p-6 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1">
+              <h3 className="text-lg font-black text-gray-900 flex items-center gap-2">
+                <Bookmark size={18} className="text-amber-500" />
+                <span>{t('saveDesignTitle')}</span>
+              </h3>
+              <p className="text-xs text-gray-500 leading-relaxed">{t('saveDialogSubtitle')}</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-gray-700">{t('designNameLabel')}</label>
+              <input
+                type="text"
+                value={saveDialogName}
+                onChange={(e) => setSaveDialogName(e.target.value)}
+                placeholder={t('designNamePlaceholder')}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none text-sm font-medium text-gray-900"
+                maxLength={100}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2 pt-1">
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => executeAction('save', { saveAsCopy: false, customDesignName: saveDialogName })}
+                className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold text-sm transition cursor-pointer"
+              >
+                {currentDesignIdRef.current ? t('saveChangesBtn') : t('save')}
+              </button>
+
+              {currentDesignIdRef.current && (
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => executeAction('save', { saveAsCopy: true, customDesignName: saveDialogName })}
+                  className="w-full py-2.5 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white font-bold text-sm transition cursor-pointer"
+                >
+                  {t('saveAsCopyBtn')}
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setIsSaveDialogOpen(false)}
+                className="w-full py-2 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs transition cursor-pointer"
+              >
+                {t('cancel')}
+              </button>
+            </div>
           </div>
         </div>
       )}

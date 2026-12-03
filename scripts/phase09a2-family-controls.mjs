@@ -1,0 +1,19 @@
+import{chromium,isolate,instrument,save,state}from'./phase09a2-browser-lib.mjs';
+const browser=await chromium.launch({channel:'chrome',headless:true}),out='docs/phase09a2/family-controls',rows=[];
+for(const type of['tshirts','hoodies','hats','phone_cases','generic']){
+ const page=await browser.newPage({viewport:{width:375,height:812}});page.setDefaultTimeout(4000);await isolate(page);await instrument(page);const row={type,steps:[]};
+ async function step(name,fn){try{row.steps.push({name,...await fn()})}catch(e){row.steps.push({name,pass:false,error:e.message})}save(`${out}/results.json`,[...rows,row])}
+ try{await page.goto(`http://localhost:3202/tr/design-studio/phase09a2-${type}`);await page.locator('canvas.upper-canvas').waitFor({timeout:60000});await page.locator('#mobileNavTextBtn').click();const placement=page.getByRole('button',{name:/Orta Göğüs|Ön Panel|Ön Baskı|Tam Ön|Tam Arka|Tam Kılıf Yüzeyi|Ana Baskı Alanı/}).first();if(await placement.isVisible())await placement.click();
+ await step('text-edit',async()=>{await page.getByTitle('Metni Değiştir',{exact:true}).click();await page.getByPlaceholder('Metninizi yazın...').fill('Parity 09A.2');return{pass:(await state(page)).some(o=>o.text==='Parity 09A.2')}});
+ await step('text-bold',async()=>{const before=await page.evaluate(()=>window.__qaCanvas().getActiveObject()?.fontWeight);await page.getByTitle('Kalın (Bold)',{exact:true}).click();const after=await page.evaluate(()=>window.__qaCanvas().getActiveObject()?.fontWeight);return{pass:before!==after,before,after}});
+ await page.getByTitle('Düzenlemeyi Tamamla',{exact:true}).click();
+ await step('gallery-image',async()=>{await page.locator('#mobileNavStickersBtn').click();await page.locator('#openGalleryModalBtn').click();await page.locator('[data-asset-id="phase09a2-coffee"]').click();await page.waitForFunction(()=>window.__qaCanvas()?.getObjects().some(o=>o.type==='image'&&o.selectable!==false));return{pass:true,objects:await state(page)}});
+ await step('image-scale',async()=>{const before=await page.evaluate(()=>window.__qaCanvas().getActiveObject()?.scaleX);await page.locator('button[title="Küçült (%10)"]:visible').first().click();const after=await page.evaluate(()=>window.__qaCanvas().getActiveObject()?.scaleX);return{pass:after<before,before,after}});
+ await page.locator('#mobileNavLayersBtn').click();const panel=page.locator('[data-testid="layer-panel"]:visible');
+ await step('layer-lock',async()=>{const b=panel.getByRole('button',{name:'Toggle lock'}).first();await b.click();const locked=await page.evaluate(()=>window.__qaCanvas().getObjects().some(o=>o.isLocked));await b.click();return{pass:locked}});
+ await step('layer-visibility',async()=>{const b=panel.getByRole('button',{name:'Toggle visibility'}).first();await b.click();const hidden=await page.evaluate(()=>window.__qaCanvas().getObjects().some(o=>o.visible===false));await b.click();return{pass:hidden}});
+ await step('layer-order',async()=>{const before=(await state(page)).map(o=>o.id);await panel.getByRole('button',{name:'Move layer up'}).last().click();const after=(await state(page)).map(o=>o.id);return{pass:JSON.stringify(before)!==JSON.stringify(after),before,after}});
+ await page.screenshot({path:`${out}/${type}-layers.png`});await page.getByTestId('mobile-layers-drawer-close').click();
+ await step('preview-return',async()=>{await page.getByTestId('mobile-preview-btn').click();const back=page.getByRole('button',{name:/Tasarımı Düzenlemeye Dön/});await back.waitFor();await page.screenshot({path:`${out}/${type}-preview.png`});await back.click();return{pass:!await back.isVisible(),objects:await state(page)}});
+ }catch(e){row.error=e.message;}finally{rows.push(row);save(`${out}/results.json`,rows);await page.close();console.log({type,steps:row.steps.map(s=>[s.name,s.pass]),error:row.error});}
+}await browser.close();

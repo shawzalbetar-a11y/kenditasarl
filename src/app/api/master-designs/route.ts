@@ -54,6 +54,7 @@ export async function POST(request: Request) {
       if (data.userId !== uid) {
         return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
       }
+      if(existing.get('studioVersion')===2)return NextResponse.json({error:'BUNDLE_LOCKED'},{status:409});
       revision = (data.revision || 1) + 1;
     }
 

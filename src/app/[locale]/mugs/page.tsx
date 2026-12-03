@@ -33,7 +33,7 @@ export default async function MugsPage({ params: { locale } }: { params: { local
   const products = await getMugs();
 
   return (
-    <CategoryClient 
+    <CategoryClient category="mugs" 
       initialProducts={products}
       categoryTitle={t('mugsTitle')}
       categoryDesc={t('mugsDesc')}

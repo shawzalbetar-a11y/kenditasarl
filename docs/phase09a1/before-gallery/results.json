@@ -1,0 +1,46 @@
+{
+  "label": "before-gallery",
+  "base": "http://localhost:3101",
+  "timestamp": "2026-11-21T21:29:58.985Z",
+  "tests": [
+    {
+      "name": "gallery-print",
+      "pass": false,
+      "state": {
+        "rect": {
+          "x": 21,
+          "y": 363.171875,
+          "width": 103,
+          "height": 103
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<div class=\"relative w-full h-full flex items-center justify-center\" data-img-status=\"loaded\"><img src=\"/images/stickers/multicolor-art.png\" alt=\"phase09a1-art\" loading=\"eager\" decoding=\"async\" class=\"opacity-100 w-14 h-14 object-contain drop-shadow-xs group-hover:scale-105 transition duration-200 pointer-events-none\"></div>"
+      },
+      "inserted": false,
+      "escapedToParent": false
+    },
+    {
+      "name": "gallery-sticker",
+      "pass": false,
+      "state": {
+        "rect": {
+          "x": 136,
+          "y": 363.171875,
+          "width": 103,
+          "height": 103
+        },
+        "inViewport": true,
+        "hit": false,
+        "coveredBy": "<div class=\"relative w-full h-full flex items-center justify-center\" data-img-status=\"loaded\"><img src=\"/images/stickers/sticker-coffee.png\" alt=\"phase09a1-coffee\" loading=\"eager\" decoding=\"async\" class=\"opacity-100 w-14 h-14 object-contain drop-shadow-xs group-hover:scale-105 transition duration-200 pointer-events-none\"></div>"
+      },
+      "inserted": false,
+      "escapedToParent": false
+    }
+  ],
+  "performance": [],
+  "externalBlocked": [
+    "fonts.googleapis.com",
+    "fonts.googleapis.com"
+  ]
+}

@@ -33,7 +33,7 @@ export default async function HatsPage({ params: { locale } }: { params: { local
   const products = await getHats();
 
   return (
-    <CategoryClient 
+    <CategoryClient category="hats" 
       initialProducts={products} 
       categoryTitle={t('hatsTitle')}
       categoryDesc={t('hatsDesc')}

@@ -1,4 +1,5 @@
 import { templateConfig, publishedTemplateSchema } from "../printTemplate";
+import { isMockStorageEnabled } from "./mockStorage";
 import {
   calculateVersionedPrice,
   getDefaultPricingPolicy,
@@ -30,6 +31,30 @@ import { isColorMatch, normalizeSize } from "../colorTranslations";
 import { dispatchOrderEvent } from "./orderNotifications";
 import { getDrivingDistance } from "./shippingDistance";
 import { boundedBody } from "./imageUpload";
+import { verifyDraftPreviewToken } from "./draftPreviewAuth";
+import {
+  getLocalizedPhoneCatalogName,
+  makePhoneCaseVariantKey,
+  resolvePhoneCaseVariantGeometry,
+  type PhoneBrandRecord,
+  type PhoneCaseVariantRecord,
+  type PhoneModelRecord,
+} from "../phoneCase";
+import {
+  buildImmutablePhoneCaseSnapshot,
+  getLocalizedColorName,
+  isPhoneCaseProductData,
+} from "../phoneCaseSnapshot";
+import {
+  buildHydratedProductForV2Variant,
+  resolveStorageVersion,
+} from "../phoneCaseV2";
+import {
+  isV2VariantPublished,
+  resolvePhoneCaseGeometryInCheckoutTx,
+  type DocRefLike,
+  type StoreTxLike,
+} from "./phoneCaseV2Reader";
 
 type Data = DocumentData;
 const version = 1;
@@ -54,36 +79,62 @@ function fields(input: Data, allowed: string[]) {
 function amount(q: number) {
   check(Number.isSafeInteger(q) && q >= 1 && q <= 999, "INVALID", 400);
 }
-function resolveSku(raw: Data, variants: FirebaseFirestore.QuerySnapshot) {
+export function resolveSku(
+  raw: Data,
+  variants: FirebaseFirestore.QuerySnapshot,
+  isPhoneCase = false,
+  options: { storageVersion?: 1 | 2; allowAdminDraftVariant?: boolean } = {},
+) {
   const legacy = id(raw.variant_id);
   if (raw.size != null) id(raw.size);
   if (raw.color != null) id(raw.color);
+  if (raw.variant_doc_id != null) id(raw.variant_doc_id);
+  if (raw.brand_id != null) id(raw.brand_id);
+  if (raw.model_id != null) id(raw.model_id);
   const split = legacy.lastIndexOf("_");
-  const size = raw.size || (split > 0 ? legacy.slice(split + 1) : "");
+  const size = raw.size || (split > 0 ? legacy.slice(split + 1) : "") || (isPhoneCase ? "Standard" : "");
   const color = raw.color || (split > 0 ? legacy.slice(0, split) : "");
+  const isV2PhoneCase = isPhoneCase && options.storageVersion === 2;
+  const allowDraft = options.allowAdminDraftVariant === true;
   const matches = variants.docs.flatMap((v) => {
     const data = v.data();
-    if (
-      raw.variant_doc_id
-        ? raw.variant_doc_id !== v.id
-        : v.id !== legacy && !isColorMatch(color, data)
-    )
-      return [];
-    if (raw.color && !isColorMatch(raw.color, data)) return [];
-    if (
-      v.id !== legacy &&
-      split > 0 &&
-      (!isColorMatch(legacy.slice(0, split), data) ||
-        normalizeSize(legacy.slice(split + 1)) !== normalizeSize(size))
-    )
-      return [];
-    const sizes = data.sizes
+    if (isPhoneCase) {
+      if (isV2PhoneCase) {
+        if (!allowDraft && !isV2VariantPublished(data)) return [];
+      } else {
+        if (data.isActive === false) return [];
+      }
+      if (!data.brandId || !data.modelId) return [];
+      if (raw.variant_doc_id ? raw.variant_doc_id !== v.id : v.id !== legacy) {
+        return [];
+      }
+      if (raw.brand_id && raw.brand_id !== data.brandId) return [];
+      if (raw.model_id && raw.model_id !== data.modelId) return [];
+      if (raw.color && !isColorMatch(raw.color, data)) return [];
+    } else {
+      if (
+        raw.variant_doc_id
+          ? raw.variant_doc_id !== v.id
+          : v.id !== legacy && !isColorMatch(color, data)
+      )
+        return [];
+      if (raw.color && !isColorMatch(raw.color, data)) return [];
+      if (
+        v.id !== legacy &&
+        split > 0 &&
+        (!isColorMatch(legacy.slice(0, split), data) ||
+          normalizeSize(legacy.slice(split + 1)) !== normalizeSize(size))
+      )
+        return [];
+    }
+    const hasMappedSizes = Boolean(data.sizes && Object.keys(data.sizes).length > 0);
+    const sizes = hasMappedSizes
       ? Object.keys(data.sizes)
-      : [data.size].filter(Boolean);
+      : [data.size || (typeof data.stock === "number" ? "Standard" : "")].filter(Boolean);
     return sizes
       .filter((k) => normalizeSize(k) === normalizeSize(size || data.size))
       .map((k) => {
-        const stock = data.sizes ? data.sizes[k] : data.stock;
+        const stock = hasMappedSizes ? data.sizes[k] : data.stock;
         check(Number.isSafeInteger(stock) && stock >= 0);
         return {
           doc: v,
@@ -97,6 +148,84 @@ function resolveSku(raw: Data, variants: FirebaseFirestore.QuerySnapshot) {
   check(matches.length === 1 && matches[0].color);
   return matches[0];
 }
+function isSafeAssetUrl(url: unknown): url is string {
+  if (typeof url !== "string") return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === "https:") {
+      const host = parsed.hostname.toLowerCase();
+      // Block loopback (IPv4 127.0.0.0/8, 0.0.0.0, localhost, and subdomains)
+      if (
+        host === "localhost" ||
+        host.endsWith(".localhost") ||
+        host === "0.0.0.0" ||
+        /^127\./.test(host)
+      ) {
+        return false;
+      }
+      // Block IPv6 loopback and IPv6-mapped IPv4 (::1, [::1], ::ffff:...)
+      if (
+        host === "::1" ||
+        host === "[::1]" ||
+        host.includes("::ffff") ||
+        host.startsWith("[::ffff")
+      ) {
+        return false;
+      }
+      // Block internal, local, and metadata domains
+      if (
+        host.endsWith(".local") ||
+        host.endsWith(".internal") ||
+        host.endsWith(".lan") ||
+        host.endsWith(".corp") ||
+        host === "metadata.google.internal" ||
+        host.endsWith(".metadata.google.internal")
+      ) {
+        return false;
+      }
+      // Block link-local / cloud metadata (169.254.0.0/16)
+      if (/^169\.254\./.test(host)) {
+        return false;
+      }
+      // Block private IPv4 ranges (RFC 1918) and carrier-grade NAT (RFC 6598)
+      if (
+        /^10\./.test(host) ||
+        /^192\.168\./.test(host) ||
+        /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host) ||
+        /^100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\./.test(host)
+      ) {
+        return false;
+      }
+      return true;
+    }
+    if (isMockStorageEnabled() && parsed.protocol === "http:") {
+      const host = parsed.hostname.toLowerCase();
+      const port = parsed.port;
+      if ((host === "localhost" || host === "127.0.0.1") && (port === "3000" || port === "")) {
+        return /^\/(api\/mock-storage|images\/stickers)\//.test(parsed.pathname);
+      }
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function isItemWithinFirestoreBudget(item: Data) {
+  const jsonBytes = Buffer.byteLength(JSON.stringify(item));
+  const unescapedRawBytes =
+    Buffer.byteLength(
+      JSON.stringify({
+        ...item,
+        canvas_json: null,
+        production_snapshot: null,
+      }),
+    ) +
+    Buffer.byteLength(String(item.canvas_json ?? "")) +
+    Buffer.byteLength(String(item.production_snapshot ?? ""));
+  return unescapedRawBytes < 850000 && jsonBytes < 980000;
+}
+
 function assetResolver(tx: Transaction, uid: string, guestUid?: string) {
   const db = serverDb();
   return async (obj: Data) => {
@@ -104,22 +233,40 @@ function assetResolver(tx: Transaction, uid: string, guestUid?: string) {
     const urls = [
       obj.src,
       obj.originalAssetUrl,
-      typeof ref === "string" && ref.startsWith("https://") ? ref : null,
+      typeof ref === "string" && isSafeAssetUrl(ref) ? ref : null,
     ].filter(Boolean);
     check(
-      urls.every((u) => typeof u === "string" && /^https:\/\//.test(u)) &&
+      urls.every((u) => typeof u === "string" && isSafeAssetUrl(u)) &&
         new Set(urls).size <= 1,
+      "NEEDS_REVIEW",
+      409,
+      {
+        checkName: "asset_url_consistency",
+        expected: "single safe asset URL",
+        received: { count: new Set(urls).size, ref: typeof ref === "string" ? ref.slice(0, 80) : null },
+        reason: "Asset URLs missing, unsafe, or mismatched",
+      },
     );
     const url = urls[0];
     let asset: FirebaseFirestore.DocumentSnapshot | undefined;
     if (ref && !urls.includes(ref)) {
       asset = await tx.get(db.collection("design_assets").doc(id(ref)));
-      check(asset.exists);
+      check(asset.exists, "NEEDS_REVIEW", 409, {
+        checkName: "asset_doc_exists",
+        expected: ref,
+        received: null,
+        reason: "Referenced design asset document does not exist",
+      });
     } else if (url) {
       const rows = await tx.get(
         db.collection("design_assets").where("url", "==", url).limit(2),
       );
-      check(rows.size <= 1);
+      check(rows.size <= 1, "NEEDS_REVIEW", 409, {
+        checkName: "asset_url_unique",
+        expected: "<= 1 design_assets match",
+        received: rows.size,
+        reason: "Ambiguous duplicate design_assets records for URL",
+      });
       asset = rows.docs[0];
     }
     if (asset?.exists) {
@@ -128,12 +275,25 @@ function assetResolver(tx: Transaction, uid: string, guestUid?: string) {
         (!url || a.url === url) &&
           a.is_active !== false &&
           a.published !== false &&
-          /^https:\/\//.test(a.url),
+          isSafeAssetUrl(a.url),
+        "NEEDS_REVIEW",
+        409,
+        {
+          checkName: "asset_doc_active_and_matching",
+          expected: { url: a.url, is_active: true, published: true },
+          received: { url, is_active: a.is_active, published: a.published },
+          reason: "Catalog asset is inactive, unpublished, or URL mismatch",
+        },
       );
       money(a.price ?? 0);
       return { id: asset.id, url: a.url, price: a.price ?? 0, upload: false };
     }
-    check(url && obj.type === "image");
+    check(url && obj.type === "image", "NEEDS_REVIEW", 409, {
+      checkName: "custom_upload_image_type",
+      expected: "type=image with valid url",
+      received: { type: obj.type, hasUrl: !!url },
+      reason: "Non-catalog asset must be an image with valid URL",
+    });
     const key = createHash("sha256").update(url).digest("hex");
     const owned =
       (await tx.get(db.doc(`upload_receipts/${key}/owners/${uid}`))).get(
@@ -145,6 +305,14 @@ function assetResolver(tx: Transaction, uid: string, guestUid?: string) {
           (
             await tx.get(db.doc(`upload_receipts/${key}/owners/${guestUid}`))
           ).get("url") === url,
+        "NEEDS_REVIEW",
+        409,
+        {
+          checkName: "upload_receipt_ownership",
+          expected: "upload receipt owned by authenticated or guest session",
+          received: { hasGuestUid: !!guestUid },
+          reason: "Upload receipt missing or not owned by user",
+        },
       );
     return { id: url, url, price: 0, upload: true };
   };
@@ -165,16 +333,87 @@ async function line(
     db.collection("products").doc(id(input.product_id)),
   );
   const p = product.data();
-  check(
-    p &&
-      (p.is_active === true || p.isActive === true) &&
+  check(p);
+  const isPublishedProduct = Boolean(
+    (p.is_active === true || p.isActive === true) &&
       p.is_active !== false &&
       p.isActive !== false,
   );
+  let authorizedAdminTestToken: string | null = null;
+  const candidateToken =
+    typeof input.admin_test_token === "string"
+      ? input.admin_test_token.trim()
+      : "";
+  if (candidateToken) {
+    const tokenRes = verifyDraftPreviewToken(candidateToken, product.id);
+    if (
+      tokenRes.valid &&
+      tokenRes.payload.testMode === true &&
+      tokenRes.payload.uid === uid
+    ) {
+      const adminDoc = await tx.get(db.doc(`admins/${uid}`));
+      const role = adminDoc.exists ? adminDoc.get("role") : null;
+      if (role === "admin" || role === "superadmin") {
+        authorizedAdminTestToken = candidateToken;
+      }
+    }
+  }
+  check(isPublishedProduct || Boolean(authorizedAdminTestToken));
+  const isPhoneCase = isPhoneCaseProductData(p);
+  const storageVersion = isPhoneCase ? resolveStorageVersion(p) : 1;
   const sku = resolveSku(
     input,
     await tx.get(product.ref.collection("variants")),
+    isPhoneCase,
+    {
+      storageVersion,
+      allowAdminDraftVariant: Boolean(authorizedAdminTestToken),
+    },
   );
+  let phoneBrandData: Partial<PhoneBrandRecord> | null = null;
+  let phoneModelData: Partial<PhoneModelRecord> | null = null;
+  let phoneGeoRes: ReturnType<typeof resolvePhoneCaseVariantGeometry> | null = null;
+  let phoneHydratedProduct: Record<string, any> | null = null;
+  if (isPhoneCase) {
+    const db = serverDb();
+    const [brandSnap, modelSnap] = await Promise.all([
+      tx.get(db.collection("phone_brands").doc(id(sku.data.brandId))),
+      tx.get(db.collection("phone_models").doc(id(sku.data.modelId))),
+    ]);
+    const bData = brandSnap.data();
+    const mData = modelSnap.data();
+    check(
+      brandSnap.exists &&
+        modelSnap.exists &&
+        bData?.isActive === true &&
+        bData?.archived !== true &&
+        mData?.isActive === true &&
+        mData?.archived !== true &&
+        (!mData?.brandId || mData.brandId === sku.data.brandId),
+      "NEEDS_REVIEW",
+      409,
+    );
+    phoneBrandData = { id: brandSnap.id, ...(bData as any) };
+    phoneModelData = { id: modelSnap.id, ...(mData as any) };
+    const txResolved = await resolvePhoneCaseGeometryInCheckoutTx({
+      tx: tx as unknown as StoreTxLike,
+      productRef: product.ref as unknown as DocRefLike,
+      productData: p,
+      variantId: sku.doc.id,
+      variantData: sku.data,
+      isAdminTestCheckout: Boolean(authorizedAdminTestToken),
+      locale,
+    });
+    phoneGeoRes = txResolved.geometry;
+    if (txResolved.storageVersion === 2 && txResolved.calibrationDoc) {
+      phoneHydratedProduct = buildHydratedProductForV2Variant({
+        parentProduct: { ...p, id: product.id },
+        variant: { id: sku.doc.id, ...(sku.data as any) },
+        calibration: txResolved.calibrationDoc,
+      });
+    }
+    check(phoneGeoRes.ok, "NEEDS_REVIEW", 409);
+  }
   const kind = input.design_type ?? (input.design_id ? "custom" : undefined);
   check(["blank", "ready", "custom"].includes(kind));
   const base = money(sku.data.price ?? p.base_price);
@@ -204,27 +443,38 @@ async function line(
   let designRevision = "";
   const previews: Record<string, string> = {};
   let preview =
-    (kind === "blank"
-      ? (sku.data.blank_image_front ?? sku.data.mockup_front)
-      : sku.data.image_front) ?? null;
+    (isPhoneCase && phoneGeoRes?.ok
+      ? (kind === "blank"
+          ? phoneGeoRes.blankImageUrl
+          : phoneGeoRes.readyImageUrl)
+      : (kind === "blank"
+          ? (sku.data.blank_image_front ?? sku.data.mockup_front)
+          : sku.data.image_front)) ?? null;
   let readyAssets: { face: string; url: string }[] | null = null;
   if (kind === "ready" && !designId) {
     const published = (p.images ?? []).filter(
       (image: Data) =>
         image?.type === "ready" &&
+        (!isPhoneCase || !image.modelId || image.modelId === sku.data.modelId) &&
         (!image.colorHex || isColorMatch(image.colorHex, sku.data)) &&
         typeof image.url === "string" &&
         /^https:\/\//.test(image.url),
     );
-    check(published.length);
-    readyAssets = published.map((image: Data) => ({
-      face: id(image.face),
-      url: image.url,
-    }));
-    if (saved) check(digest(readyAssets) === saved.art_version);
-    preview =
-      published.find((image: Data) => image.face === "front")?.url ??
-      published[0].url;
+    if (isPhoneCase && phoneGeoRes?.ok && !published.length && /^https:\/\//.test(phoneGeoRes.readyImageUrl)) {
+      readyAssets = [{ face: "front", url: phoneGeoRes.readyImageUrl }];
+      if (saved) check(digest(readyAssets) === saved.art_version);
+      preview = phoneGeoRes.readyImageUrl;
+    } else {
+      check(published.length);
+      readyAssets = published.map((image: Data) => ({
+        face: id(image.face),
+        url: image.url,
+      }));
+      if (saved) check(digest(readyAssets) === saved.art_version);
+      preview =
+        published.find((image: Data) => image.face === "front")?.url ??
+        published[0].url;
+    }
   }
   if (kind === "custom" || designId) {
     check(designId);
@@ -305,12 +555,30 @@ async function line(
     }
     const { art, flat, sourceKeys } = await artwork(
       effective,
-      sku.data,
+      { id: sku.doc.id, ...sku.data },
       sku.color,
-      artProduct,
+      { ...(phoneHydratedProduct ?? artProduct), id: product.id },
       resolveAsset,
       saved ? undefined : input.art_source,
+      isPhoneCase
+        ? {
+            brand: phoneBrandData,
+            model: phoneModelData,
+            locale,
+          }
+        : undefined,
     );
+    if (!saved && kind === "custom" && d.personalization_mode && d.bundle_id && d.bundle_id === input.bundle_id &&
+        d.bundle_item_id === input.bundle_item_id && designId === "bundle_" + d.bundle_id + "_" + d.bundle_item_id) {
+      // Pin the recipient alongside the already materialized layers, under the same art hash.
+      const snapshot = JSON.parse(art.production_snapshot);
+      snapshot.matching_recipient = {
+        memberId:d.member_id || d.bundle_item_id, pieceId:d.piece_id || d.bundle_item_id, roleId:d.role_id, roleLabel:d.role_label || null, displayName:d.recipient_name,
+        gender:d.recipient_gender, ageGroup:d.recipient_age_group, mode:d.personalization_mode,
+        ...(d.personalization_mode === "text" && {values:d.personalized_values, colors:d.personalized_colors, weights:d.personalized_weights || {}}),
+      };
+      art.production_snapshot = JSON.stringify(snapshot);
+    }
     locked = saved?.art ?? art;
     if (kind === "custom")
       price = priceCustom(
@@ -318,7 +586,8 @@ async function line(
         flat,
         art,
         cfg,
-        artProduct.customization_config.garmentType,
+        artProduct.customization_config.garmentType ||
+          (isPhoneCase ? "phone_case" : p.category_id || p.category),
         locale,
       );
     if (saved) Object.assign(previews, saved.preview_images);
@@ -329,7 +598,7 @@ async function line(
           (face === "front" && isColorMatch(d.color, sku.data)
             ? d.preview_image_url
             : null);
-        if (typeof url !== "string" || !url.startsWith("https://")) continue;
+        if (!isSafeAssetUrl(url)) continue;
         if (kind === "ready") previews[face] = url;
         else
           try {
@@ -346,6 +615,104 @@ async function line(
   // A previously accepted cart version is never silently replaced by an edited source.
   if (saved)
     check(saved.art_version === digest(saved.art ?? saved.ready_assets));
+  const phoneCaseItemMeta =
+    isPhoneCase && phoneGeoRes?.ok
+      ? {
+          product_family: "phone_case" as const,
+          garment_type: "phone_case" as const,
+          brand_id: phoneGeoRes.brandId,
+          model_id: phoneGeoRes.modelId,
+          variant_key: makePhoneCaseVariantKey(
+            phoneGeoRes.modelId,
+            sku.data.hex || sku.color,
+          ),
+          brand_name:
+            getLocalizedPhoneCatalogName(phoneBrandData as PhoneBrandRecord, locale) ||
+            phoneGeoRes.brandId,
+          brand_name_ar: phoneBrandData?.name_ar ?? null,
+          brand_name_tr: phoneBrandData?.name_tr ?? null,
+          brand_name_en: phoneBrandData?.name_en ?? null,
+          model_name:
+            getLocalizedPhoneCatalogName(phoneModelData as PhoneModelRecord, locale) ||
+            phoneGeoRes.modelId,
+          model_name_ar: phoneModelData?.name_ar ?? null,
+          model_name_tr: phoneModelData?.name_tr ?? null,
+          model_name_en: phoneModelData?.name_en ?? null,
+          color_name: getLocalizedColorName(sku.data, locale) || sku.color,
+          color_name_ar: sku.data.colorName_ar ?? null,
+          color_name_tr: sku.data.colorName_tr ?? null,
+          color_name_en: sku.data.colorName_en ?? null,
+          case_type: sku.data.caseType || p.phone_case_meta?.caseType || null,
+          material: sku.data.material || p.phone_case_meta?.material || null,
+          print_mask_id: phoneGeoRes.maskId,
+          mask_revision: phoneGeoRes.maskRevision,
+          calibration_revision: phoneGeoRes.calibrationRevision,
+          ready_image_url: phoneGeoRes.readyImageUrl,
+          blank_image_url: phoneGeoRes.blankImageUrl,
+        }
+      : null;
+  const readyPhoneCaseSnapshot =
+    readyAssets && isPhoneCase && phoneGeoRes?.ok
+      ? buildImmutablePhoneCaseSnapshot({
+          productId: product.id,
+          product: p,
+          variant: { id: sku.doc.id, ...sku.data } as PhoneCaseVariantRecord,
+          brand: phoneBrandData,
+          model: phoneModelData,
+          geometry: phoneGeoRes,
+          placementMode: null,
+          selectedPlacementIds: [],
+          printMethod: phoneGeoRes.printArea.printMethod || "Sublimation",
+          locale,
+        })
+      : null;
+  const resolvedColorMeta = {
+    color_name: getLocalizedColorName(sku.data, locale) || sku.color,
+    color_name_ar: sku.data.colorName_ar ?? null,
+    color_name_tr: sku.data.colorName_tr ?? null,
+    color_name_en: sku.data.colorName_en ?? null,
+  };
+  let phoneCasePreviewClip: {
+    outerPrintableRect: {
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+    };
+    composedSvgPathNormalized: string | null;
+    overlayMaskUrl: string | null;
+  } | null = null;
+  let phoneSnapObj = null;
+  if (isPhoneCase && phoneGeoRes?.ok) {
+    const rawSnap = locked?.production_snapshot;
+    if (typeof rawSnap === "string") {
+      try {
+        phoneSnapObj = JSON.parse(rawSnap)?.phone_case_snapshot ?? null;
+      } catch {}
+    }
+    if (!phoneSnapObj && readyPhoneCaseSnapshot) {
+      phoneSnapObj = readyPhoneCaseSnapshot;
+    }
+    const rect = phoneSnapObj?.outerPrintableRect ?? phoneGeoRes.studioGeometry.printRect;
+    if (rect && typeof rect.width === "number" && rect.width > 0) {
+      phoneCasePreviewClip = {
+        outerPrintableRect: {
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+        },
+        composedSvgPathNormalized:
+          typeof phoneSnapObj?.composedSvgPathNormalized === "string"
+            ? phoneSnapObj.composedSvgPathNormalized
+            : null,
+        overlayMaskUrl:
+          typeof phoneSnapObj?.overlayMaskUrl === "string"
+            ? phoneSnapObj.overlayMaskUrl
+            : null,
+      };
+    }
+  }
   const skuKey = digest([product.id, sku.doc.id, sku.size]);
   const item = {
     schema_version: version,
@@ -354,8 +721,10 @@ async function line(
     variant_id: sku.color + "_" + sku.size,
     variant_doc_id: sku.doc.id,
     color: sku.color,
+    ...resolvedColorMeta,
     size: sku.size,
     sku: skuKey,
+    ...(phoneCaseItemMeta ?? {}),
     quantity: input.quantity,
     unit_price: price.minor / 100,
     unit_minor: price.minor,
@@ -370,19 +739,63 @@ async function line(
     production_snapshot:
       locked?.production_snapshot ??
       (readyAssets
-        ? JSON.stringify({ snapshotVersion: 1, ready_assets: readyAssets })
+        ? JSON.stringify({
+            snapshotVersion: 1,
+            ready_assets: readyAssets,
+            ...(readyPhoneCaseSnapshot
+              ? { phone_case_snapshot: readyPhoneCaseSnapshot }
+              : {}),
+          })
         : null),
     selected_placement_ids: locked?.selected_placement_ids ?? [],
-    print_method: locked?.print_method ?? null,
+    print_method:
+      locked?.print_method ??
+      (phoneCaseItemMeta
+        ? (phoneGeoRes?.ok ? phoneGeoRes.printArea.printMethod : null) ||
+          "Sublimation"
+        : null),
     placement_mode: locked?.placement_mode ?? null,
     snapshot_version: locked || readyAssets ? 1 : null,
     is_immutable_snapshot: !!(locked || readyAssets),
     breakdown: price.parts,
+    ...(authorizedAdminTestToken
+      ? { admin_test_token: authorizedAdminTestToken }
+      : {}),
     ...(input.bundle_id ? { bundle_id: String(input.bundle_id) } : {}),
     ...(input.bundle_item_id
       ? { bundle_item_id: String(input.bundle_item_id) }
       : {}),
     ...(input.role_label ? { role_label: String(input.role_label) } : {}),
+    ...(typeof input.bundle_title === "string" && input.bundle_title
+      ? { bundle_title: input.bundle_title.slice(0, 200) }
+      : {}),
+    ...(typeof input.bundle_template_id === "string" && input.bundle_template_id
+      ? { bundle_template_id: String(input.bundle_template_id) }
+      : {}),
+    ...(typeof input.bundle_member_id === "string" && input.bundle_member_id
+      ? { bundle_member_id: String(input.bundle_member_id) }
+      : {}),
+    ...(typeof input.bundle_member_name === "string" && input.bundle_member_name
+      ? { bundle_member_name: input.bundle_member_name.slice(0, 100) }
+      : {}),
+    ...(typeof input.bundle_role_id === "string" && input.bundle_role_id
+      ? { bundle_role_id: String(input.bundle_role_id) }
+      : {}),
+    ...(typeof input.bundle_personalization_mode === "string" &&
+    ["shared", "text", "independent"].includes(input.bundle_personalization_mode)
+      ? { bundle_personalization_mode: input.bundle_personalization_mode }
+      : {}),
+    ...(Number.isSafeInteger(input.bundle_member_index) && input.bundle_member_index >= 0
+      ? { bundle_member_index: input.bundle_member_index }
+      : {}),
+    ...(Number.isSafeInteger(input.bundle_piece_index) && input.bundle_piece_index >= 0
+      ? { bundle_piece_index: input.bundle_piece_index }
+      : {}),
+    ...(isSafeAssetUrl(input.blank_image_url)
+      ? { blank_image_url: input.blank_image_url }
+      : phoneCaseItemMeta?.blank_image_url
+        ? { blank_image_url: phoneCaseItemMeta.blank_image_url }
+        : {}),
     ...(input.master_design_id
       ? { master_design_id: String(input.master_design_id) }
       : {}),
@@ -398,9 +811,52 @@ async function line(
   };
   const summary = {
     name: p["name_" + locale] ?? p.name_en ?? product.id,
+    product_id: item.product_id,
     variant_id: item.variant_id,
+    variant_doc_id: sku.doc.id,
     size: sku.size,
     color: sku.color,
+    ...resolvedColorMeta,
+    design_type: item.design_type,
+    design_id: item.design_id,
+    print_method: item.print_method,
+    placement_mode: item.placement_mode,
+    selected_placement_ids: item.selected_placement_ids,
+    preview_image_url: item.preview_image_url,
+    blank_image_url: item.blank_image_url ?? null,
+    canvas_json: item.canvas_json,
+    ...(phoneCasePreviewClip
+      ? { phone_case_preview_clip: phoneCasePreviewClip }
+      : {}),
+    ...(item.bundle_id ? { bundle_id: item.bundle_id } : {}),
+    ...(item.bundle_item_id ? { bundle_item_id: item.bundle_item_id } : {}),
+    ...(item.bundle_member_id ? { bundle_member_id: item.bundle_member_id } : {}),
+    ...(item.bundle_member_name ? { bundle_member_name: item.bundle_member_name } : {}),
+    ...(item.bundle_role_id ? { bundle_role_id: item.bundle_role_id } : {}),
+    ...(item.bundle_personalization_mode
+      ? { bundle_personalization_mode: item.bundle_personalization_mode }
+      : {}),
+    ...(typeof item.bundle_member_index === "number"
+      ? { bundle_member_index: item.bundle_member_index }
+      : {}),
+    ...(typeof item.bundle_piece_index === "number"
+      ? { bundle_piece_index: item.bundle_piece_index }
+      : {}),
+    ...(item.bundle_template_id ? { bundle_template_id: item.bundle_template_id } : {}),
+    ...(item.role_label ? { role_label: item.role_label } : {}),
+    ...(item.bundle_title ? { bundle_title: item.bundle_title } : {}),
+    ...(phoneCaseItemMeta
+      ? {
+          product_family: "phone_case",
+          brand_id: phoneCaseItemMeta.brand_id,
+          model_id: phoneCaseItemMeta.model_id,
+          brand_name: phoneCaseItemMeta.brand_name,
+          model_name: phoneCaseItemMeta.model_name,
+          color_name: phoneCaseItemMeta.color_name,
+          case_type: phoneCaseItemMeta.case_type,
+          material: phoneCaseItemMeta.material,
+        }
+      : {}),
     quantity: input.quantity,
     minor: price.minor,
     old_minor:
@@ -414,6 +870,7 @@ async function line(
   return {
     item,
     summary,
+    phonePreviewSnapshot: phoneSnapObj,
     sku,
     art: locked,
     readyAssets,
@@ -436,10 +893,18 @@ async function add(uid: string, body: Data, guestUid?: string) {
       (await tx.get(db.doc("settings/pricing"))).data() ?? {},
     );
     const result = [];
-    for (const input of body.lines) {
+    const replaceRefsToDelete: FirebaseFirestore.DocumentReference[] = [];
+    for (let lineIndex = 0; lineIndex < body.lines.length; lineIndex++) {
+      const input = body.lines[lineIndex];
       fields(input, [
         "product_id",
         "variant_id",
+        "variant_doc_id",
+        "brand_id",
+        "model_id",
+        "admin_test_token",
+        "locale",
+        "replace_cart_item_id",
         "color",
         "size",
         "quantity",
@@ -449,19 +914,67 @@ async function add(uid: string, body: Data, guestUid?: string) {
         "bundle_id",
         "bundle_item_id",
         "role_label",
+        "bundle_title",
+        "bundle_template_id",
+        "bundle_member_id",
+        "bundle_member_name",
+        "bundle_role_id",
+        "bundle_personalization_mode",
+        "bundle_member_index",
+        "bundle_piece_index",
+        "blank_image_url",
         "master_design_id",
         "master_revision",
         "master_revision_hash",
         "instance_revision_id",
       ]);
-      result.push(await line(tx, uid, input, cfg, "en", undefined, guestUid));
+      const lineLocale =
+        typeof input.locale === "string" && ["ar", "tr", "en"].includes(input.locale)
+          ? input.locale
+          : "en";
+      if (input.replace_cart_item_id != null) {
+        const replaceId = id(input.replace_cart_item_id);
+        const replaceRef = db.collection("cart_items").doc(replaceId);
+        const replaceSnap = await tx.get(replaceRef);
+        if (replaceSnap.exists && replaceSnap.get("user_id") === uid) {
+          replaceRefsToDelete.push(replaceRef);
+        }
+      }
+      try {
+        result.push(await line(tx, uid, input, cfg, lineLocale, undefined, guestUid));
+      } catch (e) {
+        if (e instanceof CheckoutError && e.line == null) e.line = String(lineIndex);
+        throw e;
+      }
     }
     check(
-      Buffer.byteLength(JSON.stringify(result.map((r) => r.item))) < 2000000,
+      Buffer.byteLength(JSON.stringify(result.map((r) => r.item))) < 4000000,
+      "NEEDS_REVIEW",
+      409,
+      {
+        checkName: "cart_batch_payload_budget",
+        expected: "< 4000000 bytes",
+        received: Buffer.byteLength(JSON.stringify(result.map((r) => r.item))),
+        reason: "Cart batch exceeds transaction size budget",
+      },
     );
+    // Validate repeated variants inside the same authoritative cart transaction.
+    const requested = new Map<string, number>();
+    for (const {item, sku} of result) {
+      const quantity=(requested.get(item.sku)||0)+item.quantity;
+      check(quantity<=sku.stock, 'NO_STOCK');
+      requested.set(item.sku,quantity);
+    }
     const ids = [];
     for (const { item, art, readyAssets } of result) {
-      check(Buffer.byteLength(JSON.stringify(item)) < 450000);
+      check(isItemWithinFirestoreBudget(item), "NEEDS_REVIEW", 409, {
+        checkName: "cart_item_payload_budget",
+        productId: String(item.product_id ?? ""),
+        variantId: String(item.variant_doc_id ?? item.variant_id ?? ""),
+        expected: "raw < 850000 bytes & json < 980000 bytes",
+        received: Buffer.byteLength(JSON.stringify(item)),
+        reason: "Cart item payload exceeds Firestore document safety budget",
+      });
       const ref = db.collection("cart_items").doc();
       if (art || readyAssets)
         tx.create(db.collection("checkout_art").doc(ref.id), {
@@ -483,6 +996,10 @@ async function add(uid: string, body: Data, guestUid?: string) {
         created_at: FieldValue.serverTimestamp(),
       });
       ids.push(ref.id);
+    }
+    for (const oldRef of replaceRefsToDelete) {
+      tx.delete(oldRef);
+      tx.delete(db.collection("checkout_art").doc(oldRef.id));
     }
     return { ids };
   });
@@ -526,13 +1043,21 @@ async function prepare(
       quantity: number;
       size: string;
       mapped: boolean;
+      syncTopLevelStock: boolean;
     }
   >();
   for (const doc of cart.docs) {
     try {
       const l = await line(tx, uid, doc.data(), cfg, locale, doc.id);
       const { item, sku } = l;
-      check(Buffer.byteLength(JSON.stringify(item)) < 450000);
+      check(isItemWithinFirestoreBudget(item), "NEEDS_REVIEW", 409, {
+        checkName: "prepare_item_payload_budget",
+        productId: String(item.product_id ?? ""),
+        variantId: String(item.variant_doc_id ?? item.variant_id ?? ""),
+        expected: "raw < 850000 bytes & json < 980000 bytes",
+        received: Buffer.byteLength(JSON.stringify(item)),
+        reason: "Cart item exceeds Firestore document safety budget during quote/confirm",
+      });
       const previous = stocks.get(item.sku);
       const quantity = (previous?.quantity ?? 0) + item.quantity;
       check(quantity <= sku.stock, "NO_STOCK");
@@ -542,14 +1067,53 @@ async function prepare(
         stock: sku.stock,
         quantity,
         mapped: !!sku.data.sizes,
+        syncTopLevelStock: typeof sku.data.stock === "number" || item.product_family === "phone_case",
       });
       rows.push({ ...l, doc });
     } catch (e) {
-      if (e instanceof CheckoutError) e.line = doc.id;
+      if (e instanceof CheckoutError) {
+        e.line = doc.id;
+        const raw = doc.data() || {};
+        e.diag = {
+          ...(e.diag ?? {}),
+          checkName:
+            e.diag?.checkName ||
+            (e.message === "NO_STOCK" ? "sku_stock_exceeded" : e.message),
+          ...(raw.bundle_member_id
+            ? { memberId: String(raw.bundle_member_id) }
+            : {}),
+          ...(raw.bundle_member_name || raw.role_label
+            ? {
+                memberLabel: String(
+                  raw.bundle_member_name || raw.role_label,
+                ),
+              }
+            : {}),
+          ...(raw.bundle_item_id
+            ? { pieceId: String(raw.bundle_item_id) }
+            : {}),
+          productId:
+            e.diag?.productId ||
+            (raw.product_id ? String(raw.product_id) : undefined),
+          ...(raw.product_name
+            ? { productTitle: String(raw.product_name) }
+            : {}),
+        };
+      }
       throw e;
     }
   }
-  check(Buffer.byteLength(JSON.stringify(rows.map((r) => r.item))) < 2000000);
+  check(
+    Buffer.byteLength(JSON.stringify(rows.map((r) => r.item))) < 4000000,
+    "NEEDS_REVIEW",
+    409,
+    {
+      checkName: "prepare_batch_payload_budget",
+      expected: "< 4000000 bytes",
+      received: Buffer.byteLength(JSON.stringify(rows.map((r) => r.item))),
+      reason: "Order items exceed transaction payload budget",
+    },
+  );
   const subtotal = rows.reduce(
     (n, r) => n + r.item.unit_minor * r.item.quantity,
     0,
@@ -733,6 +1297,36 @@ async function prepare(
     })),
   };
 
+const DESIGN_APPROVAL_TEXT_VERSION = "2026-03-01-v1";
+
+  const customRows = rows.filter(
+    (r) =>
+      r.item.design_type === "custom" ||
+      Boolean(r.item.canvas_json) ||
+      Boolean(r.item.bundle_id),
+  );
+  const requiresDesignApproval = customRows.length > 0;
+  const approvedDesignRefs = customRows.map((r) => ({
+    line_id: r.doc.id,
+    product_id: r.item.product_id,
+    variant_id: r.item.variant_doc_id || r.item.variant_id,
+    bundle_id: r.item.bundle_id ?? null,
+    piece_id: r.item.bundle_item_id ?? null,
+    art_version: r.item.art_version ?? null,
+    design_hash: digest([
+      r.item.canvas_json ?? null,
+      r.item.production_snapshot ?? null,
+      r.item.selected_placement_ids ?? null,
+      r.item.placement_mode ?? null,
+      r.item.color ?? null,
+      r.item.size ?? null,
+      r.item.quantity ?? 1,
+    ]),
+  }));
+  const designApprovalFingerprint = requiresDesignApproval
+    ? digest(approvedDesignRefs)
+    : null;
+
   const summary = {
     schema_version: version,
     currency: "TRY",
@@ -743,6 +1337,9 @@ async function prepare(
     price_revision: revision(rules),
     shipping_snapshot: shippingSnapshot,
     shipping_policy_revision: activeShippingPolicyRevision,
+    requires_design_approval: requiresDesignApproval,
+    design_approval_fingerprint: designApprovalFingerprint,
+    design_approval_version: DESIGN_APPROVAL_TEXT_VERSION,
   };
   const fingerprint = digest([
     uid,
@@ -766,6 +1363,9 @@ async function prepare(
     deliveryAddress,
     shadowQuote,
     activePolicyRevisionId,
+    requiresDesignApproval,
+    designApprovalFingerprint,
+    approvedDesignRefs,
   };
 }
 
@@ -807,10 +1407,14 @@ async function quote(uid: string, body: Data) {
   }
   return db.runTransaction(async (tx) => {
     const {
+      rows,
+      deliveryAddress,
       summary,
       fingerprint,
       shadowQuote,
       activePolicyRevisionId,
+      requiresDesignApproval,
+      designApprovalFingerprint,
     } = await prepare(
       tx,
       uid,
@@ -836,13 +1440,44 @@ async function quote(uid: string, body: Data) {
       pricing_policy_revision: activePolicyRevisionId,
       shipping_policy_revision: summary.shipping_policy_revision ?? null,
       shipping_snapshot: summary.shipping_snapshot ?? null,
+      requires_design_approval: requiresDesignApproval,
+      design_approval_fingerprint: designApprovalFingerprint,
+      design_approval_version: summary.design_approval_version,
     });
-    return { ...summary, quote_id: ref.id, expires };
+    const previewSummary = {
+      ...summary,
+      lines: summary.lines.map((line, index) => {
+        const phoneSnapshot = rows[index].phonePreviewSnapshot;
+        return phoneSnapshot
+          ? { ...line, production_snapshot: JSON.stringify({ phone_case_snapshot: phoneSnapshot }) }
+          : line;
+      }),
+    };
+    const responseSummary =
+      Buffer.byteLength(JSON.stringify(previewSummary), "utf8") <= 850000
+        ? previewSummary
+        : {
+            ...previewSummary,
+            lines: previewSummary.lines.map(({ canvas_json: _cj, ...rest }: any) => rest),
+          };
+    return {
+      ...responseSummary,
+      delivery_address: { label: deliveryAddress.label, full_address: deliveryAddress.full_address },
+      quote_id: ref.id,
+      expires,
+    };
   });
 }
 
 async function confirm(uid: string, body: Data) {
-  fields(body, ["quote_id", "key", "accepted"]);
+  fields(body, [
+    "quote_id",
+    "key",
+    "accepted",
+    "design_approved",
+    "design_approval_fingerprint",
+    "design_approval_version",
+  ]);
   check(
     body.accepted === true &&
       typeof body.key === "string" &&
@@ -871,6 +1506,9 @@ async function confirm(uid: string, body: Data) {
       fingerprint,
       deliveryAddress,
       activePolicyRevisionId,
+      requiresDesignApproval,
+      designApprovalFingerprint,
+      approvedDesignRefs,
     } = await prepare(
         tx,
         uid,
@@ -881,6 +1519,16 @@ async function confirm(uid: string, body: Data) {
         q.address_revision,
       );
     check(fingerprint === q.fingerprint, "REFRESH");
+    if (requiresDesignApproval) {
+      check(body.design_approved === true, "DESIGN_APPROVAL_REQUIRED", 400);
+      check(
+        typeof body.design_approval_fingerprint === "string" &&
+          body.design_approval_fingerprint === designApprovalFingerprint &&
+          q.design_approval_fingerprint === designApprovalFingerprint,
+        "DESIGN_APPROVAL_STALE",
+        409,
+      );
+    }
     const counter = db.doc("counters/orders");
     const old = (await tx.get(counter)).data();
     const currentVal =
@@ -892,6 +1540,58 @@ async function confirm(uid: string, body: Data) {
     const number = currentVal !== undefined ? currentVal + 1 : 1000;
     check(Number.isSafeInteger(number) && number >= 1000);
     const order = db.collection("orders").doc();
+    const bundleSummaryMap = new Map<
+      string,
+      {
+        bundle_id: string;
+        bundle_title: string | null;
+        bundle_template_id: string | null;
+        memberKeys: Set<string>;
+        piece_count: number;
+        total_quantity: number;
+        subtotal_minor: number;
+      }
+    >();
+    for (const r of rows) {
+      const bId = r.item.bundle_id;
+      if (!bId) continue;
+      const memberKey =
+        r.item.bundle_member_id || r.item.bundle_item_id || r.doc.id;
+      const existing = bundleSummaryMap.get(bId);
+      if (existing) {
+        existing.memberKeys.add(memberKey);
+        existing.piece_count += 1;
+        existing.total_quantity += r.item.quantity;
+        existing.subtotal_minor += r.item.unit_minor * r.item.quantity;
+        if (!existing.bundle_title && r.item.bundle_title) {
+          existing.bundle_title = r.item.bundle_title;
+        }
+        if (!existing.bundle_template_id && r.item.bundle_template_id) {
+          existing.bundle_template_id = r.item.bundle_template_id;
+        }
+      } else {
+        bundleSummaryMap.set(bId, {
+          bundle_id: bId,
+          bundle_title: r.item.bundle_title ?? null,
+          bundle_template_id: r.item.bundle_template_id ?? null,
+          memberKeys: new Set([memberKey]),
+          piece_count: 1,
+          total_quantity: r.item.quantity,
+          subtotal_minor: r.item.unit_minor * r.item.quantity,
+        });
+      }
+    }
+    const matchingBundlesSummary = Array.from(bundleSummaryMap.values()).map(
+      (entry) => ({
+        bundle_id: entry.bundle_id,
+        bundle_title: entry.bundle_title,
+        bundle_template_id: entry.bundle_template_id,
+        member_count: entry.memberKeys.size,
+        piece_count: entry.piece_count,
+        total_quantity: entry.total_quantity,
+        subtotal_minor: entry.subtotal_minor,
+      }),
+    );
     tx.create(order, {
       schema_version: version,
       user_id: uid,
@@ -925,6 +1625,33 @@ async function confirm(uid: string, body: Data) {
             diff_minor: q.shadow_quote.diff_minor,
           }
         : null,
+      ...(matchingBundlesSummary.length
+        ? {
+            matching_bundles: matchingBundlesSummary,
+            has_matching_bundles: true,
+          }
+        : {}),
+      ...(rows.some((r) => Boolean(r.item.admin_test_token))
+        ? { is_admin_test_order: true }
+        : {}),
+      ...(requiresDesignApproval
+        ? {
+            design_approval: {
+              approved: true,
+              approved_at: FieldValue.serverTimestamp(),
+              approved_at_iso: new Date().toISOString(),
+              text_version:
+                typeof body.design_approval_version === "string" &&
+                body.design_approval_version.trim()
+                  ? body.design_approval_version.trim().slice(0, 64)
+                  : summary.design_approval_version,
+              locale: q.locale,
+              fingerprint: designApprovalFingerprint,
+              approved_item_count: approvedDesignRefs.length,
+              approved_designs: approvedDesignRefs,
+            },
+          }
+        : {}),
     });
     tx.set(counter, { current_value: number }, { merge: true });
     for (const { doc, item } of rows) {
@@ -932,13 +1659,13 @@ async function confirm(uid: string, body: Data) {
       tx.delete(doc.ref);
     }
     for (const s of Array.from(stocks.values())) {
+      const nextStock = s.stock - s.quantity;
       tx.set(
         s.ref,
         {
           stock_revision: FieldValue.increment(1),
-          ...(s.mapped
-            ? { sizes: { [s.size]: s.stock - s.quantity } }
-            : { stock: s.stock - s.quantity }),
+          ...(s.mapped ? { sizes: { [s.size]: nextStock } } : {}),
+          ...(s.syncTopLevelStock || !s.mapped ? { stock: nextStock } : {}),
         },
         { merge: true },
       );
@@ -985,7 +1712,14 @@ export async function checkoutRequest(
         ? ["lines"]
         : action === "quote"
           ? ["address_id", "method", "locale"]
-          : ["quote_id", "key", "accepted"],
+          : [
+              "quote_id",
+              "key",
+              "accepted",
+              "design_approved",
+              "design_approval_fingerprint",
+              "design_approval_version",
+            ],
     );
     let guestUid;
     if (action === "add" && request.headers.has("X-Upload-Session")) {
@@ -1003,10 +1737,17 @@ export async function checkoutRequest(
       await dispatchOrderEvent(result.order_id).catch(() => {});
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
+    const diag = e instanceof CheckoutError ? e.diag : undefined;
     return Response.json(
       {
         error: e instanceof CheckoutError ? e.message : "UNAVAILABLE",
         line: e instanceof CheckoutError ? e.line : undefined,
+        ...(diag?.checkName ? { checkName: diag.checkName } : {}),
+        ...(diag?.memberId ? { memberId: diag.memberId } : {}),
+        ...(diag?.memberLabel ? { memberLabel: diag.memberLabel } : {}),
+        ...(diag?.pieceId ? { pieceId: diag.pieceId } : {}),
+        ...(diag?.productId ? { productId: diag.productId } : {}),
+        ...(diag?.productTitle ? { productTitle: diag.productTitle } : {}),
       },
       { status: e instanceof CheckoutError ? e.status : 503 },
     );

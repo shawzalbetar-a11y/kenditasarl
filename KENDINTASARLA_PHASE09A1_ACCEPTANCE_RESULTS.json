@@ -1,0 +1,617 @@
+{
+  "phase": "09A.1",
+  "date": "2026-11-22",
+  "timezone": "Europe/Istanbul",
+  "overall": "PARTIAL",
+  "published": false,
+  "productionFirebaseAccess": false,
+  "localProject": "demo-kenditasarla-rules",
+  "baseline": "Task-start dirty working tree, not git HEAD",
+  "fixtureInventoryWasEmpty": true,
+  "fixtureTypes": [
+    "mugs",
+    "tshirts",
+    "hoodies",
+    "hats",
+    "phone_cases",
+    "generic"
+  ],
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "width": 375,
+      "height": 812
+    },
+    {
+      "width": 430,
+      "height": 932
+    },
+    {
+      "width": 360,
+      "height": 800
+    },
+    {
+      "width": 812,
+      "height": 375
+    }
+  ],
+  "gates": {
+    "MOBILE_MUG_QUANTITY_CONFIRMATION": {
+      "status": "PASS",
+      "reason": "Five viewport sizes; click/hit tests and reopen persistence, AR/TR/EN multicolor tests, constrained viewport.",
+      "evidence": [
+        "docs/phase09a1/after-final/results.json",
+        "docs/phase09a1/accessibility/results.json"
+      ]
+    },
+    "MOBILE_TSHIRT_QUANTITY_CONFIRMATION": {
+      "status": "PASS",
+      "reason": "Five viewport sizes; sizes and colors retained, focus loop, same desktop handler.",
+      "evidence": [
+        "docs/phase09a1/after-final/results.json",
+        "docs/phase09a1/accessibility/results.json"
+      ]
+    },
+    "NESTED_MODAL_STACKING": {
+      "status": "PASS",
+      "reason": "Native top-layer gallery above graphics; Escape returns to parent, placement footer reachable, validation blocks background; non-mug confirmation clicked.",
+      "evidence": [
+        "docs/phase09a1/after-final/results.json",
+        "docs/phase09a1/after-parity-complete/results.json"
+      ]
+    },
+    "GRAPHICS_GALLERY_ACCESSIBILITY": {
+      "status": "PASS",
+      "reason": "Actual print asset selected after hit-testing and added to visible Canvas action flow.",
+      "evidence": [
+        "docs/phase09a1/after-final/results.json"
+      ]
+    },
+    "STICKER_GALLERY_ACCESSIBILITY": {
+      "status": "PASS",
+      "reason": "Actual sticker selected; paid asset fee remains 170 × 3 = 510 after repeated confirms.",
+      "evidence": [
+        "docs/phase09a1/after-final/results.json",
+        "docs/phase09a1/price-navigation/results.json"
+      ]
+    },
+    "MOBILE_NESTED_CONTROLS_PARITY": {
+      "status": "PARTIAL",
+      "reason": "427 source control templates inventoried; 57/60 extended mug observations pass. Full authenticated upload/order flow, every policy permutation and native-device keyboard remain unverified.",
+      "evidence": [
+        "docs/phase09a1/nested-complete/results.json",
+        "docs/phase09a1/nested-control-inventory.md"
+      ]
+    },
+    "PRODUCT_DESIGN_BUTTON_SINGLE_CLICK": {
+      "status": "PASS",
+      "reason": "3/3 real first-click navigations; immediate feedback verified with controlled 400 ms route delay; correct product ID. Baseline also navigated on one click locally.",
+      "evidence": [
+        "docs/phase09a1/final-performance/results.json",
+        "docs/phase09a1/price-navigation/results.json"
+      ]
+    },
+    "SITE_PERFORMANCE_IMPROVEMENT": {
+      "status": "PARTIAL",
+      "reason": "Proven selector read reduction and faster product/selector medians; other pages mixed, no site-wide or field performance claim.",
+      "evidence": [
+        "docs/phase09a1/performance-summary.json"
+      ]
+    },
+    "DESKTOP_NON_REGRESSION": {
+      "status": "PARTIAL",
+      "reason": "Six product quantity flows pass at 1440×900; representative gallery/preview comparison attached. Full desktop feature suite was not exhaustive.",
+      "evidence": [
+        "docs/phase09a1/after-final/results.json",
+        "docs/phase09a1/desktop/results.json"
+      ]
+    },
+    "MUG_RC1_NON_REGRESSION": {
+      "status": "PARTIAL",
+      "reason": "Archived RC1 checksums and 330 handoff files match; three coordinate/snapshot tests pass. No RC1 restore/order/print-pixel suite was rerun.",
+      "evidence": [
+        "docs/phase09a1/rc1-archive-hashes.json",
+        "docs/phase09a1/production-contract-tests.log"
+      ]
+    }
+  },
+  "testSummary": {
+    "productViewportAndGallery": {
+      "passed": 32,
+      "total": 32
+    },
+    "localizedQuantity": {
+      "passed": 6,
+      "total": 6
+    },
+    "nestedMug": {
+      "passed": 57,
+      "total": 60
+    },
+    "nonMugConfirmation": {
+      "passed": 5,
+      "total": 5
+    },
+    "productionContractTests": {
+      "passed": 3,
+      "total": 3
+    },
+    "desktopGalleryAndPreview": {
+      "passed": 4,
+      "total": 4
+    },
+    "placementConfirmation": {
+      "passed": 5,
+      "total": 5
+    },
+    "productDoesNotLoadFabricCanvas": {
+      "passed": 4,
+      "total": 4
+    }
+  },
+  "performance": [
+    {
+      "page": "Home",
+      "route": "/tr",
+      "beforeMs": 303,
+      "afterMs": 317,
+      "devMs": 237,
+      "beforeJsBytes": 302210,
+      "afterJsBytes": 302214,
+      "devJsBytes": 5051622,
+      "beforeFirebaseHttpRequests": 0,
+      "afterFirebaseHttpRequests": 0,
+      "beforeRootCommits": 4,
+      "afterRootCommits": 4,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 102,
+            "start": 480.5
+          },
+          {
+            "duration": 93,
+            "start": 608.4000000003725
+          }
+        ],
+        [
+          {
+            "duration": 98,
+            "start": 351.1000000014901
+          },
+          {
+            "duration": 82,
+            "start": 474
+          }
+        ],
+        [
+          {
+            "duration": 100,
+            "start": 277.09999999962747
+          },
+          {
+            "duration": 87,
+            "start": 401.59999999962747
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Catalog",
+      "route": "/tr/products",
+      "beforeMs": 298,
+      "afterMs": 326,
+      "devMs": 268,
+      "beforeJsBytes": 304956,
+      "afterJsBytes": 304960,
+      "devJsBytes": 5070327,
+      "beforeFirebaseHttpRequests": 0,
+      "afterFirebaseHttpRequests": 0,
+      "beforeRootCommits": 4,
+      "afterRootCommits": 4,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 97,
+            "start": 301.40000000037253
+          },
+          {
+            "duration": 93,
+            "start": 423.09999999962747
+          }
+        ],
+        [
+          {
+            "duration": 95,
+            "start": 373.09999999962747
+          },
+          {
+            "duration": 85,
+            "start": 492.2999999988824
+          }
+        ],
+        [
+          {
+            "duration": 96,
+            "start": 286
+          },
+          {
+            "duration": 86,
+            "start": 407.7999999988824
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Product",
+      "route": "/tr/products/phase09a1-mugs",
+      "beforeMs": 433,
+      "afterMs": 340,
+      "devMs": 1073,
+      "beforeJsBytes": 313196,
+      "afterJsBytes": 313606,
+      "devJsBytes": 5127183,
+      "beforeFirebaseHttpRequests": 9,
+      "afterFirebaseHttpRequests": 9,
+      "beforeRootCommits": 14,
+      "afterRootCommits": 11,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 106,
+            "start": 277.80000000074506
+          },
+          {
+            "duration": 85,
+            "start": 390.30000000074506
+          }
+        ],
+        [
+          {
+            "duration": 105,
+            "start": 316.59999999962747
+          },
+          {
+            "duration": 90,
+            "start": 430.09999999962747
+          }
+        ],
+        [
+          {
+            "duration": 124,
+            "start": 380.30000000074506
+          },
+          {
+            "duration": 107,
+            "start": 514.4000000003725
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Mug editor",
+      "route": "/tr/design-studio/phase09a1-mugs",
+      "beforeMs": 990,
+      "afterMs": 1027,
+      "devMs": 1753,
+      "beforeJsBytes": 587324,
+      "afterJsBytes": 587992,
+      "devJsBytes": 7069062,
+      "beforeFirebaseHttpRequests": 9,
+      "afterFirebaseHttpRequests": 9,
+      "beforeRootCommits": 13,
+      "afterRootCommits": 15,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 152,
+            "start": 400.80000000074506
+          },
+          {
+            "duration": 84,
+            "start": 561.9000000003725
+          },
+          {
+            "duration": 114,
+            "start": 1118.800000000745
+          }
+        ],
+        [
+          {
+            "duration": 118,
+            "start": 332.69999999925494
+          },
+          {
+            "duration": 81,
+            "start": 459.5
+          },
+          {
+            "duration": 119,
+            "start": 1034.800000000745
+          }
+        ],
+        [
+          {
+            "duration": 161,
+            "start": 374.80000000074506
+          },
+          {
+            "duration": 85,
+            "start": 546.7000000011176
+          },
+          {
+            "duration": 132,
+            "start": 1124.4000000003725
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Product selector",
+      "route": "/tr/design-studio",
+      "beforeMs": 450,
+      "afterMs": 326,
+      "devMs": 1150,
+      "beforeJsBytes": 331458,
+      "afterJsBytes": 331596,
+      "devJsBytes": 4788562,
+      "beforeFirebaseHttpRequests": 6,
+      "afterFirebaseHttpRequests": 3,
+      "beforeRootCommits": 5,
+      "afterRootCommits": 7,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 137,
+            "start": 328.90000000037253
+          },
+          {
+            "duration": 116,
+            "start": 477.7000000011176
+          }
+        ],
+        [
+          {
+            "duration": 167,
+            "start": 402.90000000037253
+          },
+          {
+            "duration": 99,
+            "start": 579.9000000003725
+          }
+        ],
+        [
+          {
+            "duration": 120,
+            "start": 317.30000000074506
+          },
+          {
+            "duration": 93,
+            "start": 445.90000000037253
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Cart (guest)",
+      "route": "/tr/cart",
+      "beforeMs": 237,
+      "afterMs": 257,
+      "devMs": 243,
+      "beforeJsBytes": 316719,
+      "afterJsBytes": 316844,
+      "devJsBytes": 4725209,
+      "beforeFirebaseHttpRequests": 0,
+      "afterFirebaseHttpRequests": 0,
+      "beforeRootCommits": 7,
+      "afterRootCommits": 7,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 108,
+            "start": 2917.0999999996275
+          },
+          {
+            "duration": 85,
+            "start": 3033
+          }
+        ],
+        [
+          {
+            "duration": 123,
+            "start": 325.7000000011176
+          },
+          {
+            "duration": 132,
+            "start": 457.6000000014901
+          }
+        ],
+        [
+          {
+            "duration": 199,
+            "start": 347.7000000011176
+          },
+          {
+            "duration": 132,
+            "start": 558.9000000003725
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Checkout (guest)",
+      "route": "/tr/checkout",
+      "beforeMs": 275,
+      "afterMs": 229,
+      "devMs": 234,
+      "beforeJsBytes": 320673,
+      "afterJsBytes": 320798,
+      "devJsBytes": 6095241,
+      "beforeFirebaseHttpRequests": 0,
+      "afterFirebaseHttpRequests": 0,
+      "beforeRootCommits": 9,
+      "afterRootCommits": 8,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 160,
+            "start": 1166.699999999255
+          }
+        ],
+        [
+          {
+            "duration": 96,
+            "start": 404.8999999985099
+          },
+          {
+            "duration": 62,
+            "start": 508.8999999985099
+          }
+        ],
+        [
+          {
+            "duration": 155,
+            "start": 270.90000000037253
+          }
+        ]
+      ]
+    }
+  ],
+  "integrity": {
+    "changedSinceTaskStart": [
+      "src/app/[locale]/products/[id]/page.tsx",
+      "src/components/editor/AssetGalleryModal.tsx",
+      "src/components/editor/FabricCanvas.tsx",
+      "src/components/editor/GarmentPlacementGuide.tsx",
+      "src/components/editor/MultiVariantMatrixModal.tsx",
+      "src/components/editor/ProductSelector.tsx",
+      "src/components/editor/ValidationModal.tsx",
+      "src/lib/products.ts",
+      "messages/ar.json",
+      "messages/en.json",
+      "messages/tr.json"
+    ],
+    "rc1FilesUnchanged": 330,
+    "rc1Changed": [],
+    "environmentUnchanged": true,
+    "rulesUnchanged": true,
+    "dictionaryKeyParity": true,
+    "deletedKeys": [],
+    "changedExistingValues": [],
+    "addedKeys": {
+      "ar": [
+        "Editor.stockSelectionRequired",
+        "Editor.quantityDialogTitle",
+        "Editor.quantityDialogDescription",
+        "Editor.quantityPieces",
+        "Editor.removeQuantityColor",
+        "Editor.standardSize",
+        "Editor.quantityOutOfStock",
+        "Editor.addQuantityColor",
+        "Editor.quantityColors",
+        "Editor.quantityTotal",
+        "Editor.quantityPiecesShort",
+        "Editor.quantityAmount",
+        "Editor.quantityApply",
+        "Editor.quantityAddAll",
+        "Editor.assetFree",
+        "Editor.openingStudio",
+        "Editor.quantityIncrease",
+        "Editor.quantityDecrease",
+        "Editor.quantityField",
+        "Editor.placementGuideTitle"
+      ],
+      "tr": [
+        "Editor.stockSelectionRequired",
+        "Editor.quantityDialogTitle",
+        "Editor.quantityDialogDescription",
+        "Editor.quantityPieces",
+        "Editor.removeQuantityColor",
+        "Editor.standardSize",
+        "Editor.quantityOutOfStock",
+        "Editor.addQuantityColor",
+        "Editor.quantityColors",
+        "Editor.quantityTotal",
+        "Editor.quantityPiecesShort",
+        "Editor.quantityAmount",
+        "Editor.quantityApply",
+        "Editor.quantityAddAll",
+        "Editor.assetFree",
+        "Editor.openingStudio",
+        "Editor.quantityIncrease",
+        "Editor.quantityDecrease",
+        "Editor.quantityField",
+        "Editor.placementGuideTitle"
+      ],
+      "en": [
+        "Editor.stockSelectionRequired",
+        "Editor.quantityDialogTitle",
+        "Editor.quantityDialogDescription",
+        "Editor.quantityPieces",
+        "Editor.removeQuantityColor",
+        "Editor.standardSize",
+        "Editor.quantityOutOfStock",
+        "Editor.addQuantityColor",
+        "Editor.quantityColors",
+        "Editor.quantityTotal",
+        "Editor.quantityPiecesShort",
+        "Editor.quantityAmount",
+        "Editor.quantityApply",
+        "Editor.quantityAddAll",
+        "Editor.assetFree",
+        "Editor.openingStudio",
+        "Editor.quantityIncrease",
+        "Editor.quantityDecrease",
+        "Editor.quantityField",
+        "Editor.placementGuideTitle"
+      ]
+    }
+  },
+  "limits": [
+    "Synthetic demo fixtures only; no actual customer/product inventory was accessed.",
+    "Cart and checkout page timings use unauthenticated empty sessions.",
+    "External browser requests, including Google Fonts, were blocked.",
+    "React counts are root commits, not per-component re-renders; development count unavailable due to instrumentation incompatibility.",
+    "Constrained viewport is a keyboard surrogate; no physical iOS/Android safe-area or browser Back gesture certification.",
+    "Production mock upload is deliberately disabled; authenticated order persistence and exported print pixel fidelity not validated in this phase."
+  ],
+  "localTestServicesStopped": true
+}

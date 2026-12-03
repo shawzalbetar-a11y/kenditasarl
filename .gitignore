@@ -13,6 +13,9 @@ firebase-debug.log
 
 # next.js
 /.next/
+/.next-phase09a1-*/
+/public/phase09a1-fixtures/
+/public/phase09a2-fixtures/
 /out/
 
 # production
@@ -43,7 +46,11 @@ next-env.d.ts
 .vscode/
 .agents/
 .kilo/
+/.mock_storage/
 
 # nested independent admin repository
 /kenditasarl-admin/
+
+# local scratch, customer order exports, and temporary test artifacts
+/scratch/
 

@@ -4,9 +4,10 @@ import { collection, addDoc, updateDoc, doc, serverTimestamp, setDoc } from 'fir
 export interface DesignData {
   user_id: string;
   product_id: string;
+  design_name?: string;
   canvas_json: string; // Serialized JSON string of the canvas
   preview_image_url?: string;
-  status: 'draft' | 'completed';
+  design_state: 'draft' | 'saved';
   price: number;
 }
 

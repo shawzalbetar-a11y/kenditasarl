@@ -5,11 +5,14 @@
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
     "dev:isolated": "node scripts/dev-isolated.mjs start",
+    "dev:store": "node scripts/dev-isolated.mjs store",
+    "dev:emulators": "node scripts/dev-isolated.mjs emulators",
     "dev:seed": "node scripts/dev-isolated.mjs seed",
     "dev:test": "node scripts/dev-isolated.mjs test",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "check:canvas": "node scripts/check-jsx.mjs",
     "postinstall": "node scripts/patch-fabric.js"
   },
   "dependencies": {

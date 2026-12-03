@@ -1,0 +1,194 @@
+[
+  {
+    "name": "tr-mugs",
+    "pass": true,
+    "hit": true,
+    "trapped": true,
+    "unlocked": true,
+    "summary": "Toplam Adet\n5 Adet\nToplam Tutar\n675 ₺\nSeçimi Uygula\nTümünü Sepete Ekle",
+    "beforeSync": [
+      "3",
+      "2"
+    ],
+    "afterSync": [
+      "3",
+      "2"
+    ],
+    "retained": [
+      "3",
+      "2"
+    ]
+  },
+  {
+    "name": "tr-tshirts",
+    "pass": true,
+    "hit": true,
+    "trapped": true,
+    "unlocked": true,
+    "summary": "Toplam Adet\n6 Adet\nToplam Tutar\n720 ₺\nSeçimi Uygula\nTümünü Sepete Ekle",
+    "beforeSync": [
+      "3",
+      "1",
+      "0",
+      "0",
+      "0",
+      "2",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "afterSync": [
+      "3",
+      "1",
+      "0",
+      "0",
+      "0",
+      "2",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "retained": [
+      "3",
+      "1",
+      "0",
+      "0",
+      "0",
+      "2",
+      "0",
+      "0",
+      "0",
+      "0"
+    ]
+  },
+  {
+    "name": "ar-mugs",
+    "pass": true,
+    "hit": true,
+    "trapped": true,
+    "unlocked": true,
+    "summary": "إجمالي القطع\n5 قطع\nالمبلغ الإجمالي\n675 ₺\nتطبيق التحديد\nإضافة الكل للسلة",
+    "beforeSync": [
+      "3",
+      "2"
+    ],
+    "afterSync": [
+      "3",
+      "2"
+    ],
+    "retained": [
+      "3",
+      "2"
+    ]
+  },
+  {
+    "name": "ar-tshirts",
+    "pass": true,
+    "hit": true,
+    "trapped": true,
+    "unlocked": true,
+    "summary": "إجمالي القطع\n6 قطع\nالمبلغ الإجمالي\n720 ₺\nتطبيق التحديد\nإضافة الكل للسلة",
+    "beforeSync": [
+      "3",
+      "1",
+      "0",
+      "0",
+      "0",
+      "2",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "afterSync": [
+      "3",
+      "1",
+      "0",
+      "0",
+      "0",
+      "2",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "retained": [
+      "3",
+      "1",
+      "0",
+      "0",
+      "0",
+      "2",
+      "0",
+      "0",
+      "0",
+      "0"
+    ]
+  },
+  {
+    "name": "en-mugs",
+    "pass": true,
+    "hit": true,
+    "trapped": true,
+    "unlocked": true,
+    "summary": "Total Quantity\n5 Pcs\nTotal Amount\n675 ₺\nApply Selection\nAdd All to Cart",
+    "beforeSync": [
+      "3",
+      "2"
+    ],
+    "afterSync": [
+      "3",
+      "2"
+    ],
+    "retained": [
+      "3",
+      "2"
+    ]
+  },
+  {
+    "name": "en-tshirts",
+    "pass": true,
+    "hit": true,
+    "trapped": true,
+    "unlocked": true,
+    "summary": "Total Quantity\n6 Pcs\nTotal Amount\n720 ₺\nApply Selection\nAdd All to Cart",
+    "beforeSync": [
+      "3",
+      "1",
+      "0",
+      "0",
+      "0",
+      "2",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "afterSync": [
+      "3",
+      "1",
+      "0",
+      "0",
+      "0",
+      "2",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "retained": [
+      "3",
+      "1",
+      "0",
+      "0",
+      "0",
+      "2",
+      "0",
+      "0",
+      "0",
+      "0"
+    ]
+  }
+]

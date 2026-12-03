@@ -33,10 +33,20 @@ export const localizedStringSchema = z
   .strict();
 export type LocalizedString = z.infer<typeof localizedStringSchema>;
 
+export const collectionTypes = ['family','couple','friends','gifts','corporate','events','custom'] as const;
+const draftLocalized = z.object({ar:z.string().max(200),tr:z.string().max(200),en:z.string().max(200)}).strict();
 export const suggestedRoleSchema = z
   .object({
     id: z.string().min(1).max(50),
-    label: localizedStringSchema,
+    label: draftLocalized,
+    gender: z.enum(["male","female"]).optional(),
+    ageGroup: z.enum(["adult","child","baby"]).optional(),
+    productIds: z.array(z.string().min(1).max(100)).max(50).optional(),
+    required: z.boolean().optional(),
+    repeatable: z.boolean().optional(),
+    minQuantity: z.number().int().min(0).max(30).optional(),
+    maxQuantity: z.number().int().min(1).max(30).optional(),
+    placements: z.array(z.object({productId:z.string().min(1).max(100),face:z.string().min(1).max(50),placementId:z.string().min(1).max(100)}).strict()).max(50).optional(),
     defaultProductId: z.string().max(100).optional(),
   })
   .strict();
@@ -45,13 +55,16 @@ export type SuggestedRole = z.infer<typeof suggestedRoleSchema>;
 export const matchingCollectionTemplateSchema = z
   .object({
     id: z.string().min(1).max(100),
-    slug: z.string().min(1).max(100).regex(/^[a-z0-9-]+$/),
-    title: localizedStringSchema,
-    description: localizedStringSchema,
+    slug: z.string().min(1).max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    title: draftLocalized,
+    description: draftLocalized,
     badge: localizedStringSchema.optional(),
-    coverImageUrl: z.string().url().max(1000),
-    allowedProductIds: z.array(z.string().min(1).max(100)).min(1).max(50),
-    suggestedRoles: z.array(suggestedRoleSchema).min(1).max(20),
+    coverImageUrl: z.union([z.literal(""), z.string().url().max(1000).startsWith("https://")]),
+    allowedProductIds: z.array(z.string().min(1).max(100)).max(50),
+    suggestedRoles: z.array(suggestedRoleSchema).max(20),
+    collectionType: z.enum(collectionTypes).optional(),
+    publicationStatus: z.enum(["draft","published","archived"]).optional(),
+    designMode: z.enum(["shared","adjusted","personalized","individual"]).optional(),
     isActive: z.boolean(),
     sortOrder: z.number().int().min(0).max(10000),
     createdAt: z.string().max(100),
@@ -137,12 +150,14 @@ export const matchingBundleItemSchema = z
   .object({
     id: z.string().min(1).max(100),
     bundleId: z.string().min(1).max(100),
+    roleId: z.string().min(1).max(50).optional(),
+    variantKey: z.string().max(200).optional(),
     roleLabel: z.string().max(100).optional(), // Presentation only: Father, Mother, etc. Never infers size or gender!
     productId: z.string().min(1).max(100),
     productTitle: z.string().min(1).max(200),
     variantId: z.string().min(1).max(100),
     variantDocId: z.string().min(1).max(100),
-    sku: z.string().min(1).max(100),
+    sku: z.string().min(1).max(100).optional(),
     color: z.string().min(1).max(100),
     colorHex: z.string().max(50).optional(),
     size: z.string().min(1).max(50),
@@ -151,6 +166,7 @@ export const matchingBundleItemSchema = z
     face: z.string().min(1).max(50),
     placementId: z.string().min(1).max(100),
     targetPlacementRect: placementRectSchema,
+    adaptation: z.object({scaleMultiplier:z.number().positive().max(2).optional(),offsetX:z.number().finite().min(-10000).max(10000).optional(),offsetY:z.number().finite().min(-10000).max(10000).optional(),rotation:z.number().finite().min(-360).max(360).optional()}).strict().optional(),
     mapping: bundleItemMappingSchema,
     canvasJson: z.string().min(2).max(1000000), // Fabric JSON for target placement
     previewUrl: z.string().max(1000).optional(),
@@ -400,32 +416,21 @@ export function adaptMasterDesignToTargetPlacement(
     height: targetPlacementRect.y + targetH,
   });
 
-  // Verify boundaries: Must fit within targetPlacementRect with small tolerance
-  const tolerance = 2.0; // 2px rounding tolerance
-  const minAllowedX = targetPlacementRect.x - tolerance;
-  const minAllowedY = targetPlacementRect.y - tolerance;
-  const maxAllowedX = targetPlacementRect.x + targetPlacementRect.width + tolerance;
-  const maxAllowedY = targetPlacementRect.y + targetPlacementRect.height + tolerance;
-
+  // Creative Freedom (MATCHING-03A5D): Elements may extend beyond print boundaries
+  // and are non-destructively clipped at preview/production. Only reject when zero
+  // artwork intersects the approved printable rectangle.
   let validationStatus: AdaptResult["validationStatus"] = "valid";
   let validationError: string | undefined = undefined;
 
-  if (
-    adaptedBox.minX < minAllowedX ||
-    adaptedBox.minY < minAllowedY ||
-    adaptedBox.maxX > maxAllowedX ||
-    adaptedBox.maxY > maxAllowedY
-  ) {
+  const hasOverlap =
+    adaptedBox.maxX > targetPlacementRect.x + 0.5 &&
+    adaptedBox.minX < targetPlacementRect.x + targetPlacementRect.width - 0.5 &&
+    adaptedBox.maxY > targetPlacementRect.y + 0.5 &&
+    adaptedBox.minY < targetPlacementRect.y + targetPlacementRect.height - 0.5;
+
+  if (!hasOverlap) {
     validationStatus = "out_of_bounds";
-    validationError = `Tasarım baskı alanı sınırlarının dışına taşıyor (${Math.round(
-      Math.max(
-        minAllowedX - adaptedBox.minX,
-        adaptedBox.maxX - maxAllowedX,
-        minAllowedY - adaptedBox.minY,
-        adaptedBox.maxY - maxAllowedY,
-        0
-      )
-    )}px)`;
+    validationError = "Baskı alanı içinde görünür tasarım içeriği bulunmuyor";
   }
 
   const mapping: BundleItemMapping = {
@@ -478,4 +483,117 @@ export function validateBundleItemBeforeCart(
     return { valid: false, error: item.validationError ?? "Tasarım baskı alanı dışına taşıyor" };
   }
   return { valid: true };
+}
+
+
+// MATCHING-01: optional metadata extends PHASE-06A; no new collections.
+export function collectionStatus(t: Partial<MatchingCollectionTemplate>) {
+  return t.publicationStatus || (t.isActive ? 'published' : 'draft');
+}
+export function isPublicMatchingTemplate(t: Partial<MatchingCollectionTemplate>) {
+  return t.isActive === true && collectionStatus(t) === 'published';
+}
+export function matchingSlug(value: string) {
+  return value.toLowerCase().replace(/ı/g,'i').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,100);
+}
+export function emptyMatchingTemplate(): Partial<MatchingCollectionTemplate> {
+  return {slug:'',title:{ar:'',tr:'',en:''},description:{ar:'',tr:'',en:''},coverImageUrl:'',allowedProductIds:[],suggestedRoles:[],isActive:false,publicationStatus:'draft',sortOrder:0,designMode:'shared'};
+}
+export function matchingReadiness(t: Partial<MatchingCollectionTemplate>, eligibleIds?: Set<string>) {
+  const issues:string[]=[];
+  if(!t.collectionType) issues.push('typeRequired');
+  if(!t.title || ['ar','tr','en'].some(l=>!t.title![l as keyof LocalizedString]?.trim())) issues.push('titleRequired');
+  if(!t.slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(t.slug)) issues.push('slugInvalid');
+  if(!t.coverImageUrl || !/^https:\/\//.test(t.coverImageUrl)) issues.push('coverRequired');
+  const roles=t.suggestedRoles || [], allowed=t.allowedProductIds || [];
+  if(!roles.length) issues.push('rolesRequired');
+  if(new Set(roles.map(r=>r.id)).size!==roles.length) issues.push('roleInvalid');
+  let minimum=0;
+  for(const r of roles){
+    const ids=r.productIds || (r.defaultProductId?[r.defaultProductId]:allowed);
+    const min=r.minQuantity ?? (r.required===false?0:1), max=r.maxQuantity ?? 1;
+    minimum+=r.required===false?0:1;
+    if(!ids.length || ids.some(id=>!allowed.includes(id) || (eligibleIds && !eligibleIds.has(id)))) issues.push('productsRequired');
+    if(['ar','tr','en'].some(l=>!r.label[l as keyof LocalizedString]?.trim()) || min>max || (r.required!==false&&min<1) || (r.required===false&&min!==0)) issues.push('roleInvalid');
+  }
+  if(minimum>30)issues.push('bundleLimit');
+  return Array.from(new Set(issues));
+}
+export function validateMatchingRoles(
+  t: MatchingCollectionTemplate,
+  items: Array<{
+    roleId?: string;
+    productId: string;
+    quantity: number;
+    face?: string;
+    placementId?: string;
+    pieces?: Array<{ productId: string; quantity: number; face?: string; placementId?: string }>;
+  }>,
+) {
+  if (!isPublicMatchingTemplate(t)) throw Error('TEMPLATE_NOT_PUBLISHED');
+  const totalPieces = items.reduce((sum, i) => sum + (i.pieces && i.pieces.length > 0 ? i.pieces.length : 1), 0);
+  if (totalPieces > 30) throw Error('PRODUCT_NOT_ELIGIBLE');
+  for (const item of items) {
+    const unitPieces = item.pieces && item.pieces.length > 0 ? item.pieces : [item];
+    if (unitPieces.some((p) => !t.allowedProductIds.includes(p.productId))) {
+      throw Error('PRODUCT_NOT_ELIGIBLE');
+    }
+  }
+  // Legacy templates retain their original optional presentation-only roles.
+  if (!t.publicationStatus) return;
+  for (const item of items) {
+    if (!t.suggestedRoles.some((r) => r.id === item.roleId)) throw Error('ROLE_REQUIRED');
+  }
+  for (const r of t.suggestedRoles) {
+    const rows = items.filter((i) => i.roleId === r.id);
+    const hasMultiPieceRow = rows.some((i) => i.pieces && i.pieces.length > 1);
+    const count = hasMultiPieceRow
+      ? rows.length
+      : rows.reduce((n, i) => n + (i.pieces && i.pieces.length === 1 ? i.pieces[0].quantity : i.quantity), 0);
+    const ids = r.productIds || (r.defaultProductId ? [r.defaultProductId] : t.allowedProductIds);
+    const minQty = r.minQuantity ?? (r.required === false ? 0 : 1);
+    const maxQty = r.maxQuantity ?? 1;
+    if (count < minQty || count > maxQty || (!r.repeatable && rows.length > 1)) {
+      throw Error('ROLE_QUANTITY');
+    }
+    for (const row of rows) {
+      const unitPieces = row.pieces && row.pieces.length > 0 ? row.pieces : [row];
+      if (unitPieces.some((p) => !ids.includes(p.productId))) {
+        throw Error('ROLE_QUANTITY');
+      }
+      if (
+        r.placements?.length &&
+        unitPieces.some(
+          (p) =>
+            !r.placements!.some(
+              (pl) =>
+                pl.productId === p.productId &&
+                pl.face === p.face &&
+                pl.placementId === p.placementId,
+            ),
+        )
+      ) {
+        throw Error('ROLE_PLACEMENT');
+      }
+    }
+  }
+}
+export function aggregateMatchingQuantities(
+  items: Array<{
+    productId: string;
+    variantDocId: string;
+    size: string;
+    quantity: number;
+    pieces?: Array<{ productId: string; variantDocId: string; size: string; quantity: number }>;
+  }>,
+) {
+  const totals = new Map<string, number>();
+  for (const i of items) {
+    const unitPieces = i.pieces && i.pieces.length > 0 ? i.pieces : [i];
+    for (const p of unitPieces) {
+      const k = JSON.stringify([p.productId, p.variantDocId, p.size]);
+      totals.set(k, (totals.get(k) || 0) + p.quantity);
+    }
+  }
+  return totals;
 }

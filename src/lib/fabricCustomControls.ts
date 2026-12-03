@@ -355,6 +355,7 @@ export function setupModernFabricControls(fabric: any) {
     const canvas = target?.canvas;
     if (canvas && target) {
       target.clone((cloned: any) => {
+        if (!canvas.contains(target)) return;
         const canvasWidth = canvas.getWidth ? canvas.getWidth() : 400;
         const rawScale = Math.max(1, canvasWidth / 400);
         const scale = rawScale * 0.52;
@@ -375,7 +376,7 @@ export function setupModernFabricControls(fabric: any) {
         canvas.setActiveObject(cloned);
         cloned.setCoords();
         canvas.requestRenderAll();
-      });
+      }, canvas.cloneProperties);
       return true;
     }
     return false;

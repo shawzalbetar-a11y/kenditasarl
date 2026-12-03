@@ -1,0 +1,106 @@
+[
+  {
+    "label": "before",
+    "type": "mugs",
+    "productScripts": [
+      "http://localhost:3101/_next/static/chunks/webpack-36a2be1c1d4f7e09.js",
+      "http://localhost:3101/_next/static/chunks/main-app-82b483e8aff0289a.js",
+      "http://localhost:3101/_next/static/chunks/fd9d1056-69e6f8447fb96347.js",
+      "http://localhost:3101/_next/static/chunks/23-7648c0a2b747a3f4.js",
+      "http://localhost:3101/_next/static/chunks/bc9e92e6-57d17c8379d8b481.js",
+      "http://localhost:3101/_next/static/chunks/69806262-3ca638355f6be5b8.js",
+      "http://localhost:3101/_next/static/chunks/138-766d9f037a75db28.js",
+      "http://localhost:3101/_next/static/chunks/973-99871a2260451ab9.js",
+      "http://localhost:3101/_next/static/chunks/731-a897cd34d45c66aa.js",
+      "http://localhost:3101/_next/static/chunks/868-9b7e4efeb49e7c91.js",
+      "http://localhost:3101/_next/static/chunks/771-ae14b4938b88710e.js",
+      "http://localhost:3101/_next/static/chunks/106-f66bf7f2ea6709ab.js",
+      "http://localhost:3101/_next/static/chunks/app/%5Blocale%5D/products/%5Bid%5D/page-b64841c759837315.js",
+      "http://localhost:3101/_next/static/chunks/app/%5Blocale%5D/layout-61be965637776214.js"
+    ],
+    "fabricImplementationFiles": [
+      "static/chunks/194.0cbdc482b4658510.js"
+    ],
+    "fabricLoadedOnProduct": false,
+    "previewText": "Ana Sayfa\nTişört\nŞapka\nKupa Bardak\n✨ Kendin Tasarla (Aktif)\nÜrün, koleksiyon veya tasarım ara...\nTR\nHesabım\nSepetim (0)\nTest mugs | Kendin Tasarla\nPRO STUDIO\nmugs\n•\nOtomatik Kaydedildi • Hesaba Bağla\nÜrünü Değiştir\nTasarım Alanını Temizle\nTasarımı Kaydet\nAdet & Renkler\n1\nSepete Ekle\n145 ₺\nHemen Satın Al\nTasarım Tam Çevre Baskı (360° Panoramik) alanına yerleştirildi\nGrafikler\nDosya Yükle\nMetin Ekle\nYapay Zeka\nHazır Grafik ve Çıkartma Galerisi\n3\nTüm Galeriyi Aç\nTümü\nprint\nsticker\nTasarımınızı buraya bırakın veya yükleyin\n\nPNG, JPG, WEBP, SVG (300 DPI, Maks 10 MB)\n\nKENDİN TASARLA EN POPÜLER TASARIMLAR\n+25 ₺\nYapay zeka ile çizim üretin\nŞimdi Dene\nSınırlar\nHizalama\nTasarımlarım\n1\nBaskı Alanı:\nTam Çevre Baskı (360° Panoramik)\n(23×9.5 cm)\nAçıklamayı Gizle\n+ Alan Ekle\n1\nSeramik Kupa\nTam Çevre 360°\nTek Yüz\nÇift Yüz\n3D Gizle\n3D Kupa Önizleme\nTam Çevre Kapla\nSol Yüzey\nÖn Orta\nSağ Yüzey\nCanlı 3D Kupa Görünümü\nOtomatik Döndür\nTam Çevre Baskı Alanı (23×9.5 cm)\n360° incelemek için sağa veya sola sürükleyin\n3D Gizle\n3D Büyüt\nSol\nÖn Orta\nSağ\nKulp Tarafı\n☕\nMALZEME\nÖzellik: Bulaşık makinesi ve mikrodalgaya dayanıklı kaliteli porselen seramik\n≤1cm\n≤1cm\nSol\nÖn Orta • Kulp Karşısı\nSağ\n1:1 Gerçek Ölçek • Süblimasyon Termal Baskı\n100%\nÖn Yüz\nArka Yüz\nKupa Rengi:\nSiyah\nBaskı Alanları:\nDeğiştir\n1\nÖn\nTam Çevre Baskı (360° Panoramik)\n23×9.5 cm\n•\nStandart Süblimasyon Baskı\n+25 ₺\nYeni Baskı Alanı Ekle\nKatman Yönetimi\nphase09a1-coffee\nTemel Kupa Fiyatı:\n120 ₺\nBaskı ve Ekstra Alanlar (Süblimasyon):\n[Ayrıntılar]\n+25 ₺\nİndirim Kuponu:\n- 0 ₺\nGenel Toplam:\n145₺\nKDV Dahildir\nSiparişi Tamamla ve Tasarımı Onayla\n48 Saatte Hızlı Kargo\n•\n100% Renk Kalıcılığı\nKapasite:\nStandard\nSiyah\nOtomatik Döndür\n360° incelemek için sağa veya sola sürükleyin\n3D İnteraktif Kupa Önizleme (360°)\n\nBaskının kupa etrafındaki yerleşimini görmek için kupayı sürükleyerek çevirin\n\nBaskı Alanı / Görüş Açısı\nSol\nTam Çevre Orta\nSağ\nKulp Tarafı\nToplam Tutar:\n145 ₺\nTasarımı Düzenlemeye Dön",
+    "pass": true
+  },
+  {
+    "label": "before",
+    "type": "tshirts",
+    "productScripts": [
+      "http://localhost:3101/_next/static/chunks/webpack-36a2be1c1d4f7e09.js",
+      "http://localhost:3101/_next/static/chunks/main-app-82b483e8aff0289a.js",
+      "http://localhost:3101/_next/static/chunks/23-7648c0a2b747a3f4.js",
+      "http://localhost:3101/_next/static/chunks/fd9d1056-69e6f8447fb96347.js",
+      "http://localhost:3101/_next/static/chunks/69806262-3ca638355f6be5b8.js",
+      "http://localhost:3101/_next/static/chunks/bc9e92e6-57d17c8379d8b481.js",
+      "http://localhost:3101/_next/static/chunks/973-99871a2260451ab9.js",
+      "http://localhost:3101/_next/static/chunks/138-766d9f037a75db28.js",
+      "http://localhost:3101/_next/static/chunks/868-9b7e4efeb49e7c91.js",
+      "http://localhost:3101/_next/static/chunks/731-a897cd34d45c66aa.js",
+      "http://localhost:3101/_next/static/chunks/771-ae14b4938b88710e.js",
+      "http://localhost:3101/_next/static/chunks/106-f66bf7f2ea6709ab.js",
+      "http://localhost:3101/_next/static/chunks/app/%5Blocale%5D/layout-61be965637776214.js",
+      "http://localhost:3101/_next/static/chunks/app/%5Blocale%5D/products/%5Bid%5D/page-b64841c759837315.js"
+    ],
+    "fabricImplementationFiles": [
+      "static/chunks/194.0cbdc482b4658510.js"
+    ],
+    "fabricLoadedOnProduct": false,
+    "previewText": "Ana Sayfa\nTişört\nŞapka\nKupa Bardak\n✨ Kendin Tasarla (Aktif)\nÜrün, koleksiyon veya tasarım ara...\nTR\nHesabım\nSepetim (0)\nTest tshirts | Kendin Tasarla\nPRO STUDIO\ntshirts\n•\nOtomatik Kaydedildi • Hesaba Bağla\nÜrünü Değiştir\nTasarım Alanını Temizle\nÖnizleme\nTasarımı Kaydet\nÇoklu Beden & Adet\n1\nSepete Ekle\n120 ₺\nHemen Satın Al\nTasarım Orta Göğüs alanına yerleştirildi\nGrafikler\nDosya Yükle\nMetin Ekle\nYapay Zeka\nHazır Grafik ve Çıkartma Galerisi\n3\nTüm Galeriyi Aç\nTümü\nprint\nsticker\nTasarımınızı buraya bırakın veya yükleyin\n\nPNG, JPG, WEBP, SVG (300 DPI, Maks 10 MB)\n\nKENDİN TASARLA EN POPÜLER TASARIMLAR\n+25 ₺\nYapay zeka ile çizim üretin\nŞimdi Dene\nSınırlar\nHizalama\nTasarımlarım\n1\nBaskı Alanı:\nOrta Göğüs\n(24×16 cm)\nAçıklamayı Gizle\n+ Alan Ekle\n1\n🧵\nMALZEME\nKumaş: 240gsm %100 taranmış Türk pamuğu, dökümlü oversize kalıp\n📍\nOrta Göğüs\n•\n24×16 cm\n•\n8 cm\n1:1 Gerçek Ölçek • DTF Termal Baskı\n100%\nÖn Yüz\nArka Yüz\nSağ Kol\nSol Kol\nRenk:\nSiyah\nİstenen Beden:\nBeden Tablosu\nS\nM\nL\nXL\n2XL\n3XL\nÇoklu Beden & Adet Matrisi Seç\nBaskı Alanları:\nDeğiştir\n1\nÖn\nOrta Göğüs\n24×16 cm\n•\nStandart DTF Baskı\nDahil\nYeni Baskı Alanı Ekle\nKatman Yönetimi\nphase09a1-coffee\nTemel Tişört Fiyatı:\n120 ₺\nBaskı ve Ekstra Alanlar (DTF):\n[Ayrıntılar]\n0 ₺\nİndirim Kuponu:\n- 0 ₺\nGenel Toplam:\n120₺\nKDV Dahildir\nSiparişi Tamamla ve Tasarımı Onayla\n48 Saatte Hızlı Kargo\n•\n100% Renk Kalıcılığı\nTasarım Önizlemesi\nYakınlaştırmak ve detayları incelemek için kaydırın\nSiyah\n•\nM\n•\n1 adet\n•\nÖn Yüz\n100%\nYakınlaştırmak ve detayları incelemek için kaydırın\nToplam Tutar\n120 ₺\nTasarımı Düzenlemeye Dön\nTasarımı Onayla ve Sepete Ekle",
+    "pass": true
+  },
+  {
+    "label": "after",
+    "type": "mugs",
+    "productScripts": [
+      "http://localhost:3102/_next/static/chunks/webpack-6409e82c26adcccc.js",
+      "http://localhost:3102/_next/static/chunks/main-app-82b483e8aff0289a.js",
+      "http://localhost:3102/_next/static/chunks/23-7648c0a2b747a3f4.js",
+      "http://localhost:3102/_next/static/chunks/fd9d1056-69e6f8447fb96347.js",
+      "http://localhost:3102/_next/static/chunks/69806262-3ca638355f6be5b8.js",
+      "http://localhost:3102/_next/static/chunks/bc9e92e6-57d17c8379d8b481.js",
+      "http://localhost:3102/_next/static/chunks/973-99871a2260451ab9.js",
+      "http://localhost:3102/_next/static/chunks/138-766d9f037a75db28.js",
+      "http://localhost:3102/_next/static/chunks/731-39d32b695aeb9951.js",
+      "http://localhost:3102/_next/static/chunks/771-ae14b4938b88710e.js",
+      "http://localhost:3102/_next/static/chunks/868-9b7e4efeb49e7c91.js",
+      "http://localhost:3102/_next/static/chunks/106-dd7c1f14a3277a9a.js",
+      "http://localhost:3102/_next/static/chunks/app/%5Blocale%5D/products/%5Bid%5D/page-4749782f2a74238d.js",
+      "http://localhost:3102/_next/static/chunks/app/%5Blocale%5D/layout-61be965637776214.js"
+    ],
+    "fabricImplementationFiles": [
+      "static/chunks/322.73caecc7bed8f81e.js"
+    ],
+    "fabricLoadedOnProduct": false,
+    "previewText": "Ana Sayfa\nTişört\nŞapka\nKupa Bardak\n✨ Kendin Tasarla (Aktif)\nÜrün, koleksiyon veya tasarım ara...\nTR\nHesabım\nSepetim (0)\nTest mugs | Kendin Tasarla\nPRO STUDIO\nmugs\n•\nOtomatik Kaydedildi • Hesaba Bağla\nÜrünü Değiştir\nTasarım Alanını Temizle\nTasarımı Kaydet\nAdet & Renkler\n1\nSepete Ekle\n145 ₺\nHemen Satın Al\nTasarım Tam Çevre Baskı (360° Panoramik) alanına yerleştirildi\nGrafikler\nDosya Yükle\nMetin Ekle\nYapay Zeka\nHazır Grafik ve Çıkartma Galerisi\n3\nTüm Galeriyi Aç\nTümü\nprint\nsticker\nTasarımınızı buraya bırakın veya yükleyin\n\nPNG, JPG, WEBP, SVG (300 DPI, Maks 10 MB)\n\nKENDİN TASARLA EN POPÜLER TASARIMLAR\n+25 ₺\nYapay zeka ile çizim üretin\nŞimdi Dene\nSınırlar\nHizalama\nTasarımlarım\n1\nBaskı Alanı:\nTam Çevre Baskı (360° Panoramik)\n(23×9.5 cm)\nAçıklamayı Gizle\n+ Alan Ekle\n1\nSeramik Kupa\nTam Çevre 360°\nTek Yüz\nÇift Yüz\n3D Gizle\n3D Kupa Önizleme\nTam Çevre Kapla\nSol Yüzey\nÖn Orta\nSağ Yüzey\nCanlı 3D Kupa Görünümü\nOtomatik Döndür\nTam Çevre Baskı Alanı (23×9.5 cm)\n360° incelemek için sağa veya sola sürükleyin\n3D Gizle\n3D Büyüt\nSol\nÖn Orta\nSağ\nKulp Tarafı\n☕\nMALZEME\nÖzellik: Bulaşık makinesi ve mikrodalgaya dayanıklı kaliteli porselen seramik\n≤1cm\n≤1cm\nSol\nÖn Orta • Kulp Karşısı\nSağ\n1:1 Gerçek Ölçek • Süblimasyon Termal Baskı\n100%\nÖn Yüz\nArka Yüz\nKupa Rengi:\nSiyah\nBaskı Alanları:\nDeğiştir\n1\nÖn\nTam Çevre Baskı (360° Panoramik)\n23×9.5 cm\n•\nStandart Süblimasyon Baskı\n+25 ₺\nYeni Baskı Alanı Ekle\nKatman Yönetimi\nphase09a1-coffee\nTemel Kupa Fiyatı:\n120 ₺\nBaskı ve Ekstra Alanlar (Süblimasyon):\n[Ayrıntılar]\n+25 ₺\nİndirim Kuponu:\n- 0 ₺\nGenel Toplam:\n145₺\nKDV Dahildir\nSiparişi Tamamla ve Tasarımı Onayla\n48 Saatte Hızlı Kargo\n•\n100% Renk Kalıcılığı\nKapasite:\nStandard\nSiyah\nOtomatik Döndür\n360° incelemek için sağa veya sola sürükleyin\n3D İnteraktif Kupa Önizleme (360°)\n\nBaskının kupa etrafındaki yerleşimini görmek için kupayı sürükleyerek çevirin\n\nBaskı Alanı / Görüş Açısı\nSol\nTam Çevre Orta\nSağ\nKulp Tarafı\nToplam Tutar:\n145 ₺\nTasarımı Düzenlemeye Dön",
+    "pass": true
+  },
+  {
+    "label": "after",
+    "type": "tshirts",
+    "productScripts": [
+      "http://localhost:3102/_next/static/chunks/webpack-6409e82c26adcccc.js",
+      "http://localhost:3102/_next/static/chunks/23-7648c0a2b747a3f4.js",
+      "http://localhost:3102/_next/static/chunks/fd9d1056-69e6f8447fb96347.js",
+      "http://localhost:3102/_next/static/chunks/main-app-82b483e8aff0289a.js",
+      "http://localhost:3102/_next/static/chunks/bc9e92e6-57d17c8379d8b481.js",
+      "http://localhost:3102/_next/static/chunks/138-766d9f037a75db28.js",
+      "http://localhost:3102/_next/static/chunks/69806262-3ca638355f6be5b8.js",
+      "http://localhost:3102/_next/static/chunks/973-99871a2260451ab9.js",
+      "http://localhost:3102/_next/static/chunks/731-39d32b695aeb9951.js",
+      "http://localhost:3102/_next/static/chunks/868-9b7e4efeb49e7c91.js",
+      "http://localhost:3102/_next/static/chunks/771-ae14b4938b88710e.js",
+      "http://localhost:3102/_next/static/chunks/106-dd7c1f14a3277a9a.js",
+      "http://localhost:3102/_next/static/chunks/app/%5Blocale%5D/layout-61be965637776214.js",
+      "http://localhost:3102/_next/static/chunks/app/%5Blocale%5D/products/%5Bid%5D/page-4749782f2a74238d.js"
+    ],
+    "fabricImplementationFiles": [
+      "static/chunks/322.73caecc7bed8f81e.js"
+    ],
+    "fabricLoadedOnProduct": false,
+    "previewText": "Ana Sayfa\nTişört\nŞapka\nKupa Bardak\n✨ Kendin Tasarla (Aktif)\nÜrün, koleksiyon veya tasarım ara...\nTR\nHesabım\nSepetim (0)\nTest tshirts | Kendin Tasarla\nPRO STUDIO\ntshirts\n•\nOtomatik Kaydedildi • Hesaba Bağla\nÜrünü Değiştir\nTasarım Alanını Temizle\nÖnizleme\nTasarımı Kaydet\nÇoklu Beden & Adet\n1\nSepete Ekle\n120 ₺\nHemen Satın Al\nTasarım Orta Göğüs alanına yerleştirildi\nGrafikler\nDosya Yükle\nMetin Ekle\nYapay Zeka\nHazır Grafik ve Çıkartma Galerisi\n3\nTüm Galeriyi Aç\nTümü\nprint\nsticker\nTasarımınızı buraya bırakın veya yükleyin\n\nPNG, JPG, WEBP, SVG (300 DPI, Maks 10 MB)\n\nKENDİN TASARLA EN POPÜLER TASARIMLAR\n+25 ₺\nYapay zeka ile çizim üretin\nŞimdi Dene\nSınırlar\nHizalama\nTasarımlarım\n1\nBaskı Alanı:\nOrta Göğüs\n(24×16 cm)\nAçıklamayı Gizle\n+ Alan Ekle\n1\n🧵\nMALZEME\nKumaş: 240gsm %100 taranmış Türk pamuğu, dökümlü oversize kalıp\n📍\nOrta Göğüs\n•\n24×16 cm\n•\n8 cm\n1:1 Gerçek Ölçek • DTF Termal Baskı\n100%\nÖn Yüz\nArka Yüz\nSağ Kol\nSol Kol\nRenk:\nSiyah\nİstenen Beden:\nBeden Tablosu\nS\nM\nL\nXL\n2XL\n3XL\nÇoklu Beden & Adet Matrisi Seç\nBaskı Alanları:\nDeğiştir\n1\nÖn\nOrta Göğüs\n24×16 cm\n•\nStandart DTF Baskı\nDahil\nYeni Baskı Alanı Ekle\nKatman Yönetimi\nphase09a1-coffee\nTemel Tişört Fiyatı:\n120 ₺\nBaskı ve Ekstra Alanlar (DTF):\n[Ayrıntılar]\n0 ₺\nİndirim Kuponu:\n- 0 ₺\nGenel Toplam:\n120₺\nKDV Dahildir\nSiparişi Tamamla ve Tasarımı Onayla\n48 Saatte Hızlı Kargo\n•\n100% Renk Kalıcılığı\nTasarım Önizlemesi\nYakınlaştırmak ve detayları incelemek için kaydırın\nSiyah\n•\nM\n•\n1 adet\n•\nÖn Yüz\n100%\nYakınlaştırmak ve detayları incelemek için kaydırın\nToplam Tutar\n120 ₺\nTasarımı Düzenlemeye Dön\nTasarımı Onayla ve Sepete Ekle",
+    "pass": true
+  }
+]

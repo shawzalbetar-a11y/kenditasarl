@@ -22,9 +22,10 @@ function app() {
   // 1. Explicit Service Account Key JSON if provided in env
   // 2. Otherwise Google Application Default Credentials (ADC) for trusted environments (Cloud Run, GKE, VM, gcloud auth)
   let credential = undefined;
-  if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+  const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim();
+  if (serviceAccountJson) {
     try {
-      credential = cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY));
+      credential = cert(JSON.parse(serviceAccountJson));
     } catch {
       console.error("[AUTH] Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY JSON");
     }
@@ -137,14 +138,37 @@ export function environmentAccount(): CloudAccount {
   return { cloud_name, api_key, api_secret };
 }
 
-export function sendImage(bytes: Buffer, folder: string, account: CloudAccount) {
-  if (process.env.MOCK_CLOUDINARY === "1") {
-    const crypto = require("node:crypto");
+import {
+  isMockStorageEnabled,
+  saveMockFile,
+  detectImageExtensionAndMime,
+  resolveRequestOrigin,
+} from "./mockStorage";
+
+export type UploadOptions = {
+  request?: Request;
+  reqOrigin?: string;
+};
+
+export async function sendImage(
+  bytes: Buffer,
+  folder: string,
+  account: CloudAccount,
+  options?: UploadOptions
+): Promise<{ url: string; public_id: string }> {
+  if (isMockStorageEnabled()) {
+    const crypto = await import("node:crypto");
     const hash = crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 16);
-    return Promise.resolve({
-      url: `https://res.cloudinary.com/${account.cloud_name}/image/upload/v1700000000/${folder}/mock_${hash}.png`,
-      public_id: `${folder}/mock_${hash}`,
-    });
+    const { ext } = detectImageExtensionAndMime(bytes);
+    const cloudNameSafe = (account.cloud_name || "mock").replace(/[^a-zA-Z0-9_-]/g, "");
+    const filename = `${cloudNameSafe}_mock_${hash}.${ext}`;
+
+    await saveMockFile(bytes, folder, filename);
+
+    const origin = options?.reqOrigin || resolveRequestOrigin(options?.request);
+    const url = `${origin}/api/mock-storage/${folder}/${filename}`;
+    const public_id = `${folder}/mock_${hash}`;
+    return { url, public_id };
   }
 
   return new Promise<{ url: string; public_id: string }>((resolve, reject) => {

@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { allowLocalSeed } from '@/lib/server/localSeedGuard';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  return NextResponse.json({ error: 'manual_post_required' }, { status: 405, headers: { Allow: 'POST' } });
+}
+
+export async function POST(request: Request) {
+  if (!allowLocalSeed(request)) return NextResponse.json({ error: 'seed_disabled' }, { status: 403 });
   if (!db) {
     return NextResponse.json({ error: 'Firebase not initialized' }, { status: 500 });
   }

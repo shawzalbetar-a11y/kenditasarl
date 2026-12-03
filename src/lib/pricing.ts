@@ -581,7 +581,9 @@ export function calculateCustomProductPrice(params: {
             const upgradeLabel =
               pId === 'mug_full_wrap'
                 ? (locale === 'tr' ? '360° Çevre Baskı Farkı' : locale === 'en' ? '360° Wrap Upgrade' : 'ترقية الطباعة البانورامية 360°')
-                : (locale === 'tr' ? 'Büyük Baskı Farkı' : locale === 'en' ? 'A3 Size Upgrade' : 'ترقية مقاس A3');
+                : (isHatProduct || pId.startsWith('hat_'))
+                  ? (locale === 'tr' ? 'Özel Baskı Farkı' : locale === 'en' ? 'Placement Upgrade' : 'ترقية موضع الطباعة')
+                  : (locale === 'tr' ? 'Büyük Baskı Farkı' : locale === 'en' ? 'A3 Size Upgrade' : 'ترقية مقاس A3');
             breakdown.push({
               id: `placement_${pId}`,
               type: 'placement',
@@ -682,11 +684,15 @@ export function calculateCustomProductPrice(params: {
       if (canon === 'back' && backList.length === 0) {
         const backCharge = isMugProduct
           ? (placementPrices.mug_back ?? (facePrices.back ?? 35))
-          : (placementPrices.full_back ?? placementPrices.back_collar ?? (facePrices.back ?? 35));
+          : isHatProduct
+            ? (placementPrices.hat_back_arch ?? (facePrices.back ?? 35))
+            : (placementPrices.full_back ?? placementPrices.back_collar ?? (facePrices.back ?? 35));
         if (backCharge > 0) {
           const backLabel = isMugProduct
             ? (locale === 'tr' ? 'Kupa Arka Yüz Baskısı' : locale === 'en' ? 'Mug Opposite Side Print' : 'طباعة الجهة المقابلة للكوب')
-            : (locale === 'tr' ? 'Arka Yüz Baskısı' : locale === 'en' ? 'Back Face Print' : 'طباعة الوجه الخلفي (الظهر)');
+            : isHatProduct
+              ? (locale === 'tr' ? 'Şapka Arka Yüz Baskısı' : locale === 'en' ? 'Hat Back Arch Print' : 'طباعة الجهة الخلفية للقبعة')
+              : (locale === 'tr' ? 'Arka Yüz Baskısı' : locale === 'en' ? 'Back Face Print' : 'طباعة الوجه الخلفي (الظهر)');
           breakdown.push({
             id: 'safety_net_back_face',
             type: 'extra_face',
@@ -696,10 +702,19 @@ export function calculateCustomProductPrice(params: {
           });
           totalExtra += backCharge;
         }
-      } else if (canon === 'left_shoulder' && !sleeveList.includes('left_sleeve')) {
-        const sleeveCharge = placementPrices.left_sleeve ?? (facePrices.left_shoulder ?? 20);
+      } else if (
+        canon === 'left_shoulder' &&
+        !sleeveList.includes('left_sleeve') &&
+        !sleeveList.includes('left_sleeve_hoodie') &&
+        !sleeveList.includes('hat_left_side')
+      ) {
+        const sleeveCharge = isHatProduct
+          ? (placementPrices.hat_left_side ?? (facePrices.left_shoulder ?? 25))
+          : (placementPrices.left_sleeve ?? (facePrices.left_shoulder ?? 20));
         if (sleeveCharge > 0) {
-          const sleeveLabel = locale === 'tr' ? 'Sol Kol Baskısı' : locale === 'en' ? 'Left Sleeve Print' : 'طباعة الكم الأيسر';
+          const sleeveLabel = isHatProduct
+            ? (locale === 'tr' ? 'Sol Yan Baskısı' : locale === 'en' ? 'Left Side Print' : 'طباعة الجانب الأيسر للقبعة')
+            : (locale === 'tr' ? 'Sol Kol Baskısı' : locale === 'en' ? 'Left Sleeve Print' : 'طباعة الكم الأيسر');
           breakdown.push({
             id: 'safety_net_left_sleeve',
             type: 'extra_face',
@@ -709,10 +724,19 @@ export function calculateCustomProductPrice(params: {
           });
           totalExtra += sleeveCharge;
         }
-      } else if (canon === 'right_shoulder' && !sleeveList.includes('right_sleeve')) {
-        const sleeveCharge = placementPrices.right_sleeve ?? (facePrices.right_shoulder ?? 20);
+      } else if (
+        canon === 'right_shoulder' &&
+        !sleeveList.includes('right_sleeve') &&
+        !sleeveList.includes('right_sleeve_hoodie') &&
+        !sleeveList.includes('hat_right_side')
+      ) {
+        const sleeveCharge = isHatProduct
+          ? (placementPrices.hat_right_side ?? (facePrices.right_shoulder ?? 25))
+          : (placementPrices.right_sleeve ?? (facePrices.right_shoulder ?? 20));
         if (sleeveCharge > 0) {
-          const sleeveLabel = locale === 'tr' ? 'Sağ Kol Baskısı' : locale === 'en' ? 'Right Sleeve Print' : 'طباعة الكم الأيمن';
+          const sleeveLabel = isHatProduct
+            ? (locale === 'tr' ? 'Sağ Yan Baskısı' : locale === 'en' ? 'Right Side Print' : 'طباعة الجانب الأيمن للقبعة')
+            : (locale === 'tr' ? 'Sağ Kol Baskısı' : locale === 'en' ? 'Right Sleeve Print' : 'طباعة الكم الأيمن');
           breakdown.push({
             id: 'safety_net_right_sleeve',
             type: 'extra_face',
@@ -755,9 +779,19 @@ export function calculateCustomProductPrice(params: {
       const facePrice = typeof facePrices[faceKey] === 'number' ? facePrices[faceKey] : (facePrices.other || 20);
       if (facePrice > 0) {
         let faceLabel = locale === 'tr' ? 'Ek Yüz Baskısı' : locale === 'en' ? 'Extra Face Print' : 'طباعة وجه إضافي';
-        if (faceKey === 'back') faceLabel = locale === 'tr' ? 'Arka Yüz (Sırt)' : locale === 'en' ? 'Back Face' : 'طباعة الوجه الخلفي (الظهر)';
-        else if (faceKey === 'left_shoulder') faceLabel = locale === 'tr' ? 'Sol Kol / Omuz' : locale === 'en' ? 'Left Sleeve' : 'طباعة الكتف/الكم الأيسر';
-        else if (faceKey === 'right_shoulder') faceLabel = locale === 'tr' ? 'Sağ Kol / Omuz' : locale === 'en' ? 'Right Sleeve' : 'طباعة الكتف/الكم الأيمن';
+        if (faceKey === 'back') {
+          faceLabel = isHatProduct
+            ? (locale === 'tr' ? 'Şapka Arka Yüz' : locale === 'en' ? 'Hat Back Arch' : 'طباعة الجهة الخلفية للقبعة')
+            : (locale === 'tr' ? 'Arka Yüz (Sırt)' : locale === 'en' ? 'Back Face' : 'طباعة الوجه الخلفي (الظهر)');
+        } else if (faceKey === 'left_shoulder') {
+          faceLabel = isHatProduct
+            ? (locale === 'tr' ? 'Sol Yan' : locale === 'en' ? 'Left Side' : 'طباعة الجانب الأيسر للقبعة')
+            : (locale === 'tr' ? 'Sol Kol / Omuz' : locale === 'en' ? 'Left Sleeve' : 'طباعة الكتف/الكم الأيسر');
+        } else if (faceKey === 'right_shoulder') {
+          faceLabel = isHatProduct
+            ? (locale === 'tr' ? 'Sağ Yan' : locale === 'en' ? 'Right Side' : 'طباعة الجانب الأيمن للقبعة')
+            : (locale === 'tr' ? 'Sağ Kol / Omuz' : locale === 'en' ? 'Right Sleeve' : 'طباعة الكتف/الكم الأيمن');
+        }
 
         breakdown.push({
           id: `face_${faceKey}`,
@@ -782,10 +816,21 @@ export function calculateCustomProductPrice(params: {
 
       if (facePrice > 0) {
         let faceLabel = locale === 'tr' ? 'Ek Yüz Baskısı' : locale === 'en' ? 'Extra Face' : 'وجه إضافي';
-        if (faceKey === 'back') faceLabel = locale === 'tr' ? 'Arka Yüz Baskısı' : locale === 'en' ? 'Back Face Print' : 'طباعة الوجه الخلفي (الظهر)';
-        else if (faceKey === 'left_shoulder') faceLabel = locale === 'tr' ? 'Sol Kol Baskısı' : locale === 'en' ? 'Left Sleeve Print' : 'طباعة الكتف/الكم الأيسر';
-        else if (faceKey === 'right_shoulder') faceLabel = locale === 'tr' ? 'Sağ Kol Baskısı' : locale === 'en' ? 'Right Sleeve Print' : 'طباعة الكتف/الكم الأيمن';
-        else if (faceKey === 'collar') faceLabel = locale === 'tr' ? 'Yaka Baskısı' : locale === 'en' ? 'Collar Print' : 'طباعة الياقة';
+        if (faceKey === 'back') {
+          faceLabel = isHatProduct
+            ? (locale === 'tr' ? 'Şapka Arka Yüz Baskısı' : locale === 'en' ? 'Hat Back Arch Print' : 'طباعة الجهة الخلفية للقبعة')
+            : (locale === 'tr' ? 'Arka Yüz Baskısı' : locale === 'en' ? 'Back Face Print' : 'طباعة الوجه الخلفي (الظهر)');
+        } else if (faceKey === 'left_shoulder') {
+          faceLabel = isHatProduct
+            ? (locale === 'tr' ? 'Sol Yan Baskısı' : locale === 'en' ? 'Left Side Print' : 'طباعة الجانب الأيسر للقبعة')
+            : (locale === 'tr' ? 'Sol Kol Baskısı' : locale === 'en' ? 'Left Sleeve Print' : 'طباعة الكتف/الكم الأيسر');
+        } else if (faceKey === 'right_shoulder') {
+          faceLabel = isHatProduct
+            ? (locale === 'tr' ? 'Sağ Yan Baskısı' : locale === 'en' ? 'Right Side Print' : 'طباعة الجانب الأيمن للقبعة')
+            : (locale === 'tr' ? 'Sağ Kol Baskısı' : locale === 'en' ? 'Right Sleeve Print' : 'طباعة الكتف/الكم الأيمن');
+        } else if (faceKey === 'collar') {
+          faceLabel = locale === 'tr' ? 'Yaka Baskısı' : locale === 'en' ? 'Collar Print' : 'طباعة الياقة';
+        }
 
         breakdown.push({
           id: `face_${faceKey}`,

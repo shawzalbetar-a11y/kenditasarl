@@ -23,6 +23,7 @@ export async function GET(request: Request) {
     const drafts = await Promise.all(
       snap.docs.map(async (d) => {
         const data = d.data();
+        if(new URL(request.url).searchParams.has('summary'))return {id:d.id,title:data.title,status:data.status,slug:data.slug};
         const itemsSnap = await d.ref.collection("items").get();
         const items = itemsSnap.docs.map((itemDoc) => itemDoc.data());
         return {
@@ -76,8 +77,8 @@ export async function POST(request: Request) {
       masterDesignId: body.masterDesignId,
       masterRevision: body.masterRevision || 1,
       masterRevisionHash: body.masterRevisionHash,
-      status: body.status || "draft",
-      items: body.items || [],
+      status: "draft",
+      items: Array.isArray(body.items)?body.items.map((item:any)=>({...item,bundleId:id})):[],
       createdAt: existing.exists ? existing.data()?.createdAt : now,
       updatedAt: now,
     });
@@ -91,6 +92,16 @@ export async function POST(request: Request) {
 
     // Save bundle document and its items subcollection atomically
     await db.runTransaction(async (tx) => {
+      const current=await tx.get(bundleRef);
+      if(current.exists && (current.get('studioVersion')===2 || current.get('userId')!==uid || !['draft','ready'].includes(current.get('status')))) throw Error('BUNDLE_LOCKED');
+      const master=await tx.get(db.collection('master_designs').doc(parsed.data.masterDesignId));
+      if(!master.exists || master.get('userId')!==uid) throw Error('FORBIDDEN');
+      if(master.get('revision')!==parsed.data.masterRevision || master.get('revisionHash')!==parsed.data.masterRevisionHash) throw Error('STALE_MASTER_REVISION');
+      const oldItems=await tx.get(bundleRef.collection('items'));
+      const nextIds=new Set(parsed.data.items.map(i=>i.id));
+      if(nextIds.size!==parsed.data.items.length) throw Error('DUPLICATE_ITEM');
+      for(const doc of oldItems.docs)if(!nextIds.has(doc.id))tx.delete(doc.ref);
+
       tx.set(bundleRef, {
         id: parsed.data.id,
         userId: parsed.data.userId,
@@ -101,6 +112,7 @@ export async function POST(request: Request) {
         masterRevision: parsed.data.masterRevision,
         masterRevisionHash: parsed.data.masterRevisionHash,
         status: parsed.data.status,
+        itemCount: parsed.data.items.length,
         createdAt: parsed.data.createdAt,
         updatedAt: parsed.data.updatedAt,
       });

@@ -250,6 +250,131 @@ export function resizeRectWithHandle(
 }
 
 /**
+ * Computes integer pixel dimensions (width, height) within [minSize, maxWidth] x [minSize, maxHeight]
+ * that minimize aspect-ratio deviation against `targetAspectRatio = physicalWidthCm / physicalHeightCm`.
+ * Searches a small symmetric integer neighborhood around the ideal width so integer pixel contracts
+ * (0.1% aspect ratio gate) are satisfied mathematically without modifying fixed physical cm.
+ */
+export function fitAspectIntegerRect(
+  desiredWidth: number,
+  desiredHeight: number,
+  targetAspectRatio: number,
+  maxWidth: number,
+  maxHeight: number,
+  minSize: number = 20
+): { width: number; height: number } {
+  const safeMaxW = Math.max(1, Math.floor(maxWidth));
+  const safeMaxH = Math.max(1, Math.floor(maxHeight));
+  const safeMin = Math.min(Math.max(1, Math.round(minSize)), safeMaxW, safeMaxH);
+  const ratio = Number.isFinite(targetAspectRatio) && targetAspectRatio > 0
+    ? targetAspectRatio
+    : desiredWidth > 0 && desiredHeight > 0
+      ? desiredWidth / desiredHeight
+      : 1;
+
+  // Clamp starting width to both width bounds and the max width feasible given maxHeight * ratio
+  const maxFeasibleW = Math.min(safeMaxW, Math.floor(safeMaxH * ratio));
+  const minFeasibleW = Math.max(safeMin, Math.ceil(safeMin * ratio));
+  const loBound = Math.min(minFeasibleW, safeMaxW);
+  const hiBound = Math.max(loBound, maxFeasibleW);
+
+  let baseW = Math.round(
+    Number.isFinite(desiredWidth) && desiredWidth > 0
+      ? desiredWidth
+      : Number.isFinite(desiredHeight) && desiredHeight > 0
+        ? desiredHeight * ratio
+        : safeMin
+  );
+  baseW = Math.max(loBound, Math.min(baseW, hiBound));
+
+  let bestW = baseW;
+  let bestH = Math.max(safeMin, Math.min(Math.round(baseW / ratio), safeMaxH));
+  let bestErr = Math.abs(ratio / (bestW / bestH) - 1);
+  let bestDist = 0;
+
+  const searchLo = Math.max(loBound, baseW - 12);
+  const searchHi = Math.min(hiBound, baseW + 12);
+  for (let w = searchLo; w <= searchHi; w++) {
+    const idealH = w / ratio;
+    for (const hCand of [Math.floor(idealH), Math.ceil(idealH)]) {
+      if (hCand < safeMin || hCand > safeMaxH) continue;
+      const err = Math.abs(ratio / (w / hCand) - 1);
+      const dist = Math.abs(w - baseW);
+      if (err < bestErr - 1e-9 || (Math.abs(err - bestErr) <= 1e-9 && dist < bestDist)) {
+        bestW = w;
+        bestH = hCand;
+        bestErr = err;
+        bestDist = dist;
+      }
+    }
+  }
+
+  return { width: bestW, height: bestH };
+}
+
+/**
+ * Proportions-locked resize across all 8 handles while anchoring the opposite edge/corner
+ * and solving clean integer pixel bounds inside [0, 0, nativeWidth, nativeHeight].
+ */
+export function resizeRectAspectLocked(
+  initialRect: Rect,
+  handle: ResizeHandle,
+  deltaXNative: number,
+  deltaYNative: number,
+  nativeWidth: number,
+  nativeHeight: number,
+  aspectRatio: number,
+  minWidth: number = 20,
+  minHeight: number = 20
+): Rect {
+  const ratio = Number.isFinite(aspectRatio) && aspectRatio > 0
+    ? aspectRatio
+    : initialRect.width / Math.max(1, initialRect.height);
+  const free = resizeRectWithHandle(
+    initialRect,
+    handle,
+    deltaXNative,
+    deltaYNative,
+    nativeWidth,
+    nativeHeight,
+    minWidth,
+    minHeight
+  );
+
+  const initialRight = initialRect.x + initialRect.width;
+  const initialBottom = initialRect.y + initialRect.height;
+
+  const useHeightDriver = handle === 'n' || handle === 's';
+  const rawW = useHeightDriver ? free.height * ratio : free.width;
+  const rawH = useHeightDriver ? free.height : free.width / ratio;
+
+  const availW = handle.includes('w') ? initialRight : handle.includes('e') ? nativeWidth - initialRect.x : nativeWidth;
+  const availH = handle.includes('n') ? initialBottom : handle.includes('s') ? nativeHeight - initialRect.y : nativeHeight;
+
+  const fitted = fitAspectIntegerRect(rawW, rawH, ratio, availW, availH, Math.min(minWidth, minHeight));
+
+  let x = initialRect.x;
+  let y = initialRect.y;
+
+  if (handle.includes('w')) {
+    x = initialRight - fitted.width;
+  } else if (handle === 'n' || handle === 's') {
+    x = initialRect.x + (initialRect.width - fitted.width) / 2;
+  }
+
+  if (handle.includes('n')) {
+    y = initialBottom - fitted.height;
+  } else if (handle === 'e' || handle === 'w') {
+    y = initialRect.y + (initialRect.height - fitted.height) / 2;
+  }
+
+  x = Math.max(0, Math.min(Math.round(x), nativeWidth - fitted.width));
+  y = Math.max(0, Math.min(Math.round(y), nativeHeight - fitted.height));
+
+  return { x, y, width: fitted.width, height: fitted.height };
+}
+
+/**
  * Converts pixel dimensions to physical centimeters based on target DPI.
  * Formula: cm = (pixels * 2.54) / DPI
  */

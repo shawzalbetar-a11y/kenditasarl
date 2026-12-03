@@ -33,7 +33,7 @@ export default async function TshirtsPage({ params: { locale } }: { params: { lo
   const products = await getTshirts();
 
   return (
-    <CategoryClient 
+    <CategoryClient category="tshirts" 
       initialProducts={products}
       categoryTitle={t('tshirtsTitle')}
       categoryDesc={t('tshirtsDesc')}

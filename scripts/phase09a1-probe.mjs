@@ -1,0 +1,17 @@
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+const req = createRequire(new URL('../tests/firestore/package.json', import.meta.url));
+const { chromium } = req('playwright-core');
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+await page.route('**/*', route => /^(localhost|127\.0\.0\.1)$/.test(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
+page.on('pageerror', e => console.log('ERROR', e.message.slice(0,250)));
+page.on('console', e => { if(e.type()==='error')console.log('CONSOLE',e.text().slice(0,400)); });
+await page.goto(`${process.argv[2] || 'http://localhost:3101'}/tr/design-studio/phase09a1-mugs`, { timeout: 120000 });
+await page.waitForSelector('canvas', { timeout: 20000 }).catch(async e => { console.log(e.message); console.log(await page.locator('body').innerText()); });
+await page.waitForTimeout(2000);
+fs.writeFileSync('docs/phase09a1/probe.txt', await page.locator('body').innerText());
+console.log(await page.locator('button:visible').evaluateAll(bs => bs.map(b => ({text:b.textContent,title:b.title,test:b.dataset.testid})).filter(b=>b.text||b.title)));
+console.log('CANVASES',await page.locator('canvas').evaluateAll(es=>es.map(e=>({class:e.className,box:e.getBoundingClientRect().toJSON(),style:e.getAttribute('style')}))));
+await page.screenshot({path:'docs/phase09a1/before-studio.png'});
+await browser.close();

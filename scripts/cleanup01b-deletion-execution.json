@@ -1,0 +1,65 @@
+{
+  "timestamp": "2026-11-22T22:29:23.472Z",
+  "totalAttempted": 8,
+  "totalDeleted": 8,
+  "hasError": false,
+  "allEightRemoved": true,
+  "results": [
+    {
+      "target": "D:\\kenditasarl\\.next-phase09a1-09a2-after",
+      "name": ".next-phase09a1-09a2-after",
+      "status": "DELETED_AND_VERIFIED",
+      "elapsedMs": 345,
+      "verifiedGone": true
+    },
+    {
+      "target": "D:\\kenditasarl\\.next-phase09a1-09a2-before",
+      "name": ".next-phase09a1-09a2-before",
+      "status": "DELETED_AND_VERIFIED",
+      "elapsedMs": 323,
+      "verifiedGone": true
+    },
+    {
+      "target": "D:\\kenditasarl\\.next-phase09a1-09a2-dev",
+      "name": ".next-phase09a1-09a2-dev",
+      "status": "DELETED_AND_VERIFIED",
+      "elapsedMs": 303,
+      "verifiedGone": true
+    },
+    {
+      "target": "D:\\kenditasarl\\.next-phase09a1-09a2-final",
+      "name": ".next-phase09a1-09a2-final",
+      "status": "DELETED_AND_VERIFIED",
+      "elapsedMs": 336,
+      "verifiedGone": true
+    },
+    {
+      "target": "D:\\kenditasarl\\.next-phase09a1-after",
+      "name": ".next-phase09a1-after",
+      "status": "DELETED_AND_VERIFIED",
+      "elapsedMs": 310,
+      "verifiedGone": true
+    },
+    {
+      "target": "D:\\kenditasarl\\.next-phase09a1-before",
+      "name": ".next-phase09a1-before",
+      "status": "DELETED_AND_VERIFIED",
+      "elapsedMs": 334,
+      "verifiedGone": true
+    },
+    {
+      "target": "D:\\kenditasarl\\.next-phase09a1-dev",
+      "name": ".next-phase09a1-dev",
+      "status": "DELETED_AND_VERIFIED",
+      "elapsedMs": 302,
+      "verifiedGone": true
+    },
+    {
+      "target": "D:\\kenditasarl\\.next-phase09a1-final",
+      "name": ".next-phase09a1-final",
+      "status": "DELETED_AND_VERIFIED",
+      "elapsedMs": 393,
+      "verifiedGone": true
+    }
+  ]
+}

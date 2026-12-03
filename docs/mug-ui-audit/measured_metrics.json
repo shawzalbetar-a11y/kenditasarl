@@ -1,0 +1,81 @@
+{
+  "mobile375_initial": {
+    "canvas": {
+      "w": 321,
+      "h": 132,
+      "top": 406
+    },
+    "stageWrapper": {
+      "w": 321,
+      "h": 132
+    },
+    "scrollContainer": {
+      "w": 357,
+      "h": 471
+    },
+    "stageBox": {
+      "w": 349,
+      "h": 194
+    }
+  },
+  "mobile375_selected": {
+    "canvas": {
+      "w": 321,
+      "h": 132,
+      "top": 416.5
+    },
+    "stageWrapper": {
+      "w": 321,
+      "h": 132
+    },
+    "inlineToolbar": {
+      "w": 349,
+      "h": 108
+    },
+    "mobileTextToolbar": {
+      "w": 375,
+      "h": 56
+    },
+    "stageBox": {
+      "w": 349,
+      "h": 173
+    }
+  },
+  "mobile375_single_front": {
+    "canvas": {
+      "w": 321,
+      "h": 213
+    },
+    "stageWrapper": {
+      "w": 321,
+      "h": 213
+    },
+    "aspectRatio": 1.507
+  },
+  "landscape812_initial": {
+    "canvas": {
+      "w": 280,
+      "h": 116
+    },
+    "stageWrapper": {
+      "w": 280,
+      "h": 116
+    },
+    "aspectRatio": 2.414
+  },
+  "desktop1280_initial": {
+    "canvas": {
+      "w": 169,
+      "h": 70
+    },
+    "stageWrapper": {
+      "w": 169,
+      "h": 70
+    },
+    "live3dPanel": {
+      "w": 262,
+      "h": 213
+    },
+    "aspectRatio": 2.414
+  }
+}

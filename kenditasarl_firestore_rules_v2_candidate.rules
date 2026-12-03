@@ -1,0 +1,77 @@
+// PROPOSED FIRESTORE SECURITY RULES ADDITIONS FOR PHONE CASE V2 & UNIVERSAL V2 (CASE-07 FINAL)
+// NOTE: Candidate file ONLY — NOT deployed automatically. Do NOT overwrite production rules without owner review.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Assumes existing helpers from firestore.rules:
+    // function isAdmin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    function isParentProductActive(productId) {
+      return get(/databases/$(database)/documents/products/$(productId)).data.is_active == true;
+    }
+
+    function isVariantPublished(productId, variantId) {
+      let v = get(/databases/$(database)/documents/products/$(productId)/variants/$(variantId)).data;
+      return v.status == 'published' && v.isActive == true;
+    }
+
+    match /products/{productId} {
+      // Active products readable publicly; inactive/draft products restricted to Admin SDK / isAdmin()
+      allow read: if resource.data.is_active == true || isAdmin();
+      allow write: if false;
+
+      // V1 & V2 Variants:
+      // - In V2, ONLY published & active variants under an active parent product are publicly readable.
+      // - V1 legacy variants without explicit `status` preserve `isActive != false` under an active parent.
+      match /variants/{variantId} {
+        allow read: if isAdmin() || (
+          isParentProductActive(productId) && (
+            (resource.data.status == 'published' && resource.data.isActive == true) ||
+            (!('status' in resource.data) && resource.data.isActive != false)
+          )
+        );
+        allow write: if false;
+
+        // Forward-compatible Universal sub-path if future categories store calibrations under variantId
+        match /calibrations/{revisionId} {
+          allow read: if isAdmin() || (
+            isParentProductActive(productId) &&
+            isVariantPublished(productId, variantId) &&
+            resource.data.approvalStatus == 'approved'
+          );
+          allow write: if false;
+        }
+      }
+
+      // V2 Calibrations under product:
+      // Strictly checks BOTH active parent product AND published variant in addition to approvalStatus == 'approved'.
+      // Recommended production pattern: lock to isAdmin() if hydration flows strictly through `/api/phone-cases/variant-geometry`.
+      match /calibrations/{revisionId} {
+        allow read: if isAdmin() || (
+          isParentProductActive(productId) &&
+          resource.data.approvalStatus == 'approved' &&
+          ('variantId' in resource.data) &&
+          isVariantPublished(productId, resource.data.variantId)
+        );
+        allow write: if false;
+      }
+
+      // V2 Pre-aggregated Catalog Models:
+      // Public Storefront reads allowed ONLY if parent product is active AND at least 1 variant is published.
+      match /catalog_models/{catalogModelId} {
+        allow read: if isAdmin() || (
+          isParentProductActive(productId) &&
+          resource.data.publishedCount > 0
+        );
+        allow write: if false;
+      }
+
+      // V2 Atomic Variant Uniqueness Locks (Server/Admin SDK internal only)
+      match /variant_keys/{keyId} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "name": "before-delayed-navigation",
+    "pass": true,
+    "busy": false,
+    "url": "http://localhost:3101/tr/design-studio/phase09a1-mugs?color=white&size=Standard&quantity=1&face=front",
+    "artificialRscDelayMs": 400
+  },
+  {
+    "name": "after-delayed-navigation",
+    "pass": true,
+    "busy": true,
+    "url": "http://localhost:3102/tr/design-studio/phase09a1-mugs?color=white&size=Standard&quantity=1&face=front",
+    "artificialRscDelayMs": 400
+  },
+  {
+    "name": "paid-fee-not-duplicated",
+    "pass": true,
+    "unit": 170,
+    "triple": 510,
+    "repeated": 510
+  },
+  {
+    "name": "direct-add-updated-quantity",
+    "pass": true,
+    "text": "KENDİN TASARLA\nTR\n3 adet matris seçimi uygulandı\nTam Çevre 360°\nTek Yüz\nÇift Yüz\n3D\nKontrol\nTest mugs\nStandard • Beyaz\n≤1cm\n≤1cm\nSol\nÖn Orta • Kulp Karşısı\nSağ\nGeri Al\nYinele\n100%\nGrafikler\nYükle\nMetin\nYerleşim\n4\nAdet\nKatmanlar\nTOPLAM:\n680 ₺\n4 Adet\n•\nBeyaz\nSepete Ekle\nÜrün Önizleme ve Tasarım Onayı\n\nBaskının kupa etrafındaki yerleşimini görmek için kupayı sürükleyerek çevirin\n\nKapasite:\nStandard\nBeyaz\nOtomatik Döndür\n360° incelemek için sağa veya sola sürükleyin\nSol\nTam Çevre Orta\nSağ\nKulp Tarafı\nToplam Tutar:\n170 ₺\nTasarımı Düzenlemeye Dön\nTasarımı Onayla ve Sepete Ekle"
+  }
+]

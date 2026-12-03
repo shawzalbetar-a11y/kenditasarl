@@ -710,7 +710,7 @@ export const PRINT_CONFIG: Record<string, GarmentPrintConfig> = {
           max: { widthCm: 7, heightCm: 5, widthInches: 2.76, heightInches: 1.97, pixelsAt300Dpi: { width: 827, height: 591 } }
         },
         canvasBox: { leftPercent: 35, topPercent: 40, maxWidthPercent: 28, maxHeightPercent: 18 },
-        supportedMethods: ['DTF']
+        supportedMethods: ['DTF', 'Sublimation']
       },
       {
         id: 'hat_right_side',
@@ -728,7 +728,7 @@ export const PRINT_CONFIG: Record<string, GarmentPrintConfig> = {
           max: { widthCm: 7, heightCm: 5, widthInches: 2.76, heightInches: 1.97, pixelsAt300Dpi: { width: 827, height: 591 } }
         },
         canvasBox: { leftPercent: 37, topPercent: 40, maxWidthPercent: 28, maxHeightPercent: 18 },
-        supportedMethods: ['DTF']
+        supportedMethods: ['DTF', 'Sublimation']
       },
       {
         id: 'hat_back_arch',
@@ -746,7 +746,7 @@ export const PRINT_CONFIG: Record<string, GarmentPrintConfig> = {
           max: { widthCm: 9, heightCm: 4, widthInches: 3.54, heightInches: 1.57, pixelsAt300Dpi: { width: 1063, height: 472 } }
         },
         canvasBox: { leftPercent: 34, topPercent: 38, maxWidthPercent: 32, maxHeightPercent: 16 },
-        supportedMethods: ['DTF']
+        supportedMethods: ['DTF', 'Sublimation']
       }
     ]
   },
@@ -874,14 +874,224 @@ export function isFaceMatching(targetFace?: string, currentFace?: string): boole
   const cf = currentFace.trim().toLowerCase();
   if (tf === cf) return true;
   if (
-    (tf === 'left' || tf === 'left_shoulder' || tf === 'left_sleeve') &&
-    (cf === 'left' || cf === 'left_shoulder' || cf === 'left_sleeve')
+    (tf === 'left' || tf === 'left_shoulder' || tf === 'left_sleeve' || tf === 'left_side') &&
+    (cf === 'left' || cf === 'left_shoulder' || cf === 'left_sleeve' || cf === 'left_side')
   ) return true;
   if (
-    (tf === 'right' || tf === 'right_shoulder' || tf === 'right_sleeve') &&
-    (cf === 'right' || cf === 'right_shoulder' || cf === 'right_sleeve')
+    (tf === 'right' || tf === 'right_shoulder' || tf === 'right_sleeve' || tf === 'right_side') &&
+    (cf === 'right' || cf === 'right_shoulder' || cf === 'right_sleeve' || cf === 'right_side')
   ) return true;
   return false;
+}
+
+/**
+ * Resolves a human-readable localized face name for Hats vs Apparel vs Mugs without changing internal face IDs.
+ */
+export function getLocalizedFaceLabel(
+  face: string,
+  productFamilyOrType: string = 'apparel',
+  locale: string = 'ar'
+): string {
+  const f = (face || '').trim().toLowerCase();
+  const isHat = productFamilyOrType === 'hat' || normalizeGarmentType(productFamilyOrType) === 'hat';
+  const isMug = productFamilyOrType === 'mug' || normalizeGarmentType(productFamilyOrType) === 'mug';
+  const isPhoneCase = productFamilyOrType === 'phone_case' || normalizeGarmentType(productFamilyOrType) === 'phone_case';
+
+  if (isPhoneCase) {
+    if (f === 'front') return locale === 'tr' ? 'Arka Yüzey' : locale === 'en' ? 'Case Back' : 'ظهر الكفر';
+    return face;
+  }
+
+  if (isHat) {
+    if (f === 'front') return locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front' : 'الأمام';
+    if (f === 'back') return locale === 'tr' ? 'Arka Yüz' : locale === 'en' ? 'Back' : 'الخلف';
+    if (f === 'right_shoulder' || f === 'right' || f === 'right_side') {
+      return locale === 'tr' ? 'Sağ Yan' : locale === 'en' ? 'Right Side' : 'الجانب الأيمن';
+    }
+    if (f === 'left_shoulder' || f === 'left' || f === 'left_side') {
+      return locale === 'tr' ? 'Sol Yan' : locale === 'en' ? 'Left Side' : 'الجانب الأيسر';
+    }
+    return face;
+  }
+
+  if (f === 'front') return locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front' : 'الواجهة الأمامية';
+  if (f === 'back') {
+    if (isMug) return locale === 'tr' ? 'Karşı Yüz' : locale === 'en' ? 'Opposite' : 'الجهة المقابلة';
+    return locale === 'tr' ? 'Arka Yüz' : locale === 'en' ? 'Back' : 'الجهة الخلفية';
+  }
+  if (f === 'right_shoulder' || f === 'right') {
+    return locale === 'tr' ? 'Sağ Kol' : locale === 'en' ? 'Right Sleeve' : 'الكتف الأيمن';
+  }
+  if (f === 'left_shoulder' || f === 'left') {
+    return locale === 'tr' ? 'Sol Kol' : locale === 'en' ? 'Left Sleeve' : 'الكتف الأيسر';
+  }
+  if (f === 'collar') return locale === 'tr' ? 'Yaka' : locale === 'en' ? 'Collar' : 'الياقة';
+  return face;
+}
+
+export interface ResolveProductPlacementsParams {
+  garmentType?: string;
+  config?: Record<string, any> | null;
+  rawImages?: any[];
+  availableFaces?: string[];
+  selectedColor?: string;
+  printMethod?: string;
+}
+
+function matchBlankImageForFace(
+  rawImages: any[] | undefined,
+  targetFace: string,
+  selectedColor?: string,
+  variantKey?: string,
+  modelId?: string,
+): any | undefined {
+  if (!Array.isArray(rawImages) || rawImages.length === 0) return undefined;
+  const blankImages = rawImages.filter(
+    (img) => img && typeof img === 'object' && img.type === 'blank' && isFaceMatching(img.face, targetFace) && img.url
+  );
+  if (blankImages.length === 0) return undefined;
+  if (variantKey) {
+    const vkNorm = variantKey.trim().toLowerCase();
+    const byKey = blankImages.find((img) => String(img.variantKey || '').trim().toLowerCase() === vkNorm);
+    if (byKey) return byKey;
+  }
+  const pool = modelId
+    ? blankImages.filter((img) => !img.modelId || img.modelId === modelId)
+    : blankImages;
+  const scopedPool = pool.length > 0 ? pool : blankImages;
+  if (selectedColor) {
+    const c = selectedColor.trim().toLowerCase();
+    const colorMatched = scopedPool.find((img) => {
+      const candidates = [img.colorHex, img.color, img.colorName, img.colorName_ar, img.colorName_tr, img.colorName_en]
+        .filter(Boolean)
+        .map((v: string) => String(v).trim().toLowerCase());
+      return candidates.includes(c);
+    });
+    if (colorMatched) return colorMatched;
+  }
+  return scopedPool[0];
+}
+
+function resolveFaceConfigEntry(config: Record<string, any> | null | undefined, targetFace: string): any | undefined {
+  const faces = config?.faces;
+  if (!faces || typeof faces !== 'object') return undefined;
+  if (faces[targetFace]) return faces[targetFace];
+  const matchedKey = Object.keys(faces).find((k) => isFaceMatching(k, targetFace));
+  return matchedKey ? faces[matchedKey] : undefined;
+}
+
+function hasValidAreaBounds(area: any): boolean {
+  return !!(area && Number(area.width) > 0 && Number(area.height) > 0);
+}
+
+/**
+ * Resolves the actual Admin-enabled & calibrated print placements for a product,
+ * supporting both v1 front-only hats and HAT-02 4-face calibrated hats.
+ */
+export function resolveProductPlacements(params: ResolveProductPlacementsParams): PlacementSpec[] {
+  const { garmentType, config, rawImages, availableFaces, selectedColor, printMethod } = params;
+  const normalizedType = normalizeGarmentType(garmentType || config?.garmentType || config?.productType);
+  const allCatalog = (PRINT_CONFIG[normalizedType] || PRINT_CONFIG.tshirt).placements;
+
+  if (normalizedType !== 'hat') {
+    const allowed: string[] | undefined = Array.isArray(config?.allowedPlacements) ? config.allowedPlacements : undefined;
+    if (allowed && allowed.length > 0) {
+      return allCatalog.filter((p) => allowed.includes(p.id));
+    }
+    return allCatalog;
+  }
+
+  const allowed: string[] | undefined = Array.isArray(config?.allowedPlacements) ? config.allowedPlacements : undefined;
+  const geometries = config?.image_geometries ? Object.values(config.image_geometries) : [];
+  const strategy = String(config?.printStrategy || '').toLowerCase();
+  const allowedMethods: string[] | undefined = Array.isArray(config?.allowedPrintMethods)
+    ? config.allowedPrintMethods
+    : undefined;
+
+  return allCatalog.filter((spec) => {
+    const faceCfg = resolveFaceConfigEntry(config, spec.targetFace);
+    if (faceCfg?.enabled === false) return false;
+
+    const blankImg = matchBlankImageForFace(rawImages, spec.targetFace, selectedColor);
+    const hasFaceInStudio =
+      !availableFaces ||
+      availableFaces.length === 0 ||
+      availableFaces.some((af) => isFaceMatching(af, spec.targetFace));
+    const hasBlankMockup = blankImg ? true : (!rawImages || rawImages.length === 0 ? hasFaceInStudio : false);
+    if (!hasBlankMockup || !hasFaceInStudio) return false;
+
+    const geomEntry: any = blankImg
+      ? geometries.find(
+          (g: any) => (blankImg.id && g?.imageId === blankImg.id) || (blankImg.url && g?.imageUrl === blankImg.url)
+        )
+      : geometries.find((g: any) => isFaceMatching(g?.faceId, spec.targetFace));
+    const calibratedEntry = config?.calibratedPlacements?.[spec.id];
+    const hasCalibration =
+      hasValidAreaBounds(blankImg?.printArea) ||
+      hasValidAreaBounds(geomEntry?.printArea) ||
+      hasValidAreaBounds(calibratedEntry) ||
+      hasValidAreaBounds(faceCfg?.printArea);
+    if (!hasCalibration) return false;
+
+    const isExplicitlyAllowed = !allowed || allowed.length === 0 || allowed.includes(spec.id);
+    const isAdminEnabledCalibratedFace = faceCfg?.enabled === true && hasCalibration && hasBlankMockup;
+    if (!isExplicitlyAllowed && !isAdminEnabledCalibratedFace) return false;
+
+    if (printMethod) {
+      const normalizedMethod = /sublim|süblim/i.test(printMethod) ? 'Sublimation' : 'DTF';
+      if (spec.supportedMethods && spec.supportedMethods.length > 0 && !spec.supportedMethods.includes(normalizedMethod as any)) {
+        return false;
+      }
+      if (allowedMethods && allowedMethods.length > 0 && !allowedMethods.includes(normalizedMethod)) {
+        return false;
+      }
+      if (strategy !== 'customer_choice' && faceCfg?.printArea?.printMethod) {
+        const faceMethod = /sublim|süblim/i.test(faceCfg.printArea.printMethod) ? 'Sublimation' : 'DTF';
+        if (faceMethod !== normalizedMethod) return false;
+      }
+    }
+
+    return true;
+  });
+}
+
+/**
+ * Resolves the saved Admin physical dimensions (cm) for a placement, matching image_geometries -> calibratedPlacements -> face config -> recommended.
+ */
+export function resolvePlacementDisplayDimensions(
+  spec: PlacementSpec,
+  config?: Record<string, any> | null,
+  rawImages?: any[],
+  selectedColor?: string,
+  variantKey?: string,
+  modelId?: string,
+): { widthCm: number; heightCm: number } {
+  const blankImg = matchBlankImageForFace(rawImages, spec.targetFace, selectedColor, variantKey, modelId);
+  const geometries = config?.image_geometries ? Object.values(config.image_geometries) : [];
+  const geomEntry: any = blankImg
+    ? geometries.find(
+        (g: any) =>
+          ((blankImg.id && g?.imageId === blankImg.id) || (blankImg.url && g?.imageUrl === blankImg.url)) &&
+          (!modelId || !g?.modelId || g.modelId === modelId) &&
+          (!variantKey || !g?.variantKey || String(g.variantKey).toLowerCase() === variantKey.toLowerCase()),
+      )
+    : undefined;
+  const pa = geomEntry?.printArea || blankImg?.printArea;
+  if (pa?.physicalWidthCm > 0 && pa?.physicalHeightCm > 0) {
+    return { widthCm: pa.physicalWidthCm, heightCm: pa.physicalHeightCm };
+  }
+  const faceCfg = resolveFaceConfigEntry(config, spec.targetFace);
+  if (faceCfg?.printArea?.physicalWidthCm > 0 && faceCfg?.printArea?.physicalHeightCm > 0) {
+    return { widthCm: faceCfg.printArea.physicalWidthCm, heightCm: faceCfg.printArea.physicalHeightCm };
+  }
+  const cal = config?.calibratedPlacements?.[spec.id];
+  if (cal?.physicalWidthCm > 0 && cal?.physicalHeightCm > 0) {
+    return { widthCm: cal.physicalWidthCm, heightCm: cal.physicalHeightCm };
+  }
+  return {
+    widthCm: spec.dimensions.recommended.widthCm,
+    heightCm: spec.dimensions.recommended.heightCm,
+  };
 }
 
 /**
@@ -933,4 +1143,26 @@ export function placementToNativeRect(
 }
 
 export { STANDARD_GARMENT_L_METRICS } from './garmentNormalizer';
+
+export const HAT_FACE_TO_PLACEMENT: Record<'front' | 'back' | 'right_shoulder' | 'left_shoulder', string> = {
+  front: 'hat_front_crown',
+  back: 'hat_back_arch',
+  right_shoulder: 'hat_right_side',
+  left_shoulder: 'hat_left_side',
+};
+
+export function getHatPlacementForFace(faceId?: string | null): string | null {
+  if (!faceId) return null;
+  if (isFaceMatching('front', faceId)) return HAT_FACE_TO_PLACEMENT.front;
+  if (isFaceMatching('back', faceId)) return HAT_FACE_TO_PLACEMENT.back;
+  if (isFaceMatching('right_shoulder', faceId)) return HAT_FACE_TO_PLACEMENT.right_shoulder;
+  if (isFaceMatching('left_shoulder', faceId)) return HAT_FACE_TO_PLACEMENT.left_shoulder;
+  return null;
+}
+
+export function getHatFaceForPlacement(placementId?: string | null): 'front' | 'back' | 'right_shoulder' | 'left_shoulder' | null {
+  if (!placementId) return null;
+  const entry = Object.entries(HAT_FACE_TO_PLACEMENT).find(([, pid]) => pid === placementId);
+  return (entry?.[0] as 'front' | 'back' | 'right_shoulder' | 'left_shoulder') ?? null;
+}
 

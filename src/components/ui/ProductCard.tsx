@@ -1,5 +1,6 @@
 "use client";
 
+import {SetIndicator} from '@/components/discovery/Collections';
 import { useTranslations } from 'next-intl';
 import { Heart, Share2, Edit2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -97,7 +98,7 @@ export default function ProductCard({ id, title, price, imageUrl, adminBanner }:
   return (
     <>
       <div className="group relative w-full max-w-sm rounded-2xl bg-white border border-border/50 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
-        {/* Top Badges / Banners */}
+        {isBlankCustomizable&&new URLSearchParams(queryPart).get('type')!=='ready'&&<div className="absolute start-3 top-14 z-10"><SetIndicator id={baseId} color={new URLSearchParams(queryPart).get('color')} variant={new URLSearchParams(queryPart).get('variantId')}/></div>}
         <div className="absolute top-4 start-4 z-10 flex flex-col gap-2">
           {isBlankCustomizable ? (
             <span className="text-white text-xs font-bold px-3 py-1 rounded-full shadow-md uppercase bg-gradient-to-r from-purple-600 to-indigo-600">
@@ -139,9 +140,9 @@ export default function ProductCard({ id, title, price, imageUrl, adminBanner }:
         {/* Product Image */}
         <Link href={productHref} className="relative aspect-[4/5] w-full overflow-hidden bg-zinc-100 block">
           <img
-            src={imageUrl}
+            loading="lazy" src={imageUrl}
             alt={title}
-            className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700 ease-in-out"
+            className="object-cover w-full h-full motion-safe:group-hover:scale-105 motion-safe:transition-transform duration-200 ease-out"
           />
         </Link>
 
@@ -158,7 +159,7 @@ export default function ProductCard({ id, title, price, imageUrl, adminBanner }:
             <Link 
               href={productHref}
               className={cn(
-                "w-full flex items-center justify-center gap-2 text-white py-3 px-4 rounded-xl font-bold transition-all hover:-translate-y-1 shadow-md hover:shadow-lg",
+                "w-full flex items-center justify-center gap-2 text-white py-3 px-4 rounded-xl font-bold transition-all motion-safe:hover:-translate-y-1 shadow-md hover:shadow-lg",
                 isBlankCustomizable 
                   ? "bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700" 
                   : "bg-[var(--color-primary)] hover:bg-opacity-90"

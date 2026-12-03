@@ -1,0 +1,148 @@
+{
+  "manifest_version": "1.0.0",
+  "phase": "08C.6",
+  "timestamp": "2026-11-21T15:05:00+03:00",
+  "environment": {
+    "node_version": "v24.20.0",
+    "os": "win32",
+    "shell": "powershell"
+  },
+  "repositories": {
+    "store": {
+      "path": "D:\\kenditasarl",
+      "git_head": "f5638922957d2ce847f0e597fed4101392933373",
+      "lockfile_sha256": "ac23b727096ccb1cb28d7dda566545301754f2c86b20f995326f05cddfd39848",
+      "dependencies": {
+        "next": "14.2.5",
+        "react": "18.3.1",
+        "react-dom": "18.3.1",
+        "fabric": "5.3.0",
+        "sharp": "0.35.3",
+        "next-intl": "3.17.2",
+        "lucide-react": "0.428.0",
+        "firebase": "10.12.5",
+        "firebase-admin": "12.3.1"
+      },
+      "uncommitted_changes": {
+        "modified_tracked": [
+          ".gitignore",
+          "messages/ar.json",
+          "messages/en.json",
+          "messages/tr.json",
+          "next.config.mjs",
+          "scripts/dev-isolated.mjs",
+          "src/app/[locale]/cart/page.tsx",
+          "src/app/[locale]/design-studio/[[...productId]]/page.tsx",
+          "src/app/[locale]/layout.tsx",
+          "src/app/[locale]/order-confirmation/[orderId]/page.tsx",
+          "src/app/api/upload/route.ts",
+          "src/components/editor/AssetGalleryModal.tsx",
+          "src/components/editor/FabricCanvas.tsx",
+          "src/components/editor/Mug3DPreviewModal.tsx",
+          "src/components/editor/Mug3DStage.tsx",
+          "src/components/editor/MugStudioControls.tsx",
+          "src/components/editor/MultiVariantMatrixModal.tsx",
+          "src/components/editor/ProductSelector.tsx",
+          "src/components/editor/UserMediaSidebar.tsx",
+          "src/components/editor/ValidationModal.tsx",
+          "src/components/editor/tools/LayerPanel.tsx",
+          "src/components/editor/tools/MobileTextToolbar.tsx",
+          "src/components/editor/tools/TextTools.tsx",
+          "src/components/layout/Footer.tsx",
+          "src/components/layout/Header.tsx",
+          "src/lib/categoryTranslations.ts",
+          "src/lib/productStudioProfile.ts",
+          "src/lib/server/checkout.ts",
+          "src/lib/server/checkoutArt.ts",
+          "src/lib/server/cloudinaryServer.ts",
+          "src/lib/uploadCustomerImage.ts"
+        ],
+        "untracked_new": [
+          "docs/mug-mobile-ui-handoff/",
+          "public/images/stickers/",
+          "scratch/",
+          "src/app/[locale]/design-studio/[[...productId]]/layout.tsx",
+          "src/app/api/mock-storage/",
+          "src/components/editor/AssetPreviewImage.tsx",
+          "src/components/editor/MobileMugActionDeck.tsx",
+          "src/components/editor/MobileMugBottomControls.tsx",
+          "src/components/editor/MobileMugControlsDrawer.tsx",
+          "src/components/editor/MobileMugGraphicsDrawer.tsx",
+          "src/components/editor/MobileMugLayersDrawer.tsx",
+          "src/components/editor/MobileMugPlacementDrawer.tsx",
+          "src/components/editor/MobileMugStudioHeader.tsx",
+          "src/components/editor/MobileMugTextDrawer.tsx",
+          "src/components/editor/MobileMugUploadDrawer.tsx",
+          "src/lib/server/mockStorage.ts"
+        ]
+      }
+    },
+    "admin": {
+      "path": "D:\\kenditasarl\\kenditasarl-admin",
+      "git_head": "ccc56e2b23b800846d9151006cd4d124874422f0",
+      "lockfile_sha256": "f189d329f6e5d6709de90286da796e903fb33a1325126d86cd819b0a4081908f",
+      "dependencies": {
+        "next": "16.3.0",
+        "react": "19.2.8",
+        "react-dom": "19.2.8",
+        "sharp": "0.35.3",
+        "jszip": "3.10.1",
+        "firebase": "10.12.5",
+        "firebase-admin": "12.3.1"
+      },
+      "uncommitted_changes": {
+        "modified_tracked": [
+          "src/app/(admin)/orders/[id]/page.tsx",
+          "src/app/api/upload/route.ts",
+          "src/lib/production-job.ts",
+          "src/lib/production-renderer.ts",
+          "src/lib/server/cloudinaryServer.ts"
+        ],
+        "untracked_new": [
+          "public/images/stickers/",
+          "src/app/api/mock-storage/",
+          "src/lib/server/mockStorage.ts"
+        ]
+      }
+    }
+  },
+  "technical_verifications": {
+    "three_d_engine": {
+      "type": "native_canvas_2d_cylindrical_slicing",
+      "three_js_installed": false,
+      "webgl_context_used": false,
+      "renderer_file": "src/components/editor/Mug3DStage.tsx",
+      "rendering_algorithm": "1px vertical strip geometric perspective projection with aspect-locked UV coordinate mapping and radial ceramic lighting",
+      "performance_claims_corrected": "Unverified 60 FPS and 600KB bundle saving claims retracted; engine is lightweight native 2D canvas without external 3D libraries"
+    },
+    "rollback_and_feature_flags": {
+      "runtime_kill_switch_exists": false,
+      "flag_next_public_enable_mug_studio_v2_exists": false,
+      "legacy_editor_preserved": false,
+      "realistic_rollback_mechanism": "Cloud hosting deployment rollback (Vercel / Cloud Run instant rollback to previous container/build) and Git commit revert"
+    },
+    "auth_onboarding": {
+      "google_linking_mandatory_for_phone_auth": false,
+      "email_completion_without_google_possible": true,
+      "phone_number_mandatory_for_google_auth": true,
+      "modal_dismissal_triggers_signout": true,
+      "local_draft_preserved_in_memory_and_storage": true,
+      "real_device_verification_status": "NOT_TESTED"
+    },
+    "checkout_and_payments": {
+      "supported_payment_methods": ["cod"],
+      "third_party_gateways_configured": false,
+      "payment_status_default": "pending_cod"
+    }
+  },
+  "acceptance_decisions": {
+    "LOCAL_FUNCTIONAL_BASELINE": "PASS",
+    "SOURCE_SNAPSHOT_TRACEABILITY": "BLOCKED",
+    "THREE_D_ENGINE_DOCUMENTATION": "PASS",
+    "ROLLBACK_PLAN_VALIDITY": "PASS",
+    "AUTH_ONBOARDING_READINESS": "NOT_TESTED",
+    "STAGING_CONFIGURATION_READINESS": "PASS",
+    "REAL_DEVICE_QA": "NOT_TESTED",
+    "PRODUCTION_DEPLOYMENT_APPROVED": "BLOCKED"
+  }
+}

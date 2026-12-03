@@ -23,7 +23,7 @@ export function editorFrame(surface: string, panorama: boolean, width: number, h
   const frame: EditorFrame = {version: 1, surface: panorama ? "mug_full_wrap" : surface,
     space: panorama ? "STANDALONE_SURFACE" : "FULL_MOCKUP_NATIVE", width, height, templateRevision: revision};
   if (panorama && (width !== 1840 || height !== 760)) return null;
-  if (loaded !== undefined && canonicalJson(loaded) !== canonicalJson(frame)) return null;
+  if (loaded != null && canonicalJson(loaded) !== canonicalJson(frame)) return null;
   return frame;
 }
 
@@ -49,10 +49,23 @@ export function faceCoordinates(frame: EditorFrame, config: any, family: string,
       widthCm: positive(b?.calibratedWidthCm ?? freeCalibration?.physicalWidthCm ?? (sameArea ? area.physicalWidthCm : null)),
       heightCm: positive(b?.calibratedHeightCm ?? freeCalibration?.physicalHeightCm ?? (sameArea ? area.physicalHeightCm : null))};
   });
+  const resolvedMethod = method || area.printMethod || null;
+  const methodMirror =
+    resolvedMethod && area.mirrorByMethod && typeof area.mirrorByMethod === "object"
+      ? area.mirrorByMethod[resolvedMethod]
+      : undefined;
   const flip = area.mirrorHorizontal;
+  const mirror =
+    methodMirror === "NONE" || methodMirror === "OUTPUT_HORIZONTAL"
+      ? methodMirror
+      : area.mirrorMode === "NONE" || area.mirrorMode === "OUTPUT_HORIZONTAL"
+        ? area.mirrorMode
+        : typeof flip === "boolean"
+          ? (flip ? "OUTPUT_HORIZONTAL" : "NONE")
+          : null;
   return {frame, referenceFace: face, placements,
-    targetDPI: positive(area.targetDPI), printMethod: method || area.printMethod || null,
-    mirror: typeof flip === "boolean" ? (flip ? "OUTPUT_HORIZONTAL" : "NONE") : null};
+    targetDPI: positive(area.targetDPI), printMethod: resolvedMethod,
+    mirror};
 }
 
 
@@ -96,7 +109,7 @@ export function serializeEditorFace(json: Record<string, any>, surface: {
     height: surface.panorama ? 760 : surface.nativeHeight};
   delete saved.coordinates;
   if (surface.panorama) saved.mugPanoramaSheet = true;
-  if (surface.canvasWidth !== saved.width || surface.canvasHeight !== saved.height) return saved;
+  if (Math.abs(surface.canvasWidth - saved.width) > 1 || Math.abs(surface.canvasHeight - saved.height) > 1) return saved;
   const frame = editorFrame(surface.face, surface.panorama, saved.width, saved.height, template.revision, surface.loaded);
   if (frame) {
     const assigned = saved.objects.map((o: any) => o.assignedPlacementId || o.placementId).filter(Boolean);

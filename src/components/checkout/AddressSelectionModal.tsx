@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { X, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -18,6 +18,12 @@ export default function AddressSelectionModal({ isOpen, onClose, addresses, onSe
   const [selectedId, setSelectedId] = useState<string | null>(
     addresses.find(a => a.is_default)?.id || (addresses.length > 0 ? addresses[0].id : null)
   );
+
+  useEffect(() => {
+    if (isOpen && addresses.length > 0) {
+      setSelectedId(prev => prev || addresses.find(a => a.is_default)?.id || addresses[0].id);
+    }
+  }, [isOpen, addresses]);
 
   if (!isOpen) return null;
 

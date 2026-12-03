@@ -1,0 +1,50 @@
+[
+  {
+    "target": "D:\\kenditasarl\\.next-phase09a1-09a2-after",
+    "command": "powershell -NoProfile -Command \"Remove-Item -LiteralPath 'D:\\kenditasarl\\.next-phase09a1-09a2-after' -Recurse -Force -WhatIf\"",
+    "success": true,
+    "whatIfOutput": "What if: Performing the operation \"Remove Directory\" on target \"D:\\kenditasarl\\.next-phase09a1-09a2-after\"."
+  },
+  {
+    "target": "D:\\kenditasarl\\.next-phase09a1-09a2-before",
+    "command": "powershell -NoProfile -Command \"Remove-Item -LiteralPath 'D:\\kenditasarl\\.next-phase09a1-09a2-before' -Recurse -Force -WhatIf\"",
+    "success": true,
+    "whatIfOutput": "What if: Performing the operation \"Remove Directory\" on target \"D:\\kenditasarl\\.next-phase09a1-09a2-before\"."
+  },
+  {
+    "target": "D:\\kenditasarl\\.next-phase09a1-09a2-dev",
+    "command": "powershell -NoProfile -Command \"Remove-Item -LiteralPath 'D:\\kenditasarl\\.next-phase09a1-09a2-dev' -Recurse -Force -WhatIf\"",
+    "success": true,
+    "whatIfOutput": "What if: Performing the operation \"Remove Directory\" on target \"D:\\kenditasarl\\.next-phase09a1-09a2-dev\"."
+  },
+  {
+    "target": "D:\\kenditasarl\\.next-phase09a1-09a2-final",
+    "command": "powershell -NoProfile -Command \"Remove-Item -LiteralPath 'D:\\kenditasarl\\.next-phase09a1-09a2-final' -Recurse -Force -WhatIf\"",
+    "success": true,
+    "whatIfOutput": "What if: Performing the operation \"Remove Directory\" on target \"D:\\kenditasarl\\.next-phase09a1-09a2-final\"."
+  },
+  {
+    "target": "D:\\kenditasarl\\.next-phase09a1-after",
+    "command": "powershell -NoProfile -Command \"Remove-Item -LiteralPath 'D:\\kenditasarl\\.next-phase09a1-after' -Recurse -Force -WhatIf\"",
+    "success": true,
+    "whatIfOutput": "What if: Performing the operation \"Remove Directory\" on target \"D:\\kenditasarl\\.next-phase09a1-after\"."
+  },
+  {
+    "target": "D:\\kenditasarl\\.next-phase09a1-before",
+    "command": "powershell -NoProfile -Command \"Remove-Item -LiteralPath 'D:\\kenditasarl\\.next-phase09a1-before' -Recurse -Force -WhatIf\"",
+    "success": true,
+    "whatIfOutput": "What if: Performing the operation \"Remove Directory\" on target \"D:\\kenditasarl\\.next-phase09a1-before\"."
+  },
+  {
+    "target": "D:\\kenditasarl\\.next-phase09a1-dev",
+    "command": "powershell -NoProfile -Command \"Remove-Item -LiteralPath 'D:\\kenditasarl\\.next-phase09a1-dev' -Recurse -Force -WhatIf\"",
+    "success": true,
+    "whatIfOutput": "What if: Performing the operation \"Remove Directory\" on target \"D:\\kenditasarl\\.next-phase09a1-dev\"."
+  },
+  {
+    "target": "D:\\kenditasarl\\.next-phase09a1-final",
+    "command": "powershell -NoProfile -Command \"Remove-Item -LiteralPath 'D:\\kenditasarl\\.next-phase09a1-final' -Recurse -Force -WhatIf\"",
+    "success": true,
+    "whatIfOutput": "What if: Performing the operation \"Remove Directory\" on target \"D:\\kenditasarl\\.next-phase09a1-final\"."
+  }
+]

@@ -1,0 +1,418 @@
+{
+  "method": "Median of three fresh browser contexts per page. Local workstation, no throttling. Content markers vary by route; not Lighthouse TTI. Some QA/build work overlapped initial runs: timings are directional, not a controlled benchmark.",
+  "rows": [
+    {
+      "page": "Home",
+      "route": "/tr",
+      "beforeMs": 303,
+      "afterMs": 317,
+      "devMs": 237,
+      "beforeJsBytes": 302210,
+      "afterJsBytes": 302214,
+      "devJsBytes": 5051622,
+      "beforeFirebaseHttpRequests": 0,
+      "afterFirebaseHttpRequests": 0,
+      "beforeRootCommits": 4,
+      "afterRootCommits": 4,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 102,
+            "start": 480.5
+          },
+          {
+            "duration": 93,
+            "start": 608.4000000003725
+          }
+        ],
+        [
+          {
+            "duration": 98,
+            "start": 351.1000000014901
+          },
+          {
+            "duration": 82,
+            "start": 474
+          }
+        ],
+        [
+          {
+            "duration": 100,
+            "start": 277.09999999962747
+          },
+          {
+            "duration": 87,
+            "start": 401.59999999962747
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Catalog",
+      "route": "/tr/products",
+      "beforeMs": 298,
+      "afterMs": 326,
+      "devMs": 268,
+      "beforeJsBytes": 304956,
+      "afterJsBytes": 304960,
+      "devJsBytes": 5070327,
+      "beforeFirebaseHttpRequests": 0,
+      "afterFirebaseHttpRequests": 0,
+      "beforeRootCommits": 4,
+      "afterRootCommits": 4,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 97,
+            "start": 301.40000000037253
+          },
+          {
+            "duration": 93,
+            "start": 423.09999999962747
+          }
+        ],
+        [
+          {
+            "duration": 95,
+            "start": 373.09999999962747
+          },
+          {
+            "duration": 85,
+            "start": 492.2999999988824
+          }
+        ],
+        [
+          {
+            "duration": 96,
+            "start": 286
+          },
+          {
+            "duration": 86,
+            "start": 407.7999999988824
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Product",
+      "route": "/tr/products/phase09a1-mugs",
+      "beforeMs": 433,
+      "afterMs": 340,
+      "devMs": 1073,
+      "beforeJsBytes": 313196,
+      "afterJsBytes": 313606,
+      "devJsBytes": 5127183,
+      "beforeFirebaseHttpRequests": 9,
+      "afterFirebaseHttpRequests": 9,
+      "beforeRootCommits": 14,
+      "afterRootCommits": 11,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 106,
+            "start": 277.80000000074506
+          },
+          {
+            "duration": 85,
+            "start": 390.30000000074506
+          }
+        ],
+        [
+          {
+            "duration": 105,
+            "start": 316.59999999962747
+          },
+          {
+            "duration": 90,
+            "start": 430.09999999962747
+          }
+        ],
+        [
+          {
+            "duration": 124,
+            "start": 380.30000000074506
+          },
+          {
+            "duration": 107,
+            "start": 514.4000000003725
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Mug editor",
+      "route": "/tr/design-studio/phase09a1-mugs",
+      "beforeMs": 990,
+      "afterMs": 1027,
+      "devMs": 1753,
+      "beforeJsBytes": 587324,
+      "afterJsBytes": 587992,
+      "devJsBytes": 7069062,
+      "beforeFirebaseHttpRequests": 9,
+      "afterFirebaseHttpRequests": 9,
+      "beforeRootCommits": 13,
+      "afterRootCommits": 15,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 152,
+            "start": 400.80000000074506
+          },
+          {
+            "duration": 84,
+            "start": 561.9000000003725
+          },
+          {
+            "duration": 114,
+            "start": 1118.800000000745
+          }
+        ],
+        [
+          {
+            "duration": 118,
+            "start": 332.69999999925494
+          },
+          {
+            "duration": 81,
+            "start": 459.5
+          },
+          {
+            "duration": 119,
+            "start": 1034.800000000745
+          }
+        ],
+        [
+          {
+            "duration": 161,
+            "start": 374.80000000074506
+          },
+          {
+            "duration": 85,
+            "start": 546.7000000011176
+          },
+          {
+            "duration": 132,
+            "start": 1124.4000000003725
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Product selector",
+      "route": "/tr/design-studio",
+      "beforeMs": 450,
+      "afterMs": 326,
+      "devMs": 1150,
+      "beforeJsBytes": 331458,
+      "afterJsBytes": 331596,
+      "devJsBytes": 4788562,
+      "beforeFirebaseHttpRequests": 6,
+      "afterFirebaseHttpRequests": 3,
+      "beforeRootCommits": 5,
+      "afterRootCommits": 7,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 137,
+            "start": 328.90000000037253
+          },
+          {
+            "duration": 116,
+            "start": 477.7000000011176
+          }
+        ],
+        [
+          {
+            "duration": 167,
+            "start": 402.90000000037253
+          },
+          {
+            "duration": 99,
+            "start": 579.9000000003725
+          }
+        ],
+        [
+          {
+            "duration": 120,
+            "start": 317.30000000074506
+          },
+          {
+            "duration": 93,
+            "start": 445.90000000037253
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Cart (guest)",
+      "route": "/tr/cart",
+      "beforeMs": 237,
+      "afterMs": 257,
+      "devMs": 243,
+      "beforeJsBytes": 316719,
+      "afterJsBytes": 316844,
+      "devJsBytes": 4725209,
+      "beforeFirebaseHttpRequests": 0,
+      "afterFirebaseHttpRequests": 0,
+      "beforeRootCommits": 7,
+      "afterRootCommits": 7,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 108,
+            "start": 2917.0999999996275
+          },
+          {
+            "duration": 85,
+            "start": 3033
+          }
+        ],
+        [
+          {
+            "duration": 123,
+            "start": 325.7000000011176
+          },
+          {
+            "duration": 132,
+            "start": 457.6000000014901
+          }
+        ],
+        [
+          {
+            "duration": 199,
+            "start": 347.7000000011176
+          },
+          {
+            "duration": 132,
+            "start": 558.9000000003725
+          }
+        ]
+      ]
+    },
+    {
+      "page": "Checkout (guest)",
+      "route": "/tr/checkout",
+      "beforeMs": 275,
+      "afterMs": 229,
+      "devMs": 234,
+      "beforeJsBytes": 320673,
+      "afterJsBytes": 320798,
+      "devJsBytes": 6095241,
+      "beforeFirebaseHttpRequests": 0,
+      "afterFirebaseHttpRequests": 0,
+      "beforeRootCommits": 9,
+      "afterRootCommits": 8,
+      "afterLongTasks": [
+        [],
+        [],
+        []
+      ],
+      "devLongTasks": [
+        [
+          {
+            "duration": 160,
+            "start": 1166.699999999255
+          }
+        ],
+        [
+          {
+            "duration": 96,
+            "start": 404.8999999985099
+          },
+          {
+            "duration": 62,
+            "start": 508.8999999985099
+          }
+        ],
+        [
+          {
+            "duration": 155,
+            "start": 270.90000000037253
+          }
+        ]
+      ]
+    }
+  ],
+  "baselineNavigation": [
+    {
+      "name": "single-click-0",
+      "pass": true,
+      "url": "http://localhost:3101/tr/design-studio/phase09a1-mugs?color=black&size=Standard&quantity=1&face=front",
+      "urlMs": 78,
+      "canvasMs": 913,
+      "immediateFeedback": false
+    },
+    {
+      "name": "single-click-1",
+      "pass": true,
+      "url": "http://localhost:3101/tr/design-studio/phase09a1-mugs?color=black&size=Standard&quantity=1&face=front",
+      "urlMs": 85,
+      "canvasMs": 912,
+      "immediateFeedback": false
+    },
+    {
+      "name": "single-click-2",
+      "pass": true,
+      "url": "http://localhost:3101/tr/design-studio/phase09a1-mugs?color=black&size=Standard&quantity=1&face=front",
+      "urlMs": 64,
+      "canvasMs": 877,
+      "immediateFeedback": false
+    }
+  ],
+  "finalNavigation": [
+    {
+      "name": "single-click-0",
+      "pass": true,
+      "url": "http://localhost:3102/tr/design-studio/phase09a1-mugs?color=black&size=Standard&quantity=1&face=front",
+      "urlMs": 63,
+      "canvasMs": 890,
+      "immediateFeedback": true
+    },
+    {
+      "name": "single-click-1",
+      "pass": true,
+      "url": "http://localhost:3102/tr/design-studio/phase09a1-mugs?color=black&size=Standard&quantity=1&face=front",
+      "urlMs": 80,
+      "canvasMs": 904,
+      "immediateFeedback": true
+    },
+    {
+      "name": "single-click-2",
+      "pass": true,
+      "url": "http://localhost:3102/tr/design-studio/phase09a1-mugs?color=black&size=Standard&quantity=1&face=front",
+      "urlMs": 63,
+      "canvasMs": 884,
+      "immediateFeedback": true
+    }
+  ]
+}

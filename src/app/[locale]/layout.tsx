@@ -1,6 +1,7 @@
-import type { Viewport } from 'next';
+import {DiscoveryProvider} from '@/components/discovery/DiscoveryProvider';
+import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { IBM_Plex_Sans_Arabic } from 'next/font/google';
@@ -14,25 +15,33 @@ const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   variable: '--font-ibm-plex-sans-arabic',
 });
 
-export const metadata = {
-  title: {
-    default: 'Kendin Tasarla | صمم منتجك بنفسك',
-    template: '%s | Kendin Tasarla'
-  },
-  description: 'صمم بنفسك أروع التيشيرتات والأكواب والقبعات بجودة طباعة عالمية DTF.',
-  icons: {
-    icon: [
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico', sizes: '32x32' },
-      { url: '/images/logo-192.png', type: 'image/png', sizes: '192x192' },
-      { url: '/images/logo.png', type: 'image/png', sizes: '500x500' }
-    ],
-    apple: [
-      { url: '/images/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }
-    ],
-    shortcut: '/favicon.svg'
-  }
-};
+export async function generateMetadata({
+  params: { locale },
+}: {
+  params: { locale: string };
+}): Promise<Metadata> {
+  const safeLocale = routing.locales.includes(locale as any) ? locale : routing.defaultLocale;
+  const tMeta = await getTranslations({ locale: safeLocale, namespace: 'Metadata' });
+
+  return {
+    title: {
+      default: tMeta('siteTitleDefault'),
+      template: '%s | Kendin Tasarla',
+    },
+    description: tMeta('siteDescription'),
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: '32x32' },
+        { url: '/images/logo-192.png', type: 'image/png', sizes: '192x192' },
+        { url: '/images/logo.png', type: 'image/png', sizes: '500x500' },
+      ],
+      apple: [
+        { url: '/images/logo-192.png', sizes: '192x192', type: 'image/png' },
+      ],
+      shortcut: '/favicon.ico',
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -59,11 +68,11 @@ export default async function LocaleLayout({
     <html lang={locale} dir={dir}>
       <body className={`${ibmPlexSansArabic.className} bg-background text-textPrimary flex flex-col min-h-screen overflow-x-hidden w-full max-w-full`}>
         <NextIntlClientProvider messages={messages}>
-          <Header />
-          <main className="flex-grow pt-24 md:pt-28 w-full max-w-full overflow-x-hidden">
+          <DiscoveryProvider><Header />
+          <main className="flex-grow pt-28 md:pt-32 w-full max-w-full overflow-x-hidden">
             {children}
           </main>
-          <Footer />
+          <Footer /></DiscoveryProvider>
         </NextIntlClientProvider>
       </body>
     </html>

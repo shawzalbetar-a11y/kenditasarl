@@ -1,0 +1,272 @@
+{
+  "schemaVersion": "1.0.0",
+  "document": "MUG_DESIGN_STUDIO_DESIGN_HANDOFF",
+  "project": "Kendin Tasarla",
+  "targetAudience": "ChatGPT UI/UX Designer & Mobile Product Designers",
+  "generatedAt": "2026-11-19T00:19:00Z",
+  "product": {
+    "id": "mug-001",
+    "title": "Seramik Kupa 11oz",
+    "sku": "MUG-11OZ-CERAMIC",
+    "category": "mugs",
+    "basePrice": 150.0,
+    "currency": "TL",
+    "styles": [
+      {
+        "id": "standard",
+        "name": "Standard Ceramic Mug",
+        "name_tr": "Standart Seramik Kupa",
+        "name_ar": "كوب سيراميك قياسي",
+        "features": [
+          "White gloss ceramic",
+          "Dishwasher safe",
+          "Microwave safe"
+        ]
+      },
+      {
+        "id": "magic",
+        "name": "Magic Thermochromic Mug",
+        "name_tr": "Sihirli Kupa",
+        "name_ar": "كوب سحري حراري",
+        "features": [
+          "Black cold appearance",
+          "Reveals artwork when hot liquid is poured",
+          "Matte finish",
+          "Cover color: #141414"
+        ]
+      },
+      {
+        "id": "inner_color",
+        "name": "Inner Color Accent Mug",
+        "name_tr": "Renkli Kulplu ve İçi Renkli Kupa",
+        "name_ar": "كوب ملون الداخل والمقبض",
+        "features": [
+          "White ceramic exterior",
+          "Accent colored inner rim and handle",
+          "Color options: Red, Blue, Black, Yellow, Green"
+        ]
+      }
+    ],
+    "sizes": [
+      {
+        "id": "11oz",
+        "name": "11 oz (325 ml)",
+        "height_cm": 9.5,
+        "diameter_cm": 8.2
+      },
+      {
+        "id": "15oz",
+        "name": "15 oz (450 ml)",
+        "height_cm": 11.5,
+        "diameter_cm": 8.5
+      }
+    ],
+    "modes": [
+      {
+        "id": "mug_full_wrap",
+        "title_tr": "360° Tam Sarım",
+        "title_ar": "التفاف كامل 360°",
+        "title_en": "360° Full Wrap",
+        "additionalPrice": 25.0,
+        "canvasWidth": 1840,
+        "canvasHeight": 760,
+        "aspectRatio": 2.421,
+        "physicalDimensions": "23.0 × 9.5 cm",
+        "recommendedPrintResolution": "2717 × 1122 px at 300 DPI",
+        "printMethod": "Sublimation Heat Transfer",
+        "zones": [
+          {
+            "name": "Left Zone",
+            "width_pct": 35,
+            "description": "Faces away from drinker when held with right hand"
+          },
+          {
+            "name": "Center Zone",
+            "width_pct": 30,
+            "description": "Opposite the handle, visible from front"
+          },
+          {
+            "name": "Right Zone",
+            "width_pct": 35,
+            "description": "Faces drinker when held with right hand"
+          },
+          {
+            "name": "Handle Clearance",
+            "margin_cm": 1.0,
+            "description": "Non-printable safety clamp area"
+          }
+        ]
+      },
+      {
+        "id": "mug_front",
+        "title_tr": "Tek Yüz",
+        "title_ar": "وجه واحد",
+        "title_en": "Single Front",
+        "additionalPrice": 0.0,
+        "mockupWidth": 800,
+        "mockupHeight": 800,
+        "physicalDimensions": "8.5 × 9.0 cm",
+        "recommendedPrintResolution": "1004 × 1063 px at 300 DPI",
+        "printMethod": "Sublimation / DTF"
+      },
+      {
+        "id": "mug_two_sided",
+        "title_tr": "Çift Yüz",
+        "title_ar": "وجهان متقابلان",
+        "title_en": "Two-Sided",
+        "additionalPrice": 35.0,
+        "faces": [
+          "Ön Yüz (Front)",
+          "Arka Yüz (Back)"
+        ],
+        "physicalDimensions": "8.5 × 9.0 cm per face",
+        "feature": "Duplicate-to-Opposite quick action"
+      }
+    ]
+  },
+  "viewports": {
+    "mobilePortrait": {
+      "width": 375,
+      "height": 812,
+      "pixelRatio": 3,
+      "targetDevice": "iPhone 13 mini / iPhone X"
+    },
+    "mobileModern": {
+      "width": 390,
+      "height": 844,
+      "pixelRatio": 3,
+      "targetDevice": "iPhone 14 / iPhone 15"
+    },
+    "mobileCompactAndroid": {
+      "width": 360,
+      "height": 800,
+      "pixelRatio": 2,
+      "targetDevice": "Samsung Galaxy S Series"
+    },
+    "mobileLandscape": {
+      "width": 812,
+      "height": 375,
+      "orientation": "landscape"
+    },
+    "desktopWide": {
+      "width": 1280,
+      "height": 800,
+      "orientation": "landscape"
+    }
+  },
+  "locales": {
+    "supported": [
+      "tr",
+      "ar",
+      "en"
+    ],
+    "default": "tr",
+    "rtlLocales": [
+      "ar"
+    ],
+    "mandatoryTermRules": {
+      "brand": "KENDİN TASARLA",
+      "forbiddenBrand": "KENDİ TASARLA",
+      "forbiddenPrintAreaTerm": "Konum",
+      "mandatoryPrintAreaTerms": [
+        "Baskı Alanı",
+        "Yerleşim"
+      ]
+    }
+  },
+  "screenStates": [
+    {
+      "id": "S01",
+      "name": "Initial 360 Wrap Empty",
+      "screenshot": "MUG_UI_01_INITIAL.png",
+      "layout": "portrait"
+    },
+    {
+      "id": "S02",
+      "name": "Object Selected with Inline Toolbar",
+      "screenshot": "MUG_UI_02_OBJECT_SELECTED.png",
+      "hasLayoutShiftBug": true
+    },
+    {
+      "id": "S03",
+      "name": "Graphics / Sticker Drawer Open",
+      "screenshot": "MUG_UI_03_GRAPHICS.png",
+      "component": "UserMediaSidebar"
+    },
+    {
+      "id": "S04",
+      "name": "Artwork Upload Drawer Open",
+      "screenshot": "MUG_UI_04_UPLOAD.png",
+      "component": "UserMediaSidebar"
+    },
+    {
+      "id": "S05",
+      "name": "Text Editing with MobileTextToolbar",
+      "screenshot": "MUG_UI_05_TEXT.png",
+      "component": "MobileTextToolbar"
+    },
+    {
+      "id": "S06",
+      "name": "Layers Management Drawer",
+      "screenshot": "MUG_UI_06_LAYERS.png",
+      "component": "LayerPanel"
+    },
+    {
+      "id": "S07",
+      "name": "Print Boundaries & Settings Modal",
+      "screenshot": "MUG_UI_07_SETTINGS.png",
+      "component": "PlacementGuideModal"
+    },
+    {
+      "id": "S08",
+      "name": "Mobile Real-Time 3D Live Cylinder",
+      "screenshot": "MUG_UI_08_3D_LIVE.png",
+      "engine": "Three.js"
+    },
+    {
+      "id": "S09",
+      "name": "Full 3D Inspection Modal with Magic Pour",
+      "screenshot": "MUG_UI_09_3D_MODAL.png",
+      "engine": "Three.js"
+    },
+    {
+      "id": "S10",
+      "name": "Single Front Print Mode",
+      "screenshot": "MUG_UI_10_SINGLE_FRONT.png",
+      "aspect": "1.0"
+    },
+    {
+      "id": "S11",
+      "name": "Two-Sided Opposite Faces Mode",
+      "screenshot": "MUG_UI_11_TWO_SIDED.png",
+      "hasMirrorAction": true
+    },
+    {
+      "id": "S12",
+      "name": "Mobile Landscape Viewport",
+      "screenshot": "MUG_UI_12_LANDSCAPE_812x375.png",
+      "layout": "landscape"
+    },
+    {
+      "id": "S13",
+      "name": "Arabic RTL Mirrored Interface",
+      "screenshot": "MUG_UI_13_ARABIC_RTL.png",
+      "dir": "rtl"
+    },
+    {
+      "id": "S15",
+      "name": "Desktop 1280x800 Wide Workspace",
+      "screenshot": "MUG_UI_15_DESKTOP_1280x800.png",
+      "docked3D": true
+    }
+  ],
+  "criticalUXRulesForChatGPT": [
+    "Rule 1: ZERO LAYOUT SHIFT on canvas. When selecting an object, NEVER push the canvas down or shrink it. Use floating overlay pills or transform the bottom navigation bar into an action deck.",
+    "Rule 2: CONSOLIDATE TOP BARS. Merge the store header, top canvas bar, and product selector into one sleek 52px unified header.",
+    "Rule 3: THUMB-ZONE ERGONOMICS. Keep primary actions (Delete, Duplicate, Center, Flip, Layer, Add to Cart) within bottom 40% of screen height.",
+    "Rule 4: BOTTOM SHEETS OVER MODALS. Replace full-screen popups with swipe-to-dismiss bottom drawers.",
+    "Rule 5: PICTURE-IN-PICTURE 3D. Allow users to see a live mini 3D cylinder rotating as they edit the 2D panoramic sheet."
+  ],
+  "totalInteractiveControls": 85,
+  "controlsCsvReference": "MUG_DESIGN_STUDIO_ALL_CONTROLS.csv"
+}

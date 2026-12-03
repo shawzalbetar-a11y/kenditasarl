@@ -21,6 +21,7 @@ interface TextToolsProps {
   canvas: fabric.Canvas | null;
   activeObject: fabric.Object | null;
   onSaveHistory: () => void;
+  personalPrintText?: boolean;
 }
 
 const FONTS = [
@@ -70,7 +71,7 @@ const TEXT_COLOR_SWATCHES = [
   '#6B7280',
 ];
 
-export default function TextTools({ canvas, activeObject, onSaveHistory }: TextToolsProps) {
+export default function TextTools({ canvas, activeObject, onSaveHistory, personalPrintText = false }: TextToolsProps) {
   const t = useTranslations('Editor');
   const [textProps, setTextProps] = useState({
     fontFamily: 'Arial',
@@ -157,7 +158,7 @@ export default function TextTools({ canvas, activeObject, onSaveHistory }: TextT
       typeof txt.selectionEnd === 'number' &&
       txt.selectionStart !== txt.selectionEnd;
 
-    if (hasSelection) {
+    if (hasSelection && !personalPrintText && key !== "text") {
       // Apply strictly to highlighted characters!
       txt.setSelectionStyles({ [key]: value });
     } else {
@@ -249,6 +250,7 @@ export default function TextTools({ canvas, activeObject, onSaveHistory }: TextT
         <div className="relative">
           <textarea
             rows={2}
+            aria-label={t('textContent')}
             value={(activeObject as any)?.text || ''}
             onChange={(e) => updateProp('text', e.target.value)}
             placeholder={t('typeHerePlaceholder')}
@@ -259,23 +261,29 @@ export default function TextTools({ canvas, activeObject, onSaveHistory }: TextT
       </div>
 
       {/* Font Picker & Size */}
-      <div className="flex gap-2 relative">
+      <div className="flex items-center gap-2 relative min-w-0">
         <button
+          type="button"
+          disabled={personalPrintText}
           onClick={() => setShowFontPicker(!showFontPicker)}
-          className="flex-1 p-2.5 border border-gray-300 rounded-xl text-sm bg-white flex justify-between items-center shadow-sm hover:border-gray-400 transition-all"
+          title={textProps.fontFamily}
+          className="flex-1 min-w-0 p-2.5 border border-gray-300 rounded-xl text-sm bg-white flex justify-between items-center gap-1.5 shadow-sm hover:border-gray-400 transition-all overflow-hidden cursor-pointer"
         >
-          <span style={{ fontFamily: textProps.fontFamily }} className="font-semibold text-gray-800 truncate">
-            {textProps.fontFamily}
+          <span
+            style={{ fontFamily: textProps.fontFamily }}
+            className="font-semibold text-gray-800 truncate block min-w-0"
+          >
+            {(textProps.fontFamily || '').split(',')[0].replace(/['"]/g, '').trim() || textProps.fontFamily}
           </span>
-          <Type size={14} className="text-gray-400" />
+          <Type size={14} className="text-gray-400 shrink-0" />
         </button>
         {/* Font Size Stepper Control (Strictly formatted with Western numerals) */}
-        <div className="flex items-center bg-white border border-gray-300 rounded-xl p-1 shadow-sm gap-1" dir="ltr">
+        <div className="flex items-center shrink-0 bg-white border border-gray-300 rounded-xl p-1 shadow-sm gap-0.5" dir="ltr">
           <button
             type="button"
             onClick={() => updateProp('fontSize', Math.max(8, (Number(textProps.fontSize) || 24) - 2))}
-            className="w-7 h-7 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 active:scale-95 transition-all text-xs font-bold"
-            title="Decrease font size"
+            className="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 active:scale-95 transition-all text-xs font-bold cursor-pointer"
+            title={t("decreaseFontSize")}
           >
             <Minus size={13} />
           </button>
@@ -283,11 +291,12 @@ export default function TextTools({ canvas, activeObject, onSaveHistory }: TextT
           <input
             type="text"
             inputMode="numeric"
+            aria-label={t("fontSize")}
             pattern="[0-9]*"
             lang="en-US"
             dir="ltr"
             style={{ fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}
-            className="w-8 bg-transparent text-sm font-bold text-center outline-none select-all"
+            className="w-7 bg-transparent text-xs font-bold text-center outline-none select-all"
             value={String(textProps.fontSize || 24)}
             onChange={e => {
               const raw = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d).toString());
@@ -296,20 +305,20 @@ export default function TextTools({ canvas, activeObject, onSaveHistory }: TextT
             }}
           />
 
-          <span className="text-[10px] text-gray-400 font-semibold select-none pr-0.5" dir="ltr">px</span>
+          <span className="text-[10px] text-gray-400 font-semibold select-none pr-0.5 shrink-0" dir="ltr">px</span>
 
           <button
             type="button"
             onClick={() => updateProp('fontSize', Math.min(150, (Number(textProps.fontSize) || 24) + 2))}
-            className="w-7 h-7 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 active:scale-95 transition-all text-xs font-bold"
-            title="Increase font size"
+            className="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 active:scale-95 transition-all text-xs font-bold cursor-pointer"
+            title={t("increaseFontSize")}
           >
             <Plus size={13} />
           </button>
         </div>
 
         {/* Custom Font Picker Dropdown */}
-        {showFontPicker && (
+        {!personalPrintText && showFontPicker && (
           <div className="absolute top-full left-0 w-full mt-1.5 bg-white border border-gray-200 shadow-2xl rounded-2xl z-50 max-h-64 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="p-2 border-b flex items-center gap-2 bg-gray-50">
               <Search size={14} className="text-gray-400" />
@@ -332,7 +341,7 @@ export default function TextTools({ canvas, activeObject, onSaveHistory }: TextT
                   className={`p-2.5 rounded-xl border-b border-gray-50 cursor-pointer hover:bg-blue-50 transition-colors flex justify-between items-center ${textProps.fontFamily === font.name ? 'bg-blue-50/80 font-bold' : ''}`}
                 >
                   <span style={{ fontFamily: font.name }} className="text-sm">{font.name}</span>
-                  <span className="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">{font.category}</span>
+                  <span className="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">{t('fontCategories.'+font.category.replace(/ /g,''))}</span>
                 </div>
               ))}
             </div>
@@ -351,6 +360,7 @@ export default function TextTools({ canvas, activeObject, onSaveHistory }: TextT
             <Bold size={15} />
           </button>
           <button
+            hidden={personalPrintText}
             onClick={() => updateProp('fontStyle', textProps.fontStyle === 'italic' ? 'normal' : 'italic')}
             className={`p-2 rounded-lg transition-colors ${textProps.fontStyle === 'italic' ? 'bg-[var(--color-primary)] text-white shadow-sm' : 'hover:bg-gray-100 text-gray-700'}`}
             title={t('italic')}
@@ -358,6 +368,7 @@ export default function TextTools({ canvas, activeObject, onSaveHistory }: TextT
             <Italic size={15} />
           </button>
           <button
+            hidden={personalPrintText}
             onClick={() => updateProp('underline', !textProps.underline)}
             className={`p-2 rounded-lg transition-colors ${textProps.underline ? 'bg-[var(--color-primary)] text-white shadow-sm' : 'hover:bg-gray-100 text-gray-700'}`}
             title={t('underline')}
@@ -419,6 +430,7 @@ export default function TextTools({ canvas, activeObject, onSaveHistory }: TextT
         </div>
       </div>
 
+      {!personalPrintText && <>
       {/* Text Effects (Shadow & Outline Stroke) */}
       <div className="flex flex-col gap-2.5 pt-2 border-t border-gray-200">
         <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
@@ -492,6 +504,7 @@ export default function TextTools({ canvas, activeObject, onSaveHistory }: TextT
           />
         </div>
       </div>
+      </>}
     </div>
   );
 }

@@ -162,7 +162,7 @@ export function resolveProductStudioProfile(productData?: any): ProductStudioPro
         return locale === 'tr' ? 'Temel Ürün Fiyatı:' : locale === 'en' ? 'Base Product Price:' : 'سعر المنتج الأساسي:';
       }
       if (isHoodie) {
-        return locale === 'tr' ? 'Temel Hoodie Fiyatı:' : locale === 'en' ? 'Base Hoodie Price:' : 'سعر الهودي الأساسي:';
+        return locale === 'tr' ? 'Temel Kapüşonlu Fiyatı:' : locale === 'en' ? 'Base Hoodie Price:' : 'سعر الهودي الأساسي:';
       }
       return locale === 'tr' ? 'Temel Tişört Fiyatı:' : locale === 'en' ? 'Base Garment Price:' : 'سعر التيشيرت الأساسي:';
     },

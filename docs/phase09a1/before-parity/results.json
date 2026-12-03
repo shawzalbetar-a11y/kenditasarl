@@ -1,0 +1,1566 @@
+[
+  {
+    "type": "tshirts",
+    "controls": [
+      {
+        "parent": "mobileNavStickersBtn",
+        "controls": [
+          {
+            "text": "tr",
+            "title": "",
+            "label": "Change Language",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":217.625,\"y\":-64,\"width\":62.375,\"height\":36,\"top\":-64,\"right\":280,\"bottom\":-28,\"left\":217.625}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": "Toggle Menu",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":324,\"y\":-61,\"width\":30,\"height\":30,\"top\":-61,\"right\":354,\"bottom\":-31,\"left\":324}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": "Close",
+            "id": "",
+            "test": "mobile-tools-drawer-close",
+            "disabled": false,
+            "rect": "{\"x\":311,\"y\":204.578125,\"width\":44,\"height\":44,\"top\":204.578125,\"right\":355,\"bottom\":248.578125,\"left\":311}"
+          },
+          {
+            "text": "Grafikler",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabStickers",
+            "disabled": false,
+            "rect": "{\"x\":8,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":94.75,\"bottom\":340.828125,\"left\":8}"
+          },
+          {
+            "text": "Dosya Yükle",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabUpload",
+            "disabled": false,
+            "rect": "{\"x\":98.75,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":185.5,\"bottom\":340.828125,\"left\":98.75}"
+          },
+          {
+            "text": "Metin Ekle",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabText",
+            "disabled": false,
+            "rect": "{\"x\":189.5,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":276.25,\"bottom\":340.828125,\"left\":189.5}"
+          },
+          {
+            "text": "Yapay Zeka",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabAi",
+            "disabled": false,
+            "rect": "{\"x\":280.25,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":367,\"bottom\":340.828125,\"left\":280.25}"
+          },
+          {
+            "text": "Tüm Galeriyi Aç",
+            "title": "",
+            "label": null,
+            "id": "openGalleryModalBtn",
+            "disabled": false,
+            "rect": "{\"x\":262.078125,\"y\":369.328125,\"width\":96.921875,\"height\":33,\"top\":369.328125,\"right\":359,\"bottom\":402.328125,\"left\":262.078125}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":16,\"y\":417.828125,\"width\":343,\"height\":34,\"top\":417.828125,\"right\":359,\"bottom\":451.828125,\"left\":16}"
+          },
+          {
+            "text": "Tümü",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":15.444999694824219,\"y\":463.588134765625,\"width\":56.61000061035156,\"height\":24.47998046875,\"top\":463.588134765625,\"right\":72.05500030517578,\"bottom\":488.068115234375,\"left\":15.444999694824219}"
+          },
+          {
+            "text": "print",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":77.5,\"y\":463.828125,\"width\":50.234375,\"height\":24,\"top\":463.828125,\"right\":127.734375,\"bottom\":487.828125,\"left\":77.5}"
+          },
+          {
+            "text": "sticker",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":133.734375,\"y\":463.828125,\"width\":61.109375,\"height\":24,\"top\":463.828125,\"right\":194.84375,\"bottom\":487.828125,\"left\":133.734375}"
+          },
+          {
+            "text": "",
+            "title": "phase09a1-art",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":16,\"y\":551.328125,\"width\":107.65625,\"height\":107.65625,\"top\":551.328125,\"right\":123.65625,\"bottom\":658.984375,\"left\":16}"
+          },
+          {
+            "text": "",
+            "title": "phase09a1-coffee",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":133.65625,\"y\":551.328125,\"width\":107.671875,\"height\":107.671875,\"top\":551.328125,\"right\":241.328125,\"bottom\":659,\"left\":133.65625}"
+          },
+          {
+            "text": "+25 ₺",
+            "title": "phase09a1-crown",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":251.328125,\"y\":551.328125,\"width\":107.65625,\"height\":107.65625,\"top\":551.328125,\"right\":358.984375,\"bottom\":658.984375,\"left\":251.328125}"
+          },
+          {
+            "text": "Şimdi Dene",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":276.171875,\"y\":661,\"width\":86.828125,\"height\":26,\"top\":661,\"right\":363,\"bottom\":687,\"left\":276.171875}"
+          },
+          {
+            "text": "Önizleme",
+            "title": "Tasarım Önizlemesi",
+            "label": null,
+            "id": "",
+            "test": "mobile-preview-btn",
+            "disabled": false,
+            "rect": "{\"x\":15,\"y\":53,\"width\":84.796875,\"height\":44,\"top\":53,\"right\":99.796875,\"bottom\":97,\"left\":15}"
+          },
+          {
+            "text": "",
+            "title": "Geri Al",
+            "label": "Geri Al",
+            "id": "",
+            "disabled": true,
+            "rect": "{\"x\":103.796875,\"y\":53,\"width\":44,\"height\":44,\"top\":53,\"right\":147.796875,\"bottom\":97,\"left\":103.796875}"
+          },
+          {
+            "text": "",
+            "title": "Yinele",
+            "label": "Yinele",
+            "id": "",
+            "disabled": true,
+            "rect": "{\"x\":151.796875,\"y\":53,\"width\":44,\"height\":44,\"top\":53,\"right\":195.796875,\"bottom\":97,\"left\":151.796875}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "toggleSafeZoneCheckbox",
+            "disabled": false,
+            "rect": "{\"x\":217.78125,\"y\":68,\"width\":14,\"height\":14,\"top\":68,\"right\":231.78125,\"bottom\":82,\"left\":217.78125}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":290.078125,\"y\":68,\"width\":14,\"height\":14,\"top\":68,\"right\":304.078125,\"bottom\":82,\"left\":290.078125}"
+          },
+          {
+            "text": "Henüz baskı alanı seçilmedi",
+            "title": "Baskı alanı seçmek için tıklayın",
+            "label": null,
+            "id": "activePlacementBadge",
+            "disabled": false,
+            "rect": "{\"x\":19,\"y\":110,\"width\":171.703125,\"height\":44,\"top\":110,\"right\":190.703125,\"bottom\":154,\"left\":19}"
+          },
+          {
+            "text": "Baskı Alanı Rehberi",
+            "title": "",
+            "label": null,
+            "id": "openPlacementGuideBtn",
+            "disabled": false,
+            "rect": "{\"x\":198.703125,\"y\":110,\"width\":157.296875,\"height\":44,\"top\":110,\"right\":356,\"bottom\":154,\"left\":198.703125}"
+          },
+          {
+            "text": "",
+            "title": "Kapat",
+            "label": "Kapat",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":320,\"y\":174,\"width\":21,\"height\":21,\"top\":174,\"right\":341,\"bottom\":195,\"left\":320}"
+          },
+          {
+            "text": "",
+            "title": "Yakınlaştır",
+            "label": "Yakınlaştır",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":76,\"y\":578,\"width\":44,\"height\":44,\"top\":578,\"right\":120,\"bottom\":622,\"left\":76}"
+          },
+          {
+            "text": "",
+            "title": "Uzaklaştır",
+            "label": "Uzaklaştır",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":160,\"y\":578,\"width\":44,\"height\":44,\"top\":578,\"right\":204,\"bottom\":622,\"left\":160}"
+          },
+          {
+            "text": "",
+            "title": "Kaydırma Aracı",
+            "label": "Kaydırma Aracı",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":209,\"y\":578,\"width\":44,\"height\":44,\"top\":578,\"right\":253,\"bottom\":622,\"left\":209}"
+          },
+          {
+            "text": "",
+            "title": "Görünümü Sıfırla",
+            "label": "Görünümü Sıfırla",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":255,\"y\":578,\"width\":44,\"height\":44,\"top\":578,\"right\":299,\"bottom\":622,\"left\":255}"
+          },
+          {
+            "text": "Ön Yüz",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":42.9375,\"y\":638,\"width\":73.234375,\"height\":44,\"top\":638,\"right\":116.171875,\"bottom\":682,\"left\":42.9375}"
+          },
+          {
+            "text": "Arka Yüz",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":120.171875,\"y\":638,\"width\":74.328125,\"height\":44,\"top\":638,\"right\":194.5,\"bottom\":682,\"left\":120.171875}"
+          },
+          {
+            "text": "Sağ Kol",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":198.5,\"y\":638,\"width\":66.359375,\"height\":44,\"top\":638,\"right\":264.859375,\"bottom\":682,\"left\":198.5}"
+          },
+          {
+            "text": "Sol Kol",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":268.859375,\"y\":638,\"width\":63.1875,\"height\":44,\"top\":638,\"right\":332.046875,\"bottom\":682,\"left\":268.859375}"
+          },
+          {
+            "text": "Grafikler",
+            "title": "",
+            "label": null,
+            "id": "mobileNavStickersBtn",
+            "disabled": false,
+            "rect": "{\"x\":4,\"y\":706.5,\"width\":61.15625,\"height\":44,\"top\":706.5,\"right\":65.15625,\"bottom\":750.5,\"left\":4}"
+          },
+          {
+            "text": "Yükle",
+            "title": "",
+            "label": null,
+            "id": "mobileNavUploadBtn",
+            "disabled": false,
+            "rect": "{\"x\":65.15625,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":126.328125,\"bottom\":750.5,\"left\":65.15625}"
+          },
+          {
+            "text": "Metin",
+            "title": "",
+            "label": null,
+            "id": "mobileNavTextBtn",
+            "disabled": false,
+            "rect": "{\"x\":126.328125,\"y\":706.5,\"width\":61.15625,\"height\":44,\"top\":706.5,\"right\":187.484375,\"bottom\":750.5,\"left\":126.328125}"
+          },
+          {
+            "text": "Yerleşim",
+            "title": "",
+            "label": null,
+            "id": "mobileNavPlacementBtn",
+            "disabled": false,
+            "rect": "{\"x\":187.484375,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":248.65625,\"bottom\":750.5,\"left\":187.484375}"
+          },
+          {
+            "text": "Beden",
+            "title": "",
+            "label": null,
+            "id": "mobileNavMatrixBtn",
+            "disabled": false,
+            "rect": "{\"x\":248.65625,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":309.828125,\"bottom\":750.5,\"left\":248.65625}"
+          },
+          {
+            "text": "Katmanlar",
+            "title": "",
+            "label": null,
+            "id": "mobileNavLayersBtn",
+            "disabled": false,
+            "rect": "{\"x\":309.828125,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":371,\"bottom\":750.5,\"left\":309.828125}"
+          },
+          {
+            "text": "Tasarımı Kaydet",
+            "title": "Tasarımı Kaydet",
+            "label": "Tasarımı Kaydet",
+            "id": "",
+            "test": "mobile-save-design-btn",
+            "disabled": false,
+            "rect": "{\"x\":191.015625,\"y\":762.5,\"width\":44,\"height\":44,\"top\":762.5,\"right\":235.015625,\"bottom\":806.5,\"left\":191.015625}"
+          },
+          {
+            "text": "Sepete Ekle",
+            "title": "",
+            "label": null,
+            "id": "",
+            "test": "mobile-add-to-cart-btn",
+            "disabled": false,
+            "rect": "{\"x\":241.015625,\"y\":762.5,\"width\":119.984375,\"height\":44,\"top\":762.5,\"right\":361,\"bottom\":806.5,\"left\":241.015625}"
+          }
+        ]
+      }
+    ],
+    "error": "locator.click: Timeout 3000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button[aria-label=\"Close\"]:visible,button[aria-label=\"Kapat\"]:visible').last()\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" title=\"Kapat\" aria-label=\"Kapat\" class=\"ms-1 p-1 rounded-full hover:bg-black/25 text-amber-100 hover:text-white transition cursor-pointer shrink-0\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    6 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n"
+  },
+  {
+    "type": "hoodies",
+    "controls": [
+      {
+        "parent": "mobileNavStickersBtn",
+        "controls": [
+          {
+            "text": "tr",
+            "title": "",
+            "label": "Change Language",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":217.625,\"y\":-53.571075439453125,\"width\":62.375,\"height\":36,\"top\":-53.571075439453125,\"right\":280,\"bottom\":-17.571075439453125,\"left\":217.625}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": "Toggle Menu",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":324,\"y\":-50.571075439453125,\"width\":30,\"height\":30,\"top\":-50.571075439453125,\"right\":354,\"bottom\":-20.571075439453125,\"left\":324}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": "Close",
+            "id": "",
+            "test": "mobile-tools-drawer-close",
+            "disabled": false,
+            "rect": "{\"x\":311,\"y\":204.578125,\"width\":44,\"height\":44,\"top\":204.578125,\"right\":355,\"bottom\":248.578125,\"left\":311}"
+          },
+          {
+            "text": "Grafikler",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabStickers",
+            "disabled": false,
+            "rect": "{\"x\":8,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":94.75,\"bottom\":340.828125,\"left\":8}"
+          },
+          {
+            "text": "Dosya Yükle",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabUpload",
+            "disabled": false,
+            "rect": "{\"x\":98.75,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":185.5,\"bottom\":340.828125,\"left\":98.75}"
+          },
+          {
+            "text": "Metin Ekle",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabText",
+            "disabled": false,
+            "rect": "{\"x\":189.5,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":276.25,\"bottom\":340.828125,\"left\":189.5}"
+          },
+          {
+            "text": "Yapay Zeka",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabAi",
+            "disabled": false,
+            "rect": "{\"x\":280.25,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":367,\"bottom\":340.828125,\"left\":280.25}"
+          },
+          {
+            "text": "Tüm Galeriyi Aç",
+            "title": "",
+            "label": null,
+            "id": "openGalleryModalBtn",
+            "disabled": false,
+            "rect": "{\"x\":262.078125,\"y\":369.328125,\"width\":96.921875,\"height\":33,\"top\":369.328125,\"right\":359,\"bottom\":402.328125,\"left\":262.078125}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":16,\"y\":417.828125,\"width\":343,\"height\":34,\"top\":417.828125,\"right\":359,\"bottom\":451.828125,\"left\":16}"
+          },
+          {
+            "text": "Tümü",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":15.444999694824219,\"y\":463.588134765625,\"width\":56.61000061035156,\"height\":24.47998046875,\"top\":463.588134765625,\"right\":72.05500030517578,\"bottom\":488.068115234375,\"left\":15.444999694824219}"
+          },
+          {
+            "text": "print",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":77.5,\"y\":463.828125,\"width\":50.234375,\"height\":24,\"top\":463.828125,\"right\":127.734375,\"bottom\":487.828125,\"left\":77.5}"
+          },
+          {
+            "text": "sticker",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":133.734375,\"y\":463.828125,\"width\":61.109375,\"height\":24,\"top\":463.828125,\"right\":194.84375,\"bottom\":487.828125,\"left\":133.734375}"
+          },
+          {
+            "text": "",
+            "title": "phase09a1-art",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":16,\"y\":551.328125,\"width\":107.65625,\"height\":107.65625,\"top\":551.328125,\"right\":123.65625,\"bottom\":658.984375,\"left\":16}"
+          },
+          {
+            "text": "",
+            "title": "phase09a1-coffee",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":133.65625,\"y\":551.328125,\"width\":107.671875,\"height\":107.671875,\"top\":551.328125,\"right\":241.328125,\"bottom\":659,\"left\":133.65625}"
+          },
+          {
+            "text": "+25 ₺",
+            "title": "phase09a1-crown",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":251.328125,\"y\":551.328125,\"width\":107.65625,\"height\":107.65625,\"top\":551.328125,\"right\":358.984375,\"bottom\":658.984375,\"left\":251.328125}"
+          },
+          {
+            "text": "Şimdi Dene",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":276.171875,\"y\":661,\"width\":86.828125,\"height\":26,\"top\":661,\"right\":363,\"bottom\":687,\"left\":276.171875}"
+          },
+          {
+            "text": "Önizleme",
+            "title": "Tasarım Önizlemesi",
+            "label": null,
+            "id": "",
+            "test": "mobile-preview-btn",
+            "disabled": false,
+            "rect": "{\"x\":15,\"y\":53,\"width\":84.796875,\"height\":44,\"top\":53,\"right\":99.796875,\"bottom\":97,\"left\":15}"
+          },
+          {
+            "text": "",
+            "title": "Geri Al",
+            "label": "Geri Al",
+            "id": "",
+            "disabled": true,
+            "rect": "{\"x\":103.796875,\"y\":53,\"width\":44,\"height\":44,\"top\":53,\"right\":147.796875,\"bottom\":97,\"left\":103.796875}"
+          },
+          {
+            "text": "",
+            "title": "Yinele",
+            "label": "Yinele",
+            "id": "",
+            "disabled": true,
+            "rect": "{\"x\":151.796875,\"y\":53,\"width\":44,\"height\":44,\"top\":53,\"right\":195.796875,\"bottom\":97,\"left\":151.796875}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "toggleSafeZoneCheckbox",
+            "disabled": false,
+            "rect": "{\"x\":217.78125,\"y\":68,\"width\":14,\"height\":14,\"top\":68,\"right\":231.78125,\"bottom\":82,\"left\":217.78125}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":290.078125,\"y\":68,\"width\":14,\"height\":14,\"top\":68,\"right\":304.078125,\"bottom\":82,\"left\":290.078125}"
+          },
+          {
+            "text": "Henüz baskı alanı seçilmedi",
+            "title": "Baskı alanı seçmek için tıklayın",
+            "label": null,
+            "id": "activePlacementBadge",
+            "disabled": false,
+            "rect": "{\"x\":19,\"y\":110,\"width\":171.703125,\"height\":44,\"top\":110,\"right\":190.703125,\"bottom\":154,\"left\":19}"
+          },
+          {
+            "text": "Baskı Alanı Rehberi",
+            "title": "",
+            "label": null,
+            "id": "openPlacementGuideBtn",
+            "disabled": false,
+            "rect": "{\"x\":198.703125,\"y\":110,\"width\":157.296875,\"height\":44,\"top\":110,\"right\":356,\"bottom\":154,\"left\":198.703125}"
+          },
+          {
+            "text": "",
+            "title": "Kapat",
+            "label": "Kapat",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":320,\"y\":174,\"width\":21,\"height\":21,\"top\":174,\"right\":341,\"bottom\":195,\"left\":320}"
+          },
+          {
+            "text": "",
+            "title": "Yakınlaştır",
+            "label": "Yakınlaştır",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":76,\"y\":578,\"width\":44,\"height\":44,\"top\":578,\"right\":120,\"bottom\":622,\"left\":76}"
+          },
+          {
+            "text": "",
+            "title": "Uzaklaştır",
+            "label": "Uzaklaştır",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":160,\"y\":578,\"width\":44,\"height\":44,\"top\":578,\"right\":204,\"bottom\":622,\"left\":160}"
+          },
+          {
+            "text": "",
+            "title": "Kaydırma Aracı",
+            "label": "Kaydırma Aracı",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":209,\"y\":578,\"width\":44,\"height\":44,\"top\":578,\"right\":253,\"bottom\":622,\"left\":209}"
+          },
+          {
+            "text": "",
+            "title": "Görünümü Sıfırla",
+            "label": "Görünümü Sıfırla",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":255,\"y\":578,\"width\":44,\"height\":44,\"top\":578,\"right\":299,\"bottom\":622,\"left\":255}"
+          },
+          {
+            "text": "Ön Yüz",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":42.9375,\"y\":638,\"width\":73.234375,\"height\":44,\"top\":638,\"right\":116.171875,\"bottom\":682,\"left\":42.9375}"
+          },
+          {
+            "text": "Arka Yüz",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":120.171875,\"y\":638,\"width\":74.328125,\"height\":44,\"top\":638,\"right\":194.5,\"bottom\":682,\"left\":120.171875}"
+          },
+          {
+            "text": "Sağ Kol",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":198.5,\"y\":638,\"width\":66.359375,\"height\":44,\"top\":638,\"right\":264.859375,\"bottom\":682,\"left\":198.5}"
+          },
+          {
+            "text": "Sol Kol",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":268.859375,\"y\":638,\"width\":63.1875,\"height\":44,\"top\":638,\"right\":332.046875,\"bottom\":682,\"left\":268.859375}"
+          },
+          {
+            "text": "Grafikler",
+            "title": "",
+            "label": null,
+            "id": "mobileNavStickersBtn",
+            "disabled": false,
+            "rect": "{\"x\":4,\"y\":706.5,\"width\":61.15625,\"height\":44,\"top\":706.5,\"right\":65.15625,\"bottom\":750.5,\"left\":4}"
+          },
+          {
+            "text": "Yükle",
+            "title": "",
+            "label": null,
+            "id": "mobileNavUploadBtn",
+            "disabled": false,
+            "rect": "{\"x\":65.15625,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":126.328125,\"bottom\":750.5,\"left\":65.15625}"
+          },
+          {
+            "text": "Metin",
+            "title": "",
+            "label": null,
+            "id": "mobileNavTextBtn",
+            "disabled": false,
+            "rect": "{\"x\":126.328125,\"y\":706.5,\"width\":61.15625,\"height\":44,\"top\":706.5,\"right\":187.484375,\"bottom\":750.5,\"left\":126.328125}"
+          },
+          {
+            "text": "Yerleşim",
+            "title": "",
+            "label": null,
+            "id": "mobileNavPlacementBtn",
+            "disabled": false,
+            "rect": "{\"x\":187.484375,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":248.65625,\"bottom\":750.5,\"left\":187.484375}"
+          },
+          {
+            "text": "Beden",
+            "title": "",
+            "label": null,
+            "id": "mobileNavMatrixBtn",
+            "disabled": false,
+            "rect": "{\"x\":248.65625,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":309.828125,\"bottom\":750.5,\"left\":248.65625}"
+          },
+          {
+            "text": "Katmanlar",
+            "title": "",
+            "label": null,
+            "id": "mobileNavLayersBtn",
+            "disabled": false,
+            "rect": "{\"x\":309.828125,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":371,\"bottom\":750.5,\"left\":309.828125}"
+          },
+          {
+            "text": "Tasarımı Kaydet",
+            "title": "Tasarımı Kaydet",
+            "label": "Tasarımı Kaydet",
+            "id": "",
+            "test": "mobile-save-design-btn",
+            "disabled": false,
+            "rect": "{\"x\":191.015625,\"y\":762.5,\"width\":44,\"height\":44,\"top\":762.5,\"right\":235.015625,\"bottom\":806.5,\"left\":191.015625}"
+          },
+          {
+            "text": "Sepete Ekle",
+            "title": "",
+            "label": null,
+            "id": "",
+            "test": "mobile-add-to-cart-btn",
+            "disabled": false,
+            "rect": "{\"x\":241.015625,\"y\":762.5,\"width\":119.984375,\"height\":44,\"top\":762.5,\"right\":361,\"bottom\":806.5,\"left\":241.015625}"
+          }
+        ]
+      }
+    ],
+    "error": "locator.click: Timeout 3000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button[aria-label=\"Close\"]:visible,button[aria-label=\"Kapat\"]:visible').last()\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" title=\"Kapat\" aria-label=\"Kapat\" class=\"ms-1 p-1 rounded-full hover:bg-black/25 text-amber-100 hover:text-white transition cursor-pointer shrink-0\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    6 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n"
+  },
+  {
+    "type": "hats",
+    "controls": [
+      {
+        "parent": "mobileNavStickersBtn",
+        "controls": [
+          {
+            "text": "tr",
+            "title": "",
+            "label": "Change Language",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":217.625,\"y\":-57.01829528808594,\"width\":62.375,\"height\":36,\"top\":-57.01829528808594,\"right\":280,\"bottom\":-21.018295288085938,\"left\":217.625}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": "Toggle Menu",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":324,\"y\":-54.01829528808594,\"width\":30,\"height\":30,\"top\":-54.01829528808594,\"right\":354,\"bottom\":-24.018295288085938,\"left\":324}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": "Close",
+            "id": "",
+            "test": "mobile-tools-drawer-close",
+            "disabled": false,
+            "rect": "{\"x\":311,\"y\":204.578125,\"width\":44,\"height\":44,\"top\":204.578125,\"right\":355,\"bottom\":248.578125,\"left\":311}"
+          },
+          {
+            "text": "Grafikler",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabStickers",
+            "disabled": false,
+            "rect": "{\"x\":8,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":94.75,\"bottom\":340.828125,\"left\":8}"
+          },
+          {
+            "text": "Dosya Yükle",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabUpload",
+            "disabled": false,
+            "rect": "{\"x\":98.75,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":185.5,\"bottom\":340.828125,\"left\":98.75}"
+          },
+          {
+            "text": "Metin Ekle",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabText",
+            "disabled": false,
+            "rect": "{\"x\":189.5,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":276.25,\"bottom\":340.828125,\"left\":189.5}"
+          },
+          {
+            "text": "Yapay Zeka",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabAi",
+            "disabled": false,
+            "rect": "{\"x\":280.25,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":367,\"bottom\":340.828125,\"left\":280.25}"
+          },
+          {
+            "text": "Tüm Galeriyi Aç",
+            "title": "",
+            "label": null,
+            "id": "openGalleryModalBtn",
+            "disabled": false,
+            "rect": "{\"x\":262.078125,\"y\":369.328125,\"width\":96.921875,\"height\":33,\"top\":369.328125,\"right\":359,\"bottom\":402.328125,\"left\":262.078125}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":16,\"y\":417.828125,\"width\":343,\"height\":34,\"top\":417.828125,\"right\":359,\"bottom\":451.828125,\"left\":16}"
+          },
+          {
+            "text": "Tümü",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":15.444999694824219,\"y\":463.588134765625,\"width\":56.61000061035156,\"height\":24.47998046875,\"top\":463.588134765625,\"right\":72.05500030517578,\"bottom\":488.068115234375,\"left\":15.444999694824219}"
+          },
+          {
+            "text": "print",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":77.5,\"y\":463.828125,\"width\":50.234375,\"height\":24,\"top\":463.828125,\"right\":127.734375,\"bottom\":487.828125,\"left\":77.5}"
+          },
+          {
+            "text": "sticker",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":133.734375,\"y\":463.828125,\"width\":61.109375,\"height\":24,\"top\":463.828125,\"right\":194.84375,\"bottom\":487.828125,\"left\":133.734375}"
+          },
+          {
+            "text": "",
+            "title": "phase09a1-art",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":16,\"y\":551.328125,\"width\":107.65625,\"height\":107.65625,\"top\":551.328125,\"right\":123.65625,\"bottom\":658.984375,\"left\":16}"
+          },
+          {
+            "text": "",
+            "title": "phase09a1-coffee",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":133.65625,\"y\":551.328125,\"width\":107.671875,\"height\":107.671875,\"top\":551.328125,\"right\":241.328125,\"bottom\":659,\"left\":133.65625}"
+          },
+          {
+            "text": "+25 ₺",
+            "title": "phase09a1-crown",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":251.328125,\"y\":551.328125,\"width\":107.65625,\"height\":107.65625,\"top\":551.328125,\"right\":358.984375,\"bottom\":658.984375,\"left\":251.328125}"
+          },
+          {
+            "text": "Şimdi Dene",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":276.171875,\"y\":661,\"width\":86.828125,\"height\":26,\"top\":661,\"right\":363,\"bottom\":687,\"left\":276.171875}"
+          },
+          {
+            "text": "Önizleme",
+            "title": "Tasarım Önizlemesi",
+            "label": null,
+            "id": "",
+            "test": "mobile-preview-btn",
+            "disabled": false,
+            "rect": "{\"x\":15,\"y\":53,\"width\":84.796875,\"height\":44,\"top\":53,\"right\":99.796875,\"bottom\":97,\"left\":15}"
+          },
+          {
+            "text": "",
+            "title": "Geri Al",
+            "label": "Geri Al",
+            "id": "",
+            "disabled": true,
+            "rect": "{\"x\":103.796875,\"y\":53,\"width\":44,\"height\":44,\"top\":53,\"right\":147.796875,\"bottom\":97,\"left\":103.796875}"
+          },
+          {
+            "text": "",
+            "title": "Yinele",
+            "label": "Yinele",
+            "id": "",
+            "disabled": true,
+            "rect": "{\"x\":151.796875,\"y\":53,\"width\":44,\"height\":44,\"top\":53,\"right\":195.796875,\"bottom\":97,\"left\":151.796875}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "toggleSafeZoneCheckbox",
+            "disabled": false,
+            "rect": "{\"x\":217.78125,\"y\":68,\"width\":14,\"height\":14,\"top\":68,\"right\":231.78125,\"bottom\":82,\"left\":217.78125}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":290.078125,\"y\":68,\"width\":14,\"height\":14,\"top\":68,\"right\":304.078125,\"bottom\":82,\"left\":290.078125}"
+          },
+          {
+            "text": "Henüz baskı alanı seçilmedi",
+            "title": "Baskı alanı seçmek için tıklayın",
+            "label": null,
+            "id": "activePlacementBadge",
+            "disabled": false,
+            "rect": "{\"x\":19,\"y\":110,\"width\":171.703125,\"height\":44,\"top\":110,\"right\":190.703125,\"bottom\":154,\"left\":19}"
+          },
+          {
+            "text": "Baskı Alanı Rehberi",
+            "title": "",
+            "label": null,
+            "id": "openPlacementGuideBtn",
+            "disabled": false,
+            "rect": "{\"x\":198.703125,\"y\":110,\"width\":157.296875,\"height\":44,\"top\":110,\"right\":356,\"bottom\":154,\"left\":198.703125}"
+          },
+          {
+            "text": "",
+            "title": "Kapat",
+            "label": "Kapat",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":320,\"y\":174,\"width\":21,\"height\":21,\"top\":174,\"right\":341,\"bottom\":195,\"left\":320}"
+          },
+          {
+            "text": "",
+            "title": "Yakınlaştır",
+            "label": "Yakınlaştır",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":76,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":120,\"bottom\":684,\"left\":76}"
+          },
+          {
+            "text": "",
+            "title": "Uzaklaştır",
+            "label": "Uzaklaştır",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":160,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":204,\"bottom\":684,\"left\":160}"
+          },
+          {
+            "text": "",
+            "title": "Kaydırma Aracı",
+            "label": "Kaydırma Aracı",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":209,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":253,\"bottom\":684,\"left\":209}"
+          },
+          {
+            "text": "",
+            "title": "Görünümü Sıfırla",
+            "label": "Görünümü Sıfırla",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":255,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":299,\"bottom\":684,\"left\":255}"
+          },
+          {
+            "text": "Grafikler",
+            "title": "",
+            "label": null,
+            "id": "mobileNavStickersBtn",
+            "disabled": false,
+            "rect": "{\"x\":4,\"y\":706.5,\"width\":61.15625,\"height\":44,\"top\":706.5,\"right\":65.15625,\"bottom\":750.5,\"left\":4}"
+          },
+          {
+            "text": "Yükle",
+            "title": "",
+            "label": null,
+            "id": "mobileNavUploadBtn",
+            "disabled": false,
+            "rect": "{\"x\":65.15625,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":126.328125,\"bottom\":750.5,\"left\":65.15625}"
+          },
+          {
+            "text": "Metin",
+            "title": "",
+            "label": null,
+            "id": "mobileNavTextBtn",
+            "disabled": false,
+            "rect": "{\"x\":126.328125,\"y\":706.5,\"width\":61.15625,\"height\":44,\"top\":706.5,\"right\":187.484375,\"bottom\":750.5,\"left\":126.328125}"
+          },
+          {
+            "text": "Yerleşim",
+            "title": "",
+            "label": null,
+            "id": "mobileNavPlacementBtn",
+            "disabled": false,
+            "rect": "{\"x\":187.484375,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":248.65625,\"bottom\":750.5,\"left\":187.484375}"
+          },
+          {
+            "text": "Adet",
+            "title": "",
+            "label": null,
+            "id": "mobileNavMatrixBtn",
+            "disabled": false,
+            "rect": "{\"x\":248.65625,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":309.828125,\"bottom\":750.5,\"left\":248.65625}"
+          },
+          {
+            "text": "Katmanlar",
+            "title": "",
+            "label": null,
+            "id": "mobileNavLayersBtn",
+            "disabled": false,
+            "rect": "{\"x\":309.828125,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":371,\"bottom\":750.5,\"left\":309.828125}"
+          },
+          {
+            "text": "Tasarımı Kaydet",
+            "title": "Tasarımı Kaydet",
+            "label": "Tasarımı Kaydet",
+            "id": "",
+            "test": "mobile-save-design-btn",
+            "disabled": false,
+            "rect": "{\"x\":191.015625,\"y\":762.5,\"width\":44,\"height\":44,\"top\":762.5,\"right\":235.015625,\"bottom\":806.5,\"left\":191.015625}"
+          },
+          {
+            "text": "Sepete Ekle",
+            "title": "",
+            "label": null,
+            "id": "",
+            "test": "mobile-add-to-cart-btn",
+            "disabled": false,
+            "rect": "{\"x\":241.015625,\"y\":762.5,\"width\":119.984375,\"height\":44,\"top\":762.5,\"right\":361,\"bottom\":806.5,\"left\":241.015625}"
+          }
+        ]
+      }
+    ],
+    "error": "locator.click: Timeout 3000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button[aria-label=\"Close\"]:visible,button[aria-label=\"Kapat\"]:visible').last()\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" title=\"Kapat\" aria-label=\"Kapat\" class=\"ms-1 p-1 rounded-full hover:bg-black/25 text-amber-100 hover:text-white transition cursor-pointer shrink-0\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    6 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n"
+  },
+  {
+    "type": "phone_cases",
+    "controls": [
+      {
+        "parent": "mobileNavStickersBtn",
+        "controls": [
+          {
+            "text": "tr",
+            "title": "",
+            "label": "Change Language",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":217.625,\"y\":-60.88948059082031,\"width\":62.375,\"height\":36,\"top\":-60.88948059082031,\"right\":280,\"bottom\":-24.889480590820312,\"left\":217.625}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": "Toggle Menu",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":324,\"y\":-57.88948059082031,\"width\":30,\"height\":30,\"top\":-57.88948059082031,\"right\":354,\"bottom\":-27.889480590820312,\"left\":324}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": "Close",
+            "id": "",
+            "test": "mobile-tools-drawer-close",
+            "disabled": false,
+            "rect": "{\"x\":311,\"y\":204.578125,\"width\":44,\"height\":44,\"top\":204.578125,\"right\":355,\"bottom\":248.578125,\"left\":311}"
+          },
+          {
+            "text": "Grafikler",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabStickers",
+            "disabled": false,
+            "rect": "{\"x\":8,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":94.75,\"bottom\":340.828125,\"left\":8}"
+          },
+          {
+            "text": "Dosya Yükle",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabUpload",
+            "disabled": false,
+            "rect": "{\"x\":98.75,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":185.5,\"bottom\":340.828125,\"left\":98.75}"
+          },
+          {
+            "text": "Metin Ekle",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabText",
+            "disabled": false,
+            "rect": "{\"x\":189.5,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":276.25,\"bottom\":340.828125,\"left\":189.5}"
+          },
+          {
+            "text": "Yapay Zeka",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabAi",
+            "disabled": false,
+            "rect": "{\"x\":280.25,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":367,\"bottom\":340.828125,\"left\":280.25}"
+          },
+          {
+            "text": "Tüm Galeriyi Aç",
+            "title": "",
+            "label": null,
+            "id": "openGalleryModalBtn",
+            "disabled": false,
+            "rect": "{\"x\":262.078125,\"y\":369.328125,\"width\":96.921875,\"height\":33,\"top\":369.328125,\"right\":359,\"bottom\":402.328125,\"left\":262.078125}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":16,\"y\":417.828125,\"width\":343,\"height\":34,\"top\":417.828125,\"right\":359,\"bottom\":451.828125,\"left\":16}"
+          },
+          {
+            "text": "Tümü",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":15.444999694824219,\"y\":463.588134765625,\"width\":56.61000061035156,\"height\":24.47998046875,\"top\":463.588134765625,\"right\":72.05500030517578,\"bottom\":488.068115234375,\"left\":15.444999694824219}"
+          },
+          {
+            "text": "print",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":77.5,\"y\":463.828125,\"width\":50.234375,\"height\":24,\"top\":463.828125,\"right\":127.734375,\"bottom\":487.828125,\"left\":77.5}"
+          },
+          {
+            "text": "sticker",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":133.734375,\"y\":463.828125,\"width\":61.109375,\"height\":24,\"top\":463.828125,\"right\":194.84375,\"bottom\":487.828125,\"left\":133.734375}"
+          },
+          {
+            "text": "",
+            "title": "phase09a1-art",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":16,\"y\":551.328125,\"width\":107.65625,\"height\":107.65625,\"top\":551.328125,\"right\":123.65625,\"bottom\":658.984375,\"left\":16}"
+          },
+          {
+            "text": "",
+            "title": "phase09a1-coffee",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":133.65625,\"y\":551.328125,\"width\":107.671875,\"height\":107.671875,\"top\":551.328125,\"right\":241.328125,\"bottom\":659,\"left\":133.65625}"
+          },
+          {
+            "text": "+25 ₺",
+            "title": "phase09a1-crown",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":251.328125,\"y\":551.328125,\"width\":107.65625,\"height\":107.65625,\"top\":551.328125,\"right\":358.984375,\"bottom\":658.984375,\"left\":251.328125}"
+          },
+          {
+            "text": "Şimdi Dene",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":276.171875,\"y\":661,\"width\":86.828125,\"height\":26,\"top\":661,\"right\":363,\"bottom\":687,\"left\":276.171875}"
+          },
+          {
+            "text": "Önizleme",
+            "title": "Tasarım Önizlemesi",
+            "label": null,
+            "id": "",
+            "test": "mobile-preview-btn",
+            "disabled": false,
+            "rect": "{\"x\":15,\"y\":53,\"width\":84.796875,\"height\":44,\"top\":53,\"right\":99.796875,\"bottom\":97,\"left\":15}"
+          },
+          {
+            "text": "",
+            "title": "Geri Al",
+            "label": "Geri Al",
+            "id": "",
+            "disabled": true,
+            "rect": "{\"x\":103.796875,\"y\":53,\"width\":44,\"height\":44,\"top\":53,\"right\":147.796875,\"bottom\":97,\"left\":103.796875}"
+          },
+          {
+            "text": "",
+            "title": "Yinele",
+            "label": "Yinele",
+            "id": "",
+            "disabled": true,
+            "rect": "{\"x\":151.796875,\"y\":53,\"width\":44,\"height\":44,\"top\":53,\"right\":195.796875,\"bottom\":97,\"left\":151.796875}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "toggleSafeZoneCheckbox",
+            "disabled": false,
+            "rect": "{\"x\":217.78125,\"y\":68,\"width\":14,\"height\":14,\"top\":68,\"right\":231.78125,\"bottom\":82,\"left\":217.78125}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":290.078125,\"y\":68,\"width\":14,\"height\":14,\"top\":68,\"right\":304.078125,\"bottom\":82,\"left\":290.078125}"
+          },
+          {
+            "text": "Henüz baskı alanı seçilmedi",
+            "title": "Baskı alanı seçmek için tıklayın",
+            "label": null,
+            "id": "activePlacementBadge",
+            "disabled": false,
+            "rect": "{\"x\":19,\"y\":110,\"width\":171.703125,\"height\":44,\"top\":110,\"right\":190.703125,\"bottom\":154,\"left\":19}"
+          },
+          {
+            "text": "Baskı Alanı Rehberi",
+            "title": "",
+            "label": null,
+            "id": "openPlacementGuideBtn",
+            "disabled": false,
+            "rect": "{\"x\":198.703125,\"y\":110,\"width\":157.296875,\"height\":44,\"top\":110,\"right\":356,\"bottom\":154,\"left\":198.703125}"
+          },
+          {
+            "text": "",
+            "title": "Kapat",
+            "label": "Kapat",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":320,\"y\":174,\"width\":21,\"height\":21,\"top\":174,\"right\":341,\"bottom\":195,\"left\":320}"
+          },
+          {
+            "text": "",
+            "title": "Yakınlaştır",
+            "label": "Yakınlaştır",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":76,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":120,\"bottom\":684,\"left\":76}"
+          },
+          {
+            "text": "",
+            "title": "Uzaklaştır",
+            "label": "Uzaklaştır",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":160,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":204,\"bottom\":684,\"left\":160}"
+          },
+          {
+            "text": "",
+            "title": "Kaydırma Aracı",
+            "label": "Kaydırma Aracı",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":209,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":253,\"bottom\":684,\"left\":209}"
+          },
+          {
+            "text": "",
+            "title": "Görünümü Sıfırla",
+            "label": "Görünümü Sıfırla",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":255,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":299,\"bottom\":684,\"left\":255}"
+          },
+          {
+            "text": "Grafikler",
+            "title": "",
+            "label": null,
+            "id": "mobileNavStickersBtn",
+            "disabled": false,
+            "rect": "{\"x\":4,\"y\":706.5,\"width\":61.15625,\"height\":44,\"top\":706.5,\"right\":65.15625,\"bottom\":750.5,\"left\":4}"
+          },
+          {
+            "text": "Yükle",
+            "title": "",
+            "label": null,
+            "id": "mobileNavUploadBtn",
+            "disabled": false,
+            "rect": "{\"x\":65.15625,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":126.328125,\"bottom\":750.5,\"left\":65.15625}"
+          },
+          {
+            "text": "Metin",
+            "title": "",
+            "label": null,
+            "id": "mobileNavTextBtn",
+            "disabled": false,
+            "rect": "{\"x\":126.328125,\"y\":706.5,\"width\":61.15625,\"height\":44,\"top\":706.5,\"right\":187.484375,\"bottom\":750.5,\"left\":126.328125}"
+          },
+          {
+            "text": "Yerleşim",
+            "title": "",
+            "label": null,
+            "id": "mobileNavPlacementBtn",
+            "disabled": false,
+            "rect": "{\"x\":187.484375,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":248.65625,\"bottom\":750.5,\"left\":187.484375}"
+          },
+          {
+            "text": "Adet",
+            "title": "",
+            "label": null,
+            "id": "mobileNavMatrixBtn",
+            "disabled": false,
+            "rect": "{\"x\":248.65625,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":309.828125,\"bottom\":750.5,\"left\":248.65625}"
+          },
+          {
+            "text": "Katmanlar",
+            "title": "",
+            "label": null,
+            "id": "mobileNavLayersBtn",
+            "disabled": false,
+            "rect": "{\"x\":309.828125,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":371,\"bottom\":750.5,\"left\":309.828125}"
+          },
+          {
+            "text": "Tasarımı Kaydet",
+            "title": "Tasarımı Kaydet",
+            "label": "Tasarımı Kaydet",
+            "id": "",
+            "test": "mobile-save-design-btn",
+            "disabled": false,
+            "rect": "{\"x\":191.015625,\"y\":762.5,\"width\":44,\"height\":44,\"top\":762.5,\"right\":235.015625,\"bottom\":806.5,\"left\":191.015625}"
+          },
+          {
+            "text": "Sepete Ekle",
+            "title": "",
+            "label": null,
+            "id": "",
+            "test": "mobile-add-to-cart-btn",
+            "disabled": false,
+            "rect": "{\"x\":241.015625,\"y\":762.5,\"width\":119.984375,\"height\":44,\"top\":762.5,\"right\":361,\"bottom\":806.5,\"left\":241.015625}"
+          }
+        ]
+      }
+    ],
+    "error": "locator.click: Timeout 3000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button[aria-label=\"Close\"]:visible,button[aria-label=\"Kapat\"]:visible').last()\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" title=\"Kapat\" aria-label=\"Kapat\" class=\"ms-1 p-1 rounded-full hover:bg-black/25 text-amber-100 hover:text-white transition cursor-pointer shrink-0\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    6 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n"
+  },
+  {
+    "type": "generic",
+    "controls": [
+      {
+        "parent": "mobileNavStickersBtn",
+        "controls": [
+          {
+            "text": "tr",
+            "title": "",
+            "label": "Change Language",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":217.625,\"y\":-55.369773864746094,\"width\":62.375,\"height\":36,\"top\":-55.369773864746094,\"right\":280,\"bottom\":-19.369773864746094,\"left\":217.625}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": "Toggle Menu",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":324,\"y\":-52.369773864746094,\"width\":30,\"height\":30,\"top\":-52.369773864746094,\"right\":354,\"bottom\":-22.369773864746094,\"left\":324}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": "Close",
+            "id": "",
+            "test": "mobile-tools-drawer-close",
+            "disabled": false,
+            "rect": "{\"x\":311,\"y\":204.578125,\"width\":44,\"height\":44,\"top\":204.578125,\"right\":355,\"bottom\":248.578125,\"left\":311}"
+          },
+          {
+            "text": "Grafikler",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabStickers",
+            "disabled": false,
+            "rect": "{\"x\":8,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":94.75,\"bottom\":340.828125,\"left\":8}"
+          },
+          {
+            "text": "Dosya Yükle",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabUpload",
+            "disabled": false,
+            "rect": "{\"x\":98.75,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":185.5,\"bottom\":340.828125,\"left\":98.75}"
+          },
+          {
+            "text": "Metin Ekle",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabText",
+            "disabled": false,
+            "rect": "{\"x\":189.5,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":276.25,\"bottom\":340.828125,\"left\":189.5}"
+          },
+          {
+            "text": "Yapay Zeka",
+            "title": "",
+            "label": null,
+            "id": "sidebarTabAi",
+            "disabled": false,
+            "rect": "{\"x\":280.25,\"y\":280.828125,\"width\":86.75,\"height\":60,\"top\":280.828125,\"right\":367,\"bottom\":340.828125,\"left\":280.25}"
+          },
+          {
+            "text": "Tüm Galeriyi Aç",
+            "title": "",
+            "label": null,
+            "id": "openGalleryModalBtn",
+            "disabled": false,
+            "rect": "{\"x\":262.078125,\"y\":369.328125,\"width\":96.921875,\"height\":33,\"top\":369.328125,\"right\":359,\"bottom\":402.328125,\"left\":262.078125}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":16,\"y\":417.828125,\"width\":343,\"height\":34,\"top\":417.828125,\"right\":359,\"bottom\":451.828125,\"left\":16}"
+          },
+          {
+            "text": "Tümü",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":15.444999694824219,\"y\":463.588134765625,\"width\":56.61000061035156,\"height\":24.47998046875,\"top\":463.588134765625,\"right\":72.05500030517578,\"bottom\":488.068115234375,\"left\":15.444999694824219}"
+          },
+          {
+            "text": "print",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":77.5,\"y\":463.828125,\"width\":50.234375,\"height\":24,\"top\":463.828125,\"right\":127.734375,\"bottom\":487.828125,\"left\":77.5}"
+          },
+          {
+            "text": "sticker",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":133.734375,\"y\":463.828125,\"width\":61.109375,\"height\":24,\"top\":463.828125,\"right\":194.84375,\"bottom\":487.828125,\"left\":133.734375}"
+          },
+          {
+            "text": "",
+            "title": "phase09a1-art",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":16,\"y\":551.328125,\"width\":107.65625,\"height\":107.65625,\"top\":551.328125,\"right\":123.65625,\"bottom\":658.984375,\"left\":16}"
+          },
+          {
+            "text": "",
+            "title": "phase09a1-coffee",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":133.65625,\"y\":551.328125,\"width\":107.671875,\"height\":107.671875,\"top\":551.328125,\"right\":241.328125,\"bottom\":659,\"left\":133.65625}"
+          },
+          {
+            "text": "+25 ₺",
+            "title": "phase09a1-crown",
+            "label": null,
+            "id": "",
+            "rect": "{\"x\":251.328125,\"y\":551.328125,\"width\":107.65625,\"height\":107.65625,\"top\":551.328125,\"right\":358.984375,\"bottom\":658.984375,\"left\":251.328125}"
+          },
+          {
+            "text": "Şimdi Dene",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":276.171875,\"y\":661,\"width\":86.828125,\"height\":26,\"top\":661,\"right\":363,\"bottom\":687,\"left\":276.171875}"
+          },
+          {
+            "text": "Önizleme",
+            "title": "Tasarım Önizlemesi",
+            "label": null,
+            "id": "",
+            "test": "mobile-preview-btn",
+            "disabled": false,
+            "rect": "{\"x\":15,\"y\":53,\"width\":84.796875,\"height\":44,\"top\":53,\"right\":99.796875,\"bottom\":97,\"left\":15}"
+          },
+          {
+            "text": "",
+            "title": "Geri Al",
+            "label": "Geri Al",
+            "id": "",
+            "disabled": true,
+            "rect": "{\"x\":103.796875,\"y\":53,\"width\":44,\"height\":44,\"top\":53,\"right\":147.796875,\"bottom\":97,\"left\":103.796875}"
+          },
+          {
+            "text": "",
+            "title": "Yinele",
+            "label": "Yinele",
+            "id": "",
+            "disabled": true,
+            "rect": "{\"x\":151.796875,\"y\":53,\"width\":44,\"height\":44,\"top\":53,\"right\":195.796875,\"bottom\":97,\"left\":151.796875}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "toggleSafeZoneCheckbox",
+            "disabled": false,
+            "rect": "{\"x\":217.78125,\"y\":68,\"width\":14,\"height\":14,\"top\":68,\"right\":231.78125,\"bottom\":82,\"left\":217.78125}"
+          },
+          {
+            "text": "",
+            "title": "",
+            "label": null,
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":290.078125,\"y\":68,\"width\":14,\"height\":14,\"top\":68,\"right\":304.078125,\"bottom\":82,\"left\":290.078125}"
+          },
+          {
+            "text": "Henüz baskı alanı seçilmedi",
+            "title": "Baskı alanı seçmek için tıklayın",
+            "label": null,
+            "id": "activePlacementBadge",
+            "disabled": false,
+            "rect": "{\"x\":19,\"y\":110,\"width\":171.703125,\"height\":44,\"top\":110,\"right\":190.703125,\"bottom\":154,\"left\":19}"
+          },
+          {
+            "text": "Baskı Alanı Rehberi",
+            "title": "",
+            "label": null,
+            "id": "openPlacementGuideBtn",
+            "disabled": false,
+            "rect": "{\"x\":198.703125,\"y\":110,\"width\":157.296875,\"height\":44,\"top\":110,\"right\":356,\"bottom\":154,\"left\":198.703125}"
+          },
+          {
+            "text": "",
+            "title": "Kapat",
+            "label": "Kapat",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":320,\"y\":174,\"width\":21,\"height\":21,\"top\":174,\"right\":341,\"bottom\":195,\"left\":320}"
+          },
+          {
+            "text": "",
+            "title": "Yakınlaştır",
+            "label": "Yakınlaştır",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":76,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":120,\"bottom\":684,\"left\":76}"
+          },
+          {
+            "text": "",
+            "title": "Uzaklaştır",
+            "label": "Uzaklaştır",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":160,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":204,\"bottom\":684,\"left\":160}"
+          },
+          {
+            "text": "",
+            "title": "Kaydırma Aracı",
+            "label": "Kaydırma Aracı",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":209,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":253,\"bottom\":684,\"left\":209}"
+          },
+          {
+            "text": "",
+            "title": "Görünümü Sıfırla",
+            "label": "Görünümü Sıfırla",
+            "id": "",
+            "disabled": false,
+            "rect": "{\"x\":255,\"y\":640,\"width\":44,\"height\":44,\"top\":640,\"right\":299,\"bottom\":684,\"left\":255}"
+          },
+          {
+            "text": "Grafikler",
+            "title": "",
+            "label": null,
+            "id": "mobileNavStickersBtn",
+            "disabled": false,
+            "rect": "{\"x\":4,\"y\":706.5,\"width\":61.15625,\"height\":44,\"top\":706.5,\"right\":65.15625,\"bottom\":750.5,\"left\":4}"
+          },
+          {
+            "text": "Yükle",
+            "title": "",
+            "label": null,
+            "id": "mobileNavUploadBtn",
+            "disabled": false,
+            "rect": "{\"x\":65.15625,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":126.328125,\"bottom\":750.5,\"left\":65.15625}"
+          },
+          {
+            "text": "Metin",
+            "title": "",
+            "label": null,
+            "id": "mobileNavTextBtn",
+            "disabled": false,
+            "rect": "{\"x\":126.328125,\"y\":706.5,\"width\":61.15625,\"height\":44,\"top\":706.5,\"right\":187.484375,\"bottom\":750.5,\"left\":126.328125}"
+          },
+          {
+            "text": "Yerleşim",
+            "title": "",
+            "label": null,
+            "id": "mobileNavPlacementBtn",
+            "disabled": false,
+            "rect": "{\"x\":187.484375,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":248.65625,\"bottom\":750.5,\"left\":187.484375}"
+          },
+          {
+            "text": "Adet",
+            "title": "",
+            "label": null,
+            "id": "mobileNavMatrixBtn",
+            "disabled": false,
+            "rect": "{\"x\":248.65625,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":309.828125,\"bottom\":750.5,\"left\":248.65625}"
+          },
+          {
+            "text": "Katmanlar",
+            "title": "",
+            "label": null,
+            "id": "mobileNavLayersBtn",
+            "disabled": false,
+            "rect": "{\"x\":309.828125,\"y\":706.5,\"width\":61.171875,\"height\":44,\"top\":706.5,\"right\":371,\"bottom\":750.5,\"left\":309.828125}"
+          },
+          {
+            "text": "Tasarımı Kaydet",
+            "title": "Tasarımı Kaydet",
+            "label": "Tasarımı Kaydet",
+            "id": "",
+            "test": "mobile-save-design-btn",
+            "disabled": false,
+            "rect": "{\"x\":191.015625,\"y\":762.5,\"width\":44,\"height\":44,\"top\":762.5,\"right\":235.015625,\"bottom\":806.5,\"left\":191.015625}"
+          },
+          {
+            "text": "Sepete Ekle",
+            "title": "",
+            "label": null,
+            "id": "",
+            "test": "mobile-add-to-cart-btn",
+            "disabled": false,
+            "rect": "{\"x\":241.015625,\"y\":762.5,\"width\":119.984375,\"height\":44,\"top\":762.5,\"right\":361,\"bottom\":806.5,\"left\":241.015625}"
+          }
+        ]
+      }
+    ],
+    "error": "locator.click: Timeout 3000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button[aria-label=\"Close\"]:visible,button[aria-label=\"Kapat\"]:visible').last()\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" title=\"Kapat\" aria-label=\"Kapat\" class=\"ms-1 p-1 rounded-full hover:bg-black/25 text-amber-100 hover:text-white transition cursor-pointer shrink-0\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    6 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"studio-mobile-drawer-header lg:hidden flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0 select-none\">…</div> from <aside role=\"dialog\" aria-modal=\"true\" data-purpose=\"studio-asset-toolbox\" class=\"transition-all lg:w-80 xl:w-96 lg:border-e lg:border-slate-200 lg:shrink-0 lg:relative lg:flex lg:h-full lg:shadow-none lg:z-auto studio-mobile-drawer-sheet fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] max-h-[min(64dvh,calc(100dvh-7rem-env(safe-area-inset-bottom,0px)-3.5rem))] rounded-t-3xl shadow-2xl border-t border-slate-200…>…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n"
+  }
+]

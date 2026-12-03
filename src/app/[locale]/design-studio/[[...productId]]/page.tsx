@@ -4,14 +4,23 @@ import { templateConfig, publishedTemplateSchema } from "@/lib/printTemplate";
 import { canUpdateSavedDesign, templateRevision } from "@/lib/faceCoordinates";
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useState, useEffect } from 'react';
-import { db } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { getProductMedia } from '@/lib/products';
 import { getCustomizationConfig, CustomizationConfig } from '@/lib/customizationConfig';
 import { resolveImagePrintAreaGeometry } from '@/lib/coordinateMapping';
+import { getHatPlacementForFace } from '@/lib/printPlacementConfig';
 import { resolveProductStudioProfile } from '@/lib/productStudioProfile';
+import {
+  resolvePhoneCaseVariantSelection,
+  resolvePhoneCaseVariantGeometry,
+  type PhoneBrandRecord,
+  type PhoneModelRecord,
+  type PhoneCaseVariantRecord,
+} from '@/lib/phoneCase';
+import { buildEffectivePhoneCaseCustomizationConfig } from '@/lib/phoneCaseSnapshot';
 import ProductSelector from '@/components/editor/ProductSelector';
 import { Loader2, Upload, RefreshCw } from 'lucide-react';
 
@@ -32,6 +41,10 @@ export default function DesignStudioPage() {
 
   const selectedColor = searchParams.get('color');
   const selectedSize = searchParams.get('size');
+  const requestedVariantId = searchParams.get('variantId');
+  const requestedBrandId = searchParams.get('brandId');
+  const requestedModelId = searchParams.get('modelId');
+  const previewToken = searchParams.get('previewToken');
   const quantityParam = searchParams.get('quantity');
   const initialQuantity = quantityParam ? Math.max(1, parseInt(quantityParam, 10) || 1) : 1;
 
@@ -53,7 +66,8 @@ export default function DesignStudioPage() {
   const [loading, setLoading] = useState(!!initialProductId);
   const [error, setError] = useState<string | null>(null);
   const t = useTranslations('Editor');
-  const [reconfigure,setReconfigure] = useState("");
+  const locale = useLocale();
+  const [reconfigure, setReconfigure] = useState("");
   const tStudio = useTranslations('DesignStudio');
 
   const handleTopFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -97,43 +111,97 @@ export default function DesignStudioPage() {
       setProductData(null);
       setReconfigure("");
 
+      // Fetch the editor code alongside product data, only after entering this route.
+      void import('@/components/editor/FabricCanvas');
+
       try {
-        const pDoc = await getDoc(doc(db, 'products', activeProductId));
-        if (pDoc.exists()) {
-          const data = pDoc.data();
+        const pDocRef = doc(db, 'products', activeProductId);
+        const variantsPromise = getDocs(collection(db, 'products', activeProductId, 'variants')).catch(e => {
+          console.warn("Could not fetch product variants subcollection:", e);
+          return null;
+        });
+        const pDoc = await getDoc(pDocRef);
+        let data: any = pDoc.exists() ? pDoc.data() : null;
+        let isDraftPreview = false;
+        let isAdminTestCheckout = false;
+        let preloadedVariants: any[] | null = null;
+
+        if (data && (data.is_active === false || data.isActive === false || previewToken)) {
+          // Unpublished drafts or Admin test links require explicit server-verified Admin preview authorization
+          const headers: Record<string, string> = {};
+          if (auth?.currentUser) {
+            try {
+              const idToken = await auth.currentUser.getIdToken();
+              if (idToken) headers['Authorization'] = `Bearer ${idToken}`;
+            } catch {}
+          }
+          const previewQuery = new URLSearchParams({ productId: activeProductId });
+          if (previewToken) previewQuery.set('previewToken', previewToken);
+          const previewRes = await fetch(`/api/products/draft-preview?${previewQuery.toString()}`, {
+            headers,
+            cache: 'no-store',
+          });
+          if (!previewRes.ok) {
+            if (data.is_active === false || data.isActive === false) {
+              setError(t('productNotFound'));
+              setActiveProductId('');
+              return;
+            }
+          } else {
+            const previewJson = await previewRes.json();
+            data = previewJson.product || data;
+            preloadedVariants = Array.isArray(previewJson.variants) ? previewJson.variants : null;
+            isAdminTestCheckout = previewJson.isAdminTestCheckout === true;
+            isDraftPreview = !isAdminTestCheckout;
+          }
+        } else if (data && data.variantStorageVersion === 2) {
+          const geoQuery = new URLSearchParams({ productId: activeProductId });
+          const geoRes = await fetch(`/api/phone-cases/variant-geometry?${geoQuery.toString()}`, {
+            cache: 'no-store',
+          });
+          if (geoRes.ok) {
+            const gJson = await geoRes.json();
+            if (gJson.product) data = gJson.product;
+            if (Array.isArray(gJson.variants)) preloadedVariants = gJson.variants;
+          }
+        }
+
+        if (data) {
 
           if (data.print_template_revision) {
             const revision = data.print_template_revision;
-            const revisionDoc = await getDoc(doc(pDoc.ref,"print_template_revisions",revision));
+            const revisionDoc = await getDoc(doc(pDoc.ref, "print_template_revisions", revision));
             const published = publishedTemplateSchema.parse(revisionDoc.data());
             const template = published.definition;
-            if (published.revision!==revision || template.productId !== activeProductId || await templateRevision(template)!==revision) throw Error("revision");
-            const config=templateConfig(template,revision), coordinateRevision=await templateRevision(config);
-            const variants=(await getDocs(collection(pDoc.ref,"variants"))).docs
-              .filter(v=>template.variantIds.includes(v.id)).map(v=>({...v.data(),id:v.id} as Record<string,any>));
-            const matches=(v:Record<string,any>)=>[v.hex,v.color,v.colorName_ar,v.colorName_tr,v.colorName_en].some(c=>c && c.toLowerCase()===selectedColor?.toLowerCase());
-            const variant=selectedColor ? variants.find(matches) : variants[0];
-            if(!variant){setError(t("templateUnavailable"));return;}
-            const faces=Object.fromEntries(template.faces.map(f=>[f.id,f.mockup]));
-            await Promise.all(template.faces.map(async f=>{
-              const image=new Image(); image.src=f.mockup; await image.decode();
-              if(f.space==="FULL_MOCKUP_NATIVE" && (image.naturalWidth!==f.nativeWidth || image.naturalHeight!==f.nativeHeight))throw Error("mockup");
+            if (published.revision !== revision || template.productId !== activeProductId || await templateRevision(template) !== revision) throw Error("revision");
+            const config = templateConfig(template, revision), coordinateRevision = await templateRevision(config);
+            const variants = (await getDocs(collection(pDoc.ref, "variants"))).docs
+              .filter(v => template.variantIds.includes(v.id)).map(v => ({ ...v.data(), id: v.id } as Record<string, any>));
+            const matches = (v: Record<string, any>) => [v.hex, v.color, v.colorName_ar, v.colorName_tr, v.colorName_en].some(c => c && c.toLowerCase() === selectedColor?.toLowerCase());
+            const variant = selectedColor ? variants.find(matches) : variants[0];
+            if (!variant) { setError(t("templateUnavailable")); return; }
+            const faces = Object.fromEntries(template.faces.map(f => [f.id, f.mockup]));
+            await Promise.all(template.faces.map(async f => {
+              const image = new Image(); image.src = f.mockup; await image.decode();
+              if (f.space === "FULL_MOCKUP_NATIVE" && (image.naturalWidth !== f.nativeWidth || image.naturalHeight !== f.nativeHeight)) throw Error("mockup");
             }));
-            const revisionKey="draft_design_"+activeProductId+"@"+revision;
-            const designId=searchParams.get("designId");
-            let needsReview=false;
-            if(designId){
-              const design=await getDoc(doc(db,"designs",designId));
-              const raw=design.get("canvas_json");
-              needsReview=design.get("product_id")!==activeProductId || !canUpdateSavedDesign(typeof raw==="string"?JSON.parse(raw):raw||{},coordinateRevision);
-            } else if(!localStorage.getItem(revisionKey)&&sessionStorage.getItem("template-start:"+activeProductId)!==revision){
-              needsReview=Object.keys(localStorage).some(k=>k==="draft_design_"+activeProductId || k.startsWith("draft_design_"+activeProductId+"@"));
+            const revisionKey = "draft_design_" + activeProductId + "@" + revision;
+            const designId = searchParams.get("designId");
+            let needsReview = false;
+            if (designId) {
+              const design = await getDoc(doc(db, "designs", designId));
+              const raw = design.get("canvas_json");
+              needsReview = design.get("product_id") !== activeProductId || !canUpdateSavedDesign(typeof raw === "string" ? JSON.parse(raw) : raw || {}, coordinateRevision);
+            } else if (!localStorage.getItem(revisionKey) && sessionStorage.getItem("template-start:" + activeProductId) !== revision) {
+              needsReview = Object.keys(localStorage).some(k => k === "draft_design_" + activeProductId || k.startsWith("draft_design_" + activeProductId + "@"));
             }
-            if(needsReview){setReconfigure(revision);return;}
-            const sizes=Array.from(new Set(variants.flatMap(v=>Object.keys(v.sizes||{}).concat(v.size?[v.size]:[]))));
-            setProductData({...data,...(template.mugMeta?{mug_meta:template.mugMeta}:{}),id:activeProductId,config,customization_config:config,coordinateRevision,variant,variants,
-              basePrice:data.base_price,faces,raw_images:[],colors:Array.from(new Set(variants.map(v=>v.hex||v.color))),
-              sizes,selectedColor:variant.hex||variant.color,selectedSize:selectedSize||sizes[0],initialQuantity});
+            if (needsReview) { setReconfigure(revision); return; }
+            const sizes = Array.from(new Set(variants.flatMap(v => Object.keys(v.sizes || {}).concat(v.size ? [v.size] : []))));
+            setProductData({
+              ...data, ...(template.mugMeta ? { mug_meta: template.mugMeta } : {}), id: activeProductId, config, customization_config: config, coordinateRevision, variant, variants,
+              basePrice: data.base_price, faces, raw_images: [], colors: Array.from(new Set(variants.map(v => v.hex || v.color))),
+              sizes, selectedColor: variant.hex || variant.color, selectedSize: selectedSize || sizes[0], initialQuantity
+            });
             return;
           }
           // Get customization config from product document or fallback to category defaults
@@ -190,12 +258,16 @@ export default function DesignStudioPage() {
 
           // Step 2: Fetch and map all product variants
           let variantData: any = null;
-          let allVariants: any[] = [];
-          try {
-            const variantsSnap = await getDocs(collection(db, 'products', activeProductId, 'variants'));
-            allVariants = variantsSnap.docs.map(vDoc => ({ id: vDoc.id, ...vDoc.data() }));
-          } catch (e) {
-            console.warn("Could not fetch product variants subcollection:", e);
+          let allVariants: any[] = preloadedVariants || [];
+          if (!preloadedVariants) {
+            try {
+              const variantsSnap = await variantsPromise;
+              if (variantsSnap) {
+                allVariants = variantsSnap.docs.map(vDoc => ({ id: vDoc.id, ...vDoc.data() }));
+              }
+            } catch (e) {
+              console.warn("Could not fetch product variants subcollection:", e);
+            }
           }
 
           if (selectedColor && allVariants.length > 0) {
@@ -247,12 +319,138 @@ export default function DesignStudioPage() {
           delete resolvedFaces['left'];
           delete resolvedFaces['right'];
 
-          // For mugs, ensure both front and opposite back faces exist even if only one blank mug image was uploaded
+          // For phone cases, strictly resolve Brand -> Model -> Variant & Dynamic Geometry (NO fallback fake rectangles)
           const resolvedEarlyFamily = resolveProductStudioProfile({
             ...data,
             config,
             category_id: data.category_id || data.category,
           }).family;
+
+          if (resolvedEarlyFamily === 'phone_case') {
+            let catalogBrands: PhoneBrandRecord[] = [];
+            let catalogModels: PhoneModelRecord[] = [];
+            try {
+              const catRes = await fetch('/api/phone-catalog', { cache: 'no-store' });
+              if (catRes.ok) {
+                const catJson = await catRes.json();
+                catalogBrands = Array.isArray(catJson.brands) ? catJson.brands : [];
+                catalogModels = Array.isArray(catJson.models) ? catJson.models : [];
+              }
+            } catch (e) {
+              console.warn("Could not fetch phone catalog:", e);
+            }
+
+            // If loading a saved/shared designId, read its variant/revision metadata first
+            let savedRef: {
+              variantId?: string;
+              brandId?: string;
+              modelId?: string;
+              maskId?: string;
+              maskRevision?: string;
+              calibrationRevision?: string;
+            } | null = null;
+            const designIdFromUrl = searchParams.get('designId');
+            if (designIdFromUrl) {
+              try {
+                const dSnap = await getDoc(doc(db, 'designs', designIdFromUrl));
+                if (dSnap.exists()) {
+                  const dData: any = dSnap.data();
+                  const snapMeta = dData.phone_case_snapshot || (() => {
+                    try {
+                      const ps = typeof dData.production_snapshot === 'string' ? JSON.parse(dData.production_snapshot) : dData.production_snapshot;
+                      return ps?.phone_case_snapshot || null;
+                    } catch { return null; }
+                  })();
+                  savedRef = {
+                    variantId: snapMeta?.variantId || dData.variant_id || undefined,
+                    brandId: snapMeta?.brandId || dData.brand_id || undefined,
+                    modelId: snapMeta?.modelId || dData.model_id || undefined,
+                    maskId: snapMeta?.maskId || dData.mask_id || undefined,
+                    maskRevision: snapMeta?.maskRevision || dData.mask_revision || undefined,
+                    calibrationRevision: snapMeta?.calibrationRevision || dData.calibration_revision || undefined,
+                  };
+                }
+              } catch {}
+            }
+
+            const selection = resolvePhoneCaseVariantSelection({
+              brands: catalogBrands,
+              models: catalogModels,
+              variants: allVariants as PhoneCaseVariantRecord[],
+              requestedVariantId: requestedVariantId || savedRef?.variantId,
+              requestedBrandId: requestedBrandId || savedRef?.brandId,
+              requestedModelId: requestedModelId || savedRef?.modelId,
+              requestedColor: selectedColor,
+            });
+
+            const activeVariant = selection.selectedVariant;
+            const geometryResolution = resolvePhoneCaseVariantGeometry({
+              product: {
+                ...data,
+                id: activeProductId,
+                customization_config: config,
+                raw_images: productImagesList,
+              },
+              variant: activeVariant,
+              locale,
+              expectedSavedRef: savedRef,
+            });
+
+            const modelColors = selection.modelVariants.map((v) => v.hex).filter(Boolean);
+            const activeHex = activeVariant?.hex || modelColors[0] || selectedColor || '';
+            const phoneFaces: Record<string, string> = {};
+            const phoneFacesConfig: any = {};
+
+            if (geometryResolution.ok) {
+              phoneFaces.front = geometryResolution.blankImageUrl;
+              phoneFacesConfig.front = {
+                name: baseFaces.front?.name || 'FRONT',
+                enabled: true,
+                printArea: geometryResolution.printArea,
+              };
+            }
+
+            const finalizedPhoneConfig: CustomizationConfig = geometryResolution.ok
+              ? buildEffectivePhoneCaseCustomizationConfig(config, geometryResolution)
+              : {
+                  ...config,
+                  faces: phoneFacesConfig,
+                  phone_case_meta: data.phone_case_meta || config.phone_case_meta,
+                };
+
+            setProductData({
+              ...data,
+              id: activeProductId,
+              coordinateRevision: globalThis.crypto?.subtle ? await templateRevision(finalizedPhoneConfig) : "",
+              basePrice: Number(activeVariant?.price ?? data.base_price ?? 199),
+              category_id: data.category_id,
+              config: finalizedPhoneConfig,
+              customization_config: finalizedPhoneConfig,
+              variant: activeVariant,
+              variants: allVariants,
+              colors: modelColors.length > 0 ? modelColors : (activeHex ? [activeHex] : []),
+              sizes: ['Standard'],
+              selectedColor: activeHex,
+              selectedSize: 'Standard',
+              initialQuantity,
+              faces: phoneFaces,
+              raw_images: productImagesList,
+              phoneCaseBrands: selection.availableBrands,
+              phoneCaseAllModels: catalogModels,
+              phoneCaseModels: selection.availableModels,
+              selectedBrandId: selection.selectedBrandId,
+              selectedModelId: selection.selectedModelId,
+              activePhoneCaseVariant: activeVariant,
+              activePhoneCaseGeometry: geometryResolution.ok ? geometryResolution : null,
+              phoneCaseGeometryError: geometryResolution.ok ? null : geometryResolution.message,
+              isDraftPreview,
+              isAdminTestCheckout,
+              adminTestToken: isAdminTestCheckout ? (previewToken || null) : null,
+              previewToken: previewToken || null,
+            });
+            return;
+          }
+
           if (resolvedEarlyFamily === 'mug' && resolvedFaces.front && !resolvedFaces.back) {
             resolvedFaces.back = resolvedFaces.front;
           }
@@ -263,15 +461,25 @@ export default function DesignStudioPage() {
 
           activeFaceKeys.forEach(faceId => {
             const faceImageUrl = resolvedFaces[faceId];
+            const baseFaceConfig = baseFaces[faceId] ||
+              (faceId === 'left_shoulder' ? (baseFaces['left'] || baseFaces['left_shoulder']) : null) ||
+              (faceId === 'right_shoulder' ? (baseFaces['right'] || baseFaces['right_shoulder']) : null);
+
+            if (baseFaceConfig?.enabled === false) {
+              return;
+            }
+            if (resolvedEarlyFamily === 'hat' && Array.isArray(config.allowedPlacements)) {
+              const requiredPlacement = getHatPlacementForFace(faceId);
+              if (requiredPlacement && !config.allowedPlacements.includes(requiredPlacement) && baseFaceConfig?.enabled !== true) {
+                return;
+              }
+            }
+
             const effectivePrintArea = resolveImagePrintAreaGeometry({
               config,
               faceId,
               currentImage: faceImageUrl,
             });
-
-            const baseFaceConfig = baseFaces[faceId] ||
-              (faceId === 'left_shoulder' ? (baseFaces['left'] || baseFaces['left_shoulder']) : null) ||
-              (faceId === 'right_shoulder' ? (baseFaces['right'] || baseFaces['right_shoulder']) : null);
 
             resolvedFacesConfig[faceId] = {
               name: baseFaceConfig?.name || faceId.toUpperCase(),
@@ -335,33 +543,42 @@ export default function DesignStudioPage() {
             selectedSize: selectedSize || defaultSizeFallback,
             initialQuantity: initialQuantity,
             faces: resolvedFaces,
-            raw_images: productImagesList
+            raw_images: productImagesList,
+            isDraftPreview,
+            isAdminTestCheckout,
+            adminTestToken: isAdminTestCheckout ? (previewToken || null) : null,
+            previewToken: previewToken || null,
           });
         } else {
           // Handle invalid product ID
           console.error("Product not found");
-          setError(t('productNotFound', { fallback: 'Product not found. Please select another one.' }));
+          setError(t('productNotFound'));
           setActiveProductId(''); // Revert to empty state to show selector
         }
       } catch (err) {
         console.error("Failed to load product for editor", err);
-        setError(t('errorLoadingProduct', { fallback: 'Failed to load product.' }));
+        setError(t('errorLoadingProduct'));
       } finally {
         setLoading(false);
       }
     }
 
     loadProduct();
-  }, [activeProductId, selectedColor, selectedSize, initialQuantity, searchParams, t]);
+  }, [activeProductId, selectedColor, selectedSize, requestedVariantId, requestedBrandId, requestedModelId, previewToken, initialQuantity, searchParams, t, locale]);
 
   const handleSelectProduct = (id: string) => {
     setError(null);
+    if (id.includes('?')) {
+      const [baseId, queryStr] = id.split('?');
+      router.push(`/design-studio/${baseId}?${queryStr}`);
+      return;
+    }
     setActiveProductId(id);
   };
 
   return (
-    <div className="h-full max-h-full flex-1 min-h-0 flex flex-col bg-[var(--color-background)] pt-0 sm:pt-1 pb-0.5 sm:pb-2 ps-1 sm:ps-2 md:ps-16 pe-1 sm:pe-3 md:pe-4 overflow-hidden w-full max-w-full">
-      {/* Design Studio Layout Optimizations: Zero Top Padding & Locked Viewport */}
+    <div className="studio-page-shell h-full max-h-full flex-1 min-h-0 flex flex-col bg-[var(--color-background)] pt-0 sm:pt-1 pb-0.5 sm:pb-2 ps-1 sm:ps-2 lg:ps-16 pe-1 sm:pe-3 lg:pe-4 overflow-hidden w-full max-w-full">
+      {/* Design Studio Layout Optimizations: Zero Top Padding, Locked Viewport & Short-Landscape Workspace Mode */}
       <style
         dangerouslySetInnerHTML={{
           __html: `
@@ -393,13 +610,13 @@ export default function DesignStudioPage() {
               overflow: hidden !important;
               z-index: 20 !important;
             }
-            @media (min-width: 768px) {
+            @media (min-width: 1024px) {
               main.flex-grow {
                 padding-top: 0 !important;
                 padding-bottom: 0 !important;
               }
             }
-            body.studio-drawer-open header.md\:hidden {
+            body.studio-drawer-open header.studio-mobile-header {
               transform: translateY(-150%) !important;
               opacity: 0 !important;
               pointer-events: none !important;
@@ -414,11 +631,203 @@ export default function DesignStudioPage() {
             footer, .site-footer, #footer {
               display: none !important;
             }
+
+            /* =================================================================== */
+            /* SHORT-LANDSCAPE MOBILE MODE (Phones rotated horizontally <=500px H) */
+            /* Moves bottom tool nav to start-side rail, merges top bars, collapses */
+            /* decorative chrome, respects safe-area-insets & LTR/RTL logical axes */
+            /* =================================================================== */
+            @media (orientation: landscape) and (max-height: 500px) and (max-width: 1023.98px) {
+              header.studio-mobile-header {
+                display: none !important;
+              }
+              main.flex-grow {
+                padding-top: env(safe-area-inset-top, 0px) !important;
+                padding-bottom: 0 !important;
+              }
+              .studio-page-shell {
+                padding-top: 0 !important;
+                padding-bottom: 0 !important;
+                padding-inline-start: 0 !important;
+                padding-inline-end: 0 !important;
+              }
+              .studio-page-inner {
+                padding-inline: 0 !important;
+                gap: 0 !important;
+              }
+              .studio-workspace-container {
+                border-radius: 0 !important;
+                border-width: 0 !important;
+                box-shadow: none !important;
+              }
+              /* Reserve space for start-side tool rail (64px) & slim sticky cart bar (50px) */
+              section.canvas-grid {
+                padding-bottom: calc(50px + env(safe-area-inset-bottom, 0px)) !important;
+                padding-inline-start: calc(64px + env(safe-area-inset-left, 0px)) !important;
+                padding-inline-end: env(safe-area-inset-right, 0px) !important;
+              }
+              [dir="rtl"] section.canvas-grid {
+                padding-inline-start: calc(64px + env(safe-area-inset-right, 0px)) !important;
+                padding-inline-end: env(safe-area-inset-left, 0px) !important;
+              }
+              [dir="rtl"] [data-testid="mobile-bottom-nav"] {
+                inset-inline-start: env(safe-area-inset-right, 0px) !important;
+              }
+              [dir="rtl"] .studio-mobile-drawer-sheet {
+                inset-inline-start: calc(64px + env(safe-area-inset-right, 0px)) !important;
+              }
+              /* Merge Top Canvas Controls + Placements Sub-Bar into a single compact scrollable row */
+              .studio-top-bars-container {
+                flex-direction: row !important;
+                align-items: center !important;
+                flex-wrap: nowrap !important;
+                overflow-x: auto !important;
+                border-bottom: 1px solid rgba(226, 232, 240, 0.85) !important;
+                background: rgba(255, 255, 255, 0.96) !important;
+                min-height: 46px !important;
+                max-height: 48px !important;
+                gap: 4px !important;
+                padding-inline: 6px !important;
+              }
+              .studio-top-controls-bar,
+              .studio-placements-subbar {
+                border-bottom: 0 !important;
+                box-shadow: none !important;
+                background: transparent !important;
+                padding-top: 1px !important;
+                padding-bottom: 1px !important;
+                padding-inline: 2px !important;
+                min-height: 44px !important;
+                flex-wrap: nowrap !important;
+                width: auto !important;
+                flex-shrink: 0 !important;
+              }
+              .studio-placements-subbar {
+                flex: 1 0 auto !important;
+                border-inline-start: 1px solid rgba(226, 232, 240, 0.9) !important;
+                padding-inline-start: 6px !important;
+              }
+              /* Hide decorative typewriter hint banner in short landscape */
+              .studio-hint-banner-wrap {
+                display: none !important;
+              }
+              /* Allow vertical scrolling on stage container only if extra bars (e.g. Mug + inline toolbar) need it */
+              .studio-canvas-scroll-container {
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+                padding-top: 2px !important;
+                padding-bottom: 2px !important;
+              }
+              .studio-mockup-stage-box {
+                padding-top: 2px !important;
+                padding-bottom: 2px !important;
+                padding-inline: 4px !important;
+              }
+              /* Compact Mug bars in short landscape while preserving >=44px touch targets */
+              .studio-mug-controls-bar {
+                padding-top: 1px !important;
+                padding-bottom: 1px !important;
+                padding-inline: 6px !important;
+              }
+              .studio-mug-quick-bar {
+                padding-top: 1px !important;
+                padding-bottom: 1px !important;
+                padding-inline: 6px !important;
+                flex-wrap: nowrap !important;
+                overflow-x: auto !important;
+              }
+              /* Compact bottom Zoom + Face Switcher strip */
+              [data-testid="canvas-bottom-controls"] {
+                padding-top: 1px !important;
+                padding-bottom: 2px !important;
+                padding-inline: 6px !important;
+                gap: 2px !important;
+              }
+              [data-testid="canvas-bottom-controls"] > div {
+                flex-wrap: nowrap !important;
+                overflow-x: auto !important;
+                justify-content: space-between !important;
+              }
+              /* Start-Side Vertical Navigation Rail (LTR=Left, RTL=Right via inset-inline-start) */
+              [data-testid="mobile-bottom-nav"] {
+                top: env(safe-area-inset-top, 0px) !important;
+                bottom: calc(50px + env(safe-area-inset-bottom, 0px)) !important;
+                inset-inline-start: env(safe-area-inset-left, 0px) !important;
+                inset-inline-end: auto !important;
+                width: 64px !important;
+                height: auto !important;
+                flex-direction: column !important;
+                justify-content: space-evenly !important;
+                align-items: stretch !important;
+                overflow-y: auto !important;
+                padding: 4px 3px !important;
+                gap: 2px !important;
+                border-top: 0 !important;
+                border-inline-end: 1px solid rgba(226, 232, 240, 0.95) !important;
+              }
+              [data-testid="mobile-bottom-nav"] > button {
+                flex: 0 0 auto !important;
+                min-height: 44px !important;
+                min-width: 44px !important;
+                padding: 2px !important;
+              }
+              /* MobileTextToolbar sits cleanly above sticky order bar */
+              .studio-mobile-text-toolbar-dock {
+                bottom: calc(50px + env(safe-area-inset-bottom, 0px)) !important;
+                inset-inline-start: env(safe-area-inset-left, 0px) !important;
+                inset-inline-end: env(safe-area-inset-right, 0px) !important;
+                height: 48px !important;
+              }
+              /* Slim bottom Sticky Order & Price Bar respecting safe-area-insets */
+              [data-testid="mobile-sticky-order-bar"] {
+                min-height: 50px !important;
+                height: calc(50px + env(safe-area-inset-bottom, 0px)) !important;
+                padding-inline-start: max(0.75rem, env(safe-area-inset-left, 0px)) !important;
+                padding-inline-end: max(0.75rem, env(safe-area-inset-right, 0px)) !important;
+              }
+              /* Side Drawer for Grafikler / Katmanlar / Metin in Landscape: full usable height next to tool rail */
+              .studio-mobile-drawer-sheet,
+              [data-testid="mobile-mug-text-drawer"],
+              [data-testid="mobile-mug-graphics-drawer"],
+              [data-testid="mobile-mug-layers-drawer"],
+              [data-testid="mobile-mug-placement-drawer"],
+              [data-testid="mobile-mug-controls-drawer"],
+              [data-testid="mobile-mug-upload-drawer"] {
+                top: env(safe-area-inset-top, 0px) !important;
+                bottom: calc(50px + env(safe-area-inset-bottom, 0px)) !important;
+                inset-inline-start: calc(64px + env(safe-area-inset-left, 0px)) !important;
+                inset-inline-end: auto !important;
+                width: min(380px, calc(100vw - 64px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
+                height: auto !important;
+                max-height: none !important;
+                border-radius: 0 !important;
+                border-top: 0 !important;
+                border-inline-end: 1px solid rgba(226, 232, 240, 0.95) !important;
+                z-index: 105 !important;
+                box-shadow: 10px 0 25px -5px rgba(0, 0, 0, 0.15) !important;
+              }
+              /* Hide top grab handle pill in landscape side-docked drawers */
+              [data-testid="mobile-mug-text-drawer"] > button:first-child,
+              [data-testid="mobile-mug-graphics-drawer"] > div:first-child,
+              [data-testid="mobile-mug-layers-drawer"] > div:first-child,
+              [data-testid="mobile-mug-placement-drawer"] > div:first-child,
+              [data-testid="mobile-mug-controls-drawer"] > div:first-child,
+              [data-testid="mobile-mug-upload-drawer"] > div:first-child {
+                display: none !important;
+              }
+              .studio-mobile-drawer-header {
+                padding: 8px 12px !important;
+              }
+              [data-testid="studio-toast"] {
+                top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+                bottom: auto !important;
+              }
+            }
           `
         }}
       />
 
-      <div className="w-full max-w-[1920px] mx-auto px-1 sm:px-2 lg:px-4 flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+      <div className="studio-page-inner w-full max-w-[1920px] mx-auto px-1 sm:px-2 lg:px-4 flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
         {/* Error Message */}
         {error && (
           <div className="bg-red-50 text-red-600 p-4 rounded-xl text-center border border-red-100 font-medium mx-2 md:mx-0 shrink-0">
@@ -434,9 +843,9 @@ export default function DesignStudioPage() {
           </div>
         ) : reconfigure ? (
           <section className="m-auto space-y-4 p-6"><p>{t("templateChanged")}</p>
-            <button type="button" className="min-h-11 rounded border px-4" onClick={()=>{
-              sessionStorage.setItem("template-start:"+activeProductId,reconfigure);
-              const url=new URL(location.href);url.searchParams.delete("designId");url.searchParams.delete("mode");location.assign(url);
+            <button type="button" className="min-h-11 rounded border px-4" onClick={() => {
+              sessionStorage.setItem("template-start:" + activeProductId, reconfigure);
+              const url = new URL(location.href); url.searchParams.delete("designId"); url.searchParams.delete("mode"); location.assign(url);
             }}>{t("templateRestart")}</button></section>
         ) : !activeProductId || !productData ? (
           <div className="p-4 md:p-0 flex-1 overflow-y-auto custom-scrollbar">

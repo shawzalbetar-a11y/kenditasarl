@@ -1,11 +1,33 @@
 import { existingGuestUploadToken } from "./uploadCustomerImage";
 import { auth } from "./firebase";
 
+export type CheckoutProblemDetail = {
+  line?: string;
+  checkName?: string;
+  memberId?: string;
+  memberLabel?: string;
+  pieceId?: string;
+  productId?: string;
+  productTitle?: string;
+};
+
 export class CheckoutProblem extends Error {
   line?: string;
-  constructor(code: string, line?: string) {
+  checkName?: string;
+  memberId?: string;
+  memberLabel?: string;
+  pieceId?: string;
+  productId?: string;
+  productTitle?: string;
+  constructor(code: string, line?: string, detail?: CheckoutProblemDetail) {
     super(code);
-    this.line = line;
+    this.line = line ?? detail?.line;
+    this.checkName = detail?.checkName;
+    this.memberId = detail?.memberId;
+    this.memberLabel = detail?.memberLabel;
+    this.pieceId = detail?.pieceId;
+    this.productId = detail?.productId;
+    this.productTitle = detail?.productTitle;
   }
 }
 export async function checkoutCall(path: string, intent: object) {
@@ -24,6 +46,13 @@ export async function checkoutCall(path: string, intent: object) {
   });
   const result = await response.json();
   if (!response.ok)
-    throw new CheckoutProblem(result.error ?? "UNAVAILABLE", result.line);
+    throw new CheckoutProblem(result.error ?? "UNAVAILABLE", result.line, {
+      checkName: result.checkName,
+      memberId: result.memberId,
+      memberLabel: result.memberLabel,
+      pieceId: result.pieceId,
+      productId: result.productId,
+      productTitle: result.productTitle,
+    });
   return result;
 }

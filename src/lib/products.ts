@@ -12,17 +12,17 @@ const FALLBACK_IMAGE = 'https://via.placeholder.com/800x1000?text=No+Image';
  * 4. customization_config.image_geometries
  * 5. legacy media subcollection
  */
-export async function getProductMedia(productId: string) {
+export async function getProductMedia(productId: string, knownData?: Record<string, any>) {
   if (!db) return { front: FALLBACK_IMAGE, back: '', left: '', right: '' };
   
   try {
     const prodRef = doc(db, 'products', productId);
-    const docSnap = await getDoc(prodRef);
-    if (!docSnap.exists()) {
+    const docSnap = knownData ? null : await getDoc(prodRef);
+    if (!knownData && !docSnap?.exists()) {
       return { front: FALLBACK_IMAGE, back: '', left: '', right: '' };
     }
 
-    const data = docSnap.data();
+    const data = knownData || docSnap!.data()!;
     let front = '';
     let back = '';
     let left = '';
@@ -120,8 +120,16 @@ export async function getProductMedia(productId: string) {
   }
 }
 
-export async function getProductFrontImage(productId: string, preferredType?: string, preferredColor?: string) {
-  const media = await getProductMedia(productId);
+export async function getProductFrontImage(productId: string, preferredType?: string, preferredColor?: string, knownData?: Record<string, any>) {
+  if (!db) return FALLBACK_IMAGE;
+  // Front-only callers do not need variant/back-face reads when the document already has a front image.
+  const data = knownData;
+  const front = data?.base_images?.front ||
+    (Array.isArray(data?.images) ? (data.images.find((image: any) => image.face === 'front') || data.images[0])?.url : '') ||
+    (data?.customization_config?.image_geometries
+      ? ((Object.values(data.customization_config.image_geometries) as any[]).find(g => g.faceId === 'front' && g.imageUrl) || Object.values(data.customization_config.image_geometries)[0] as any)?.imageUrl : '');
+  if (front) return front;
+  const media = await getProductMedia(productId, data);
   return media.front;
 }
 
