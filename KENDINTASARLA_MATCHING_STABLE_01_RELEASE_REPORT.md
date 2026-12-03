@@ -4,7 +4,7 @@
 **Tag Message:** `Matching Studio and Digital Production Acceptance - ORD-1095 - Physical Print Certification Pending`  
 **Date:** 2026-12-03  
 **Reference Production Order:** `ORD-1095` (8 independent pieces — Digital Production Accepted)  
-**Overall Release Status:** **COMMITTED & TAGGED LOCALLY — GITHUB PUSH BLOCKED BY EXPIRED/MISSING AUTH CREDENTIALS**
+**Overall Release Status:** **MATCHING-STABLE-01 — COMMITTED, TAGGED AND PUSHED SUCCESSFULLY**
 
 ---
 
@@ -12,8 +12,8 @@
 
 | Repository | Local Path | Branch | Remote URL (Sanitized) | Commit Hash | Saved Files | Annotated Tag | Push Status |
 |---|---|---|---|---|---:|---|---|
-| **Store** | `D:\kenditasarl` | `main` | `https://github.com/shawzalbetar-a11y/kenditasarl.git` | `d563c38ddffb518c6782da28ebd4a3d54a9cde65` (+ release report commit) | 786 (+1 report) | `matching-stable-01` | **Blocked (Auth Error — Exit 128)** |
-| **Admin** | `D:\kenditasarl\kenditasarl-admin` | `main` | `https://github.com/shawzalbetar-a11y/kenditasarlaadmin.git` | `7db842c9a6b0e57b0bfac5d669cb6ad4dac8ab4e` | 86 | `matching-stable-01` | **Blocked (Auth Error — Exit 128)** |
+| **Store** | `D:\kenditasarl` | `main` | `https://github.com/shawzalbetar-a11y/kenditasarl.git` | `d563c38ddffb518c6782da28ebd4a3d54a9cde65` (feature) + release report commits | 786 (+1 report) | `matching-stable-01` | **Pushed & Verified on GitHub** |
+| **Admin** | `D:\kenditasarl\kenditasarl-admin` | `main` | `https://github.com/shawzalbetar-a11y/kenditasarlaadmin.git` | `7db842c9a6b0e57b0bfac5d669cb6ad4dac8ab4e` | 86 | `matching-stable-01` | **Pushed & Verified on GitHub** |
 
 ### Exact Commit Messages
 - **Store (feature stabilization commit):** `feat(store): stabilize matching studio, multi-piece checkout and design approval`
@@ -84,31 +84,16 @@ All TypeScript checks (`npx tsc --noEmit`) and all **21 automated test suites** 
 
 ---
 
-## 4. Push Verification & Authentication Blocker
+## 4. Push Verification (GitHub)
 
-Both repositories failed non-interactive `git push origin main` with **exit code 128** due to GitHub authentication:
+Both repositories authenticated via Git Credential Manager (`shawzalbetar-a11y`) and pushed cleanly without force push:
 
 1. **Store (`D:\kenditasarl`):**
-   - Error: `remote: Invalid username or token. Password authentication is not supported for Git operations. fatal: Authentication failed for 'https://github.com/shawzalbetar-a11y/kenditasarl.git/'`
-   - Cause: The token configured for Store's remote is invalid or expired.
+   - Branch `main`: pushed cleanly (`f563892..b32e488` + final report commit) to `https://github.com/shawzalbetar-a11y/kenditasarl.git`.
+   - Annotated tag `matching-stable-01`: pushed and verified on `origin`.
 2. **Admin (`D:\kenditasarl\kenditasarl-admin`):**
-   - Error: `fatal: Cannot prompt because user interactivity has been disabled. fatal: could not read Username for 'https://github.com': terminal prompts disabled` (and previously `Invalid username or token` on `git fetch`).
-   - Cause: No valid GitHub credential is stored in Windows Credential Manager for `kenditasarlaadmin.git`.
-
-### Required Owner Action to Complete GitHub Push
-After authenticating GitHub (updating the expired PAT or signing in via Git Credential Manager), run:
-
-```powershell
-# 1. Push Store branch and annotated tag
-cd D:\kenditasarl
-git push origin main
-git push origin matching-stable-01
-
-# 2. Push Admin branch and annotated tag
-cd D:\kenditasarl\kenditasarl-admin
-git push origin main
-git push origin matching-stable-01
-```
+   - Branch `main`: pushed cleanly (`ccc56e2..7db842c`) to `https://github.com/shawzalbetar-a11y/kenditasarlaadmin.git`.
+   - Annotated tag `matching-stable-01`: pushed and verified on `origin`.
 
 ---
 
