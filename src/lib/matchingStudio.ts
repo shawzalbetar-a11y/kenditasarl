@@ -88,28 +88,56 @@ export const personalizationSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("independent"), layers: artSchema }).strict(),
 ]);
 // Piece identity: individual product configuration within a member
-export const pieceSchema = z
-  .object({
-    id: key,
-    memberId: key,
-    productId: z.string().max(128),
-    variantDocId: z.string().max(128),
-    size: z.string().max(50),
+const printAreaSchema = z.object({
     face: z.string().max(50),
     placementId: z.string().max(100),
     revision: z.string().max(64),
     geometryKey: z.string().length(64).optional(),
     geometryFamily: z.string().length(64).optional(),
-    offerKey: z.string().length(64).optional(),
-    quantity: z.number().int().min(1).max(30),
     scaleMultiplier: z.number().min(0.1).max(1).optional(),
     fitting: z.object({ scale: z.number().positive().max(10000), x: z.number().finite(), y: z.number().finite() }).strict().optional(),
     personalization: personalizationSchema,
     previousPersonalization: personalizationSchema.optional(),
-  })
-  .strict();
+}).strict();
+export type PiecePrintArea = z.infer<typeof printAreaSchema>;
 
+export const pieceSchema = printAreaSchema.extend({
+    id: key,
+    memberId: key,
+    productId: z.string().max(128),
+    variantDocId: z.string().max(128),
+    size: z.string().max(50),
+    offerKey: z.string().length(64).optional(),
+    quantity: z.number().int().min(1).max(30),
+    additionalPrintAreas: z.array(printAreaSchema).max(49).optional(),
+}).refine(piece => {
+  const ids = [piece.placementId, ...(piece.additionalPrintAreas || []).map(area => area.placementId)];
+  return new Set(ids).size === ids.length;
+}, "DUPLICATE_PLACEMENT");
 export type Piece = z.infer<typeof pieceSchema>;
+
+function printArea(piece: PiecePrintArea): PiecePrintArea {
+  const {face, placementId, revision, geometryKey, geometryFamily, scaleMultiplier,
+    fitting, personalization, previousPersonalization} = piece;
+  return {face, placementId, revision, geometryKey, geometryFamily, scaleMultiplier,
+    fitting, personalization, previousPersonalization};
+}
+
+// Each editor view shares the physical identity, SKU and quantity only.
+export function pieceAreas(piece: Piece): Piece[] {
+  const {additionalPrintAreas, ...primary} = piece;
+  return [primary, ...(additionalPrintAreas || []).map(area => ({...primary, ...printArea(area)}))];
+}
+
+export function withPieceAreas(piece: Piece, areas: PiecePrintArea[]): Piece {
+  if (!areas.length) throw Error("MISSING_PLACEMENT");
+  return {...piece, ...printArea(areas[0]), additionalPrintAreas: areas.slice(1).map(printArea)};
+}
+
+export function resetPrintArea(area: Piece): Piece {
+  return {...area, personalization: {mode: "shared"}, fitting: undefined, scaleMultiplier: 1,
+    previousPersonalization: area.personalization.mode === "shared" ? area.previousPersonalization : area.personalization};
+}
 
 // Extended member with pieces array (backward compatible - single piece as fallback)
 export const memberSchema = z
@@ -155,6 +183,58 @@ export const studioSchema = z
   .refine((s) => new Set(s.members.map((m) => m.id)).size === s.members.length);
 export type Member = z.infer<typeof memberSchema>;
 export type Workspace = z.infer<typeof studioSchema>;
+export const studioCopySchema = z.object({copyFrom: key, id: key}).strict();
+
+export function studioLockReason(bundle: {status?: string; studioVersion?: number; cartItemIds?: string[]}) {
+  if (bundle.status === "ordered") return "BUNDLE_ORDERED";
+  if (bundle.status === "added_to_cart" || bundle.cartItemIds?.length) return "BUNDLE_ALREADY_CONVERTED";
+  if (bundle.status === "converting") return "CONVERSION_IN_PROGRESS";
+  if (bundle.status === "ready" && bundle.studioVersion === 2) return "DRAFT_READY";
+  return bundle.status === "draft" || bundle.status === "ready" ? null : "BUNDLE_LOCKED";
+}
+
+function legacyAdjustment(item: Record<string, any>, canvas: MasterCanvasData): Partial<Member> {
+  const adjustment = item.adaptation;
+  if (!adjustment) return {};
+  const scale = adjustment.scaleMultiplier ?? 1;
+  if (!adjustment.offsetX && !adjustment.offsetY && !adjustment.rotation && scale >= 0.1 && scale <= 1)
+    return {scaleMultiplier:scale};
+  const rect = item.targetPlacementRect;
+  const frame = projectedFrame(rect);
+  const {adaptedObjects} = adaptMasterDesignToTargetPlacement({canvasData:canvas},rect,adjustment);
+  const layers = adaptedObjects.map((layer,i)=>({
+    ...layer, id:layer.id || "legacy-"+i,
+    left:(layer.left-frame.x)/frame.scale, top:(layer.top-frame.y)/frame.scale,
+    scaleX:layer.scaleX/frame.scale, scaleY:layer.scaleY/frame.scale,
+  }));
+  // Rotation could be stored per recipient in the original format.
+  if (adjustment.rotation) return {personalization:{mode:"independent",layers}};
+  const shared: Layer[] = importLegacyArt(canvas);
+  const index = shared.findIndex(layer=>layer.scaleX || layer.scaleY);
+  if (index < 0) return {};
+  const from = shared[index], to = layers[index];
+  const ratio = from.scaleX ? to.scaleX/from.scaleX : to.scaleY/from.scaleY;
+  return {fitting:{scale:ratio,x:to.left-from.left*ratio,y:to.top-from.top*ratio}};
+}
+
+// Project only editable design fields from the account documents. Cart/order
+// references and approval state are never part of the workspace contract.
+export function workspaceFromAccount(bundle: Record<string, any>, canvas: MasterCanvasData): Workspace {
+  const legacy = bundle.studioVersion !== 2;
+  return studioSchema.parse({
+    id: legacy ? crypto.randomUUID() : bundle.id,
+    version: 2, templateId: bundle.templateId ?? null, slug: bundle.slug || "",
+    title: bundle.title, ...(bundle.policy && {policy: bundle.policy}),
+    revision: legacy ? 0 : bundle.masterRevision,
+    layers: legacy ? importLegacyArt(canvas) : canvas.objects,
+    members: legacy ? bundle.items.map((i: any) => ({
+      ...newMember(i.roleId || "custom", i.quantity), id: i.id,
+      roleLabel: i.roleLabel || "", productId: i.productId, variantDocId: i.variantDocId,
+      size: i.size, face: i.face, placementId: i.placementId,
+      revision: i.templateRevisionId, ...legacyAdjustment(i,canvas),
+    })) : [...bundle.items].sort((a,b) => a.index-b.index).map(i=>memberSchema.strip().parse(i)),
+  });
+}
 export type Target = {
   face: string;
   placementId: string;
@@ -655,7 +735,7 @@ export function reconcilePolicy(s: Workspace, tpl: MatchingCollectionTemplate): 
     const role=tpl.suggestedRoles.find(r=>r.id===m.roleId);
     const base = { ...reconcileTarget(m), ...(role?.gender && {gender:role.gender}), ...(role?.ageGroup && {ageGroup:role.ageGroup}) };
     if (m.pieces && m.pieces.length > 0) {
-      return updateMemberPieces(base, m.pieces.map(reconcileTarget));
+      return updateMemberPieces(base, m.pieces.map(p => withPieceAreas(p, pieceAreas(p).map(reconcileTarget))));
     }
     return base;
   })};
@@ -1162,7 +1242,7 @@ export function memberPermitsPersonalization(
   const expanded = expandMemberPieces(member);
   if (expanded.length === 0) return permitsPersonalization(template, member);
   return expanded.every(({ piece }) =>
-    permitsPersonalization(template, pieceToMemberView(member, piece)),
+    pieceAreas(piece).every(area => permitsPersonalization(template, pieceToMemberView(member, area))),
   );
 }
 
@@ -1186,6 +1266,7 @@ export type PieceIssueAction = "design" | "configure" | "calibration" | "persona
 export type PieceDiagnostic = {
   memberId: string;
   pieceId: string | null;
+  placementId?: string;
   productId: string;
   code: string;
   action: PieceIssueAction;
@@ -1270,7 +1351,8 @@ export function resolvePieceDiagnostics(params: {
       continue;
     }
 
-    const targetsToInspect: Array<Piece | null> = pieces.length > 0 ? pieces : [null];
+    const targetsToInspect: Array<Piece | null> = pieces.length > 0 ? pieces.flatMap(pieceAreas) : [null];
+    const multiAreaIds = new Set(pieces.filter(p => p.additionalPrintAreas?.length).map(p => p.id));
     for (const piece of targetsToInspect) {
       const pieceId = piece ? piece.id : null;
       const evalResult = evaluatePieceReadiness({
@@ -1289,7 +1371,7 @@ export function resolvePieceDiagnostics(params: {
         else if (blockingCode === "calibrationChanged") action = "calibration";
         diagnostics.push({
           memberId: member.id,
-          pieceId,
+          pieceId, placementId: piece?.placementId,
           productId: pid,
           code: blockingCode,
           action,
@@ -1300,7 +1382,7 @@ export function resolvePieceDiagnostics(params: {
       if (p && !recipientEligible(p, member)) {
         diagnostics.push({
           memberId: member.id,
-          pieceId,
+          pieceId, placementId: piece?.placementId,
           productId: pid,
           code: "ineligible",
           action: "configure",
@@ -1313,7 +1395,7 @@ export function resolvePieceDiagnostics(params: {
         if ((v.sizes[view.size] ?? 0) < demand) {
           diagnostics.push({
             memberId: member.id,
-            pieceId,
+            pieceId, placementId: piece?.placementId,
             productId: pid,
             code: "stockChanged",
             action: "configure",
@@ -1325,7 +1407,7 @@ export function resolvePieceDiagnostics(params: {
       if (needsTextReview(workspace.layers, view)) {
         diagnostics.push({
           memberId: member.id,
-          pieceId,
+          pieceId, placementId: piece?.placementId,
           productId: pid,
           code: "nameCheck",
           action: "personalize",
@@ -1343,7 +1425,7 @@ export function resolvePieceDiagnostics(params: {
           for (const iss of projected.issues) {
             diagnostics.push({
               memberId: member.id,
-              pieceId,
+              pieceId, placementId: piece?.placementId,
               productId: pid,
               code: iss.reason === "emptyPrintable" ? "noPrintableContent" : "bounds",
               action: "design",
@@ -1356,11 +1438,11 @@ export function resolvePieceDiagnostics(params: {
         }
       }
 
-      const renderKey = piece ? piece.id : member.id;
+      const renderKey = piece && multiAreaIds.has(piece.id) ? JSON.stringify([piece.id, piece.placementId]) : pieceId ?? member.id;
       if (emptyPrintableKeys?.has(renderKey)) {
         diagnostics.push({
           memberId: member.id,
-          pieceId,
+          pieceId, placementId: piece?.placementId,
           productId: pid,
           code: "noPrintableContent",
           action: "design",
@@ -1370,7 +1452,7 @@ export function resolvePieceDiagnostics(params: {
       if (failedRenderKeys?.has(renderKey)) {
         diagnostics.push({
           memberId: member.id,
-          pieceId,
+          pieceId, placementId: piece?.placementId,
           productId: pid,
           code: "assetFailed",
           action: "design",

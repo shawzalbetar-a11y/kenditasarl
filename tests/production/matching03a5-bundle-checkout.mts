@@ -5,15 +5,16 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-import { emptyMatchingTemplate } from "../../src/lib/matchingCollections";
+import { adaptMasterDesignToTargetPlacement, emptyMatchingTemplate } from "../../src/lib/matchingCollections";
 import { matchingProductContext, matchingOfferKey } from "../../src/lib/server/matchingProducts";
 import {
   newMember,
   newPiece,
   addPieceToMember,
-  chooseProduct,
+  chooseProduct, pieceAreas, withPieceAreas, memberSchema, resetPrintArea, pieceFinalArt, memberArt, projectStudioArt,
   type Product,
 } from "../../src/lib/matchingStudio";
+import { calculateCustomProductPrice, DEFAULT_PRICING_CONFIG } from "../../src/lib/pricing";
 import { groupCartItems } from "../../src/lib/matchingCart";
 import {
   parseCanvasJsonFaces,
@@ -213,7 +214,7 @@ const mocks = {
         export const authorize = async (req, admin) =>
           req.headers.get('authorization') === 'Bearer ' + (admin ? 'admin' : 'buyer')
             ? (admin ? 'admin' : 'buyer')
-            : 403;
+            : !admin && req.headers.get("authorization") === "Bearer other-buyer" ? "other-buyer" : 403;
         export const serverAuth = () => ({});
         export const verifyUserId = async () => null;
         export const cloudinary = () => ({});
@@ -609,6 +610,189 @@ test("MATCHING-03A5 Multi-Product Bundle Checkout & Order Integrity (20 Scenario
 
   let confirmedOrderId = "";
   let confirmedItems: any[] = [];
+
+  await t.test("MATCHING-04A: two and four cap surfaces, apparel, same-face placements, quantities, and snapshot pricing", async (areaTest) => {
+    seedDb();
+    db.store.set("matching_collection_templates/" + template.id, template);
+    const ws = make7PieceWorkspace("multi-print-area");
+    const expected = new Map<string, {areaIds: string[]; quantity: number; price: number}>();
+    for (const member of ws.members) {
+      member.pieces = member.pieces!.map(piece => {
+        const product = products.find(product => product.id === piece.productId)!;
+        const variant = product.variants.find(variant => variant.docId === piece.variantDocId)!;
+        const targets = variant.targets;
+        const hatTargets = ["hat_front_crown", "hat_back_arch", "hat_right_side", "hat_left_side"];
+        const ids = piece.id === "f-hat" ? hatTargets : piece.id === "c-hat" ? hatTargets.slice(0, 2)
+          : piece.id === "m-phone" ? ["phone_full_back", "phone_lower_badge"]
+          : piece.id === "f-tshirt" ? [piece.placementId, targets.find(t => t.face === "back")!.placementId]
+          : piece.id === "m-tshirt" ? targets.filter(t => t.face === "front").slice(0, 2).map(t => t.placementId) : [];
+        if (!ids.length) return piece;
+        assert.ok(ids.length >= 2, "catalog must offer multiple calibrated areas");
+        const configured = {...piece, quantity: piece.id === "f-hat" ? 3 : 1};
+        const areas = ids.map((id, index) => {
+          const target = targets.find(t => t.placementId === id);
+          assert.ok(target, "catalog placement " + id);
+          return {...configured, ...{face: target.face, placementId: id, geometryKey: target.geometryKey, geometryFamily: target.geometryFamily},
+            fitting: {scale: 1, x: index * 4, y: 0}, personalization: {mode: "independent" as const,
+              layers: [{...sharedTextLayer, id: "layer-" + index, text: piece.id + "-" + index}]}};
+        });
+        const result = withPieceAreas(configured, areas);
+        const roundTrip = memberSchema.parse(JSON.parse(JSON.stringify({...member, pieces: [result]}))).pieces![0];
+        assert.deepEqual(pieceAreas(roundTrip).map(a => a.personalization), areas.map(a => a.personalization));
+        assert.deepEqual(pieceAreas(roundTrip).map(a => a.fitting), areas.map(a => a.fitting));
+        const removed = withPieceAreas(result, areas.slice(1));
+        assert.equal(removed.id, piece.id);
+        assert.deepEqual(pieceAreas(removed).map(a => a.placementId), ids.slice(1));
+        const reset = pieceAreas(withPieceAreas(result, [resetPrintArea(areas[0]), ...areas.slice(1)]));
+        assert.equal(reset[0].personalization.mode, "shared");
+        assert.deepEqual(reset[1].personalization, areas[1].personalization);
+        assert.ok(!memberSchema.safeParse({...member, pieces: [withPieceAreas(result, [areas[0], areas[0]])]}).success);
+        const faces: Record<string, {objects: any[]}> = {};
+        areas.forEach(area => (faces[area.face] ??= {objects: []}).objects.push(...pieceFinalArt(ws.layers, area)
+          .map(o => ({...o, assignedPlacementId: area.placementId}))));
+        const pricingConfig = structuredClone(DEFAULT_PRICING_CONFIG);
+        Object.assign(pricingConfig.customization.face_prices, db.store.get("settings/pricing").customization.face_prices);
+        const price = calculateCustomProductPrice({basePrice: variant.price!, facesData: faces, selectedPlacementIds: ids,
+          garmentType: product.category, pricingConfig});
+        assert.equal(price.breakdown.filter(part => part.type === "base").length, 1);
+        expected.set(piece.id, {areaIds: ids, quantity: configured.quantity, price: price.totalPrice});
+        return result;
+      });
+    }
+    // A role restricting placements must also restrict a secondary area on a valid SKU.
+    const restricted = structuredClone(template);
+    restricted.suggestedRoles[0].placements = ws.members[0].pieces!.flatMap(piece => pieceAreas(piece)
+      .filter(area => area.placementId !== "hat_left_side")
+      .map(area => ({productId: piece.productId, face: area.face, placementId: area.placementId})));
+    db.store.set("matching_collection_templates/" + template.id, restricted);
+    const denied = await studioSave.POST(req(ws));
+    assert.equal((await denied.json()).error, "ROLE_PLACEMENT");
+    db.store.set("matching_collection_templates/" + template.id, template);
+    const stale = structuredClone(ws);
+    stale.id = "secondary-stale";
+    stale.members[0].pieces![1].additionalPrintAreas![0].geometryKey = "0".repeat(64);
+    const savedStale = await studioSave.POST(req(stale));
+    assert.equal(savedStale.status, 200);
+    const staleAdd = await addToCart.POST(req({locale: "en"}, "buyer", "stale-multi-area"), {params: {id: stale.id}});
+    assert.equal(staleAdd.status, 409);
+    assert.match(await staleAdd.text(), /TEMPLATE_STALE/);
+    assert.ok(![...db.store.keys()].some(key => key.startsWith("cart_items/")));
+    const save = await studioSave.POST(req(ws));
+    assert.equal(save.status, 200, await save.clone().text());
+    const add = await addToCart.POST(req({locale: "ar"}, "buyer", "multi-area-idempotent"), {params: {id: ws.id}});
+    assert.equal(add.status, 200, await add.clone().text());
+    const cart = [...db.store.entries()].filter(([key]) => key.startsWith("cart_items/")).map(([,v]) => v);
+    assert.equal(cart.length, 7);
+    const requestQuote = await checkout.checkoutRequest(req({address_id: "addr-1", method: "shipping", locale: "ar"}), "quote");
+    assert.equal(requestQuote.status, 200, await requestQuote.clone().text());
+    const quote = await requestQuote.json();
+    const stockKey = `products/${hat.id}/variants/${hat.variants[0].docId}`;
+    const before = db.store.get(stockKey).sizes.Standard;
+    const confirm = await checkout.checkoutRequest(req({quote_id: quote.quote_id, key: "confirm-multi-area", accepted: true,
+      design_approved: true, design_approval_fingerprint: quote.design_approval_fingerprint, design_approval_version: quote.design_approval_version}), "confirm");
+    assert.equal(confirm.status, 200, await confirm.clone().text());
+    const {order_id} = await confirm.json();
+    const items = [...db.store.entries()].filter(([key]) => key.startsWith("orders/" + order_id + "/items/")).map(([key,v]) => ({...v,id: key.split("/").pop()}));
+    assert.equal(items.length, 7);
+    assert.equal(db.store.get(stockKey).sizes.Standard, before - 4);
+    for (const [id, exp] of expected) {
+      const item = items.find(line => line.bundle_item_id === id);
+      const cartLine = cart.find(line => line.bundle_item_id === id);
+      const quoteLine = quote.lines.find((line: any) => line.bundle_item_id === id);
+      assert.equal(cartLine.unit_price, exp.price);
+      assert.equal(quoteLine.minor, exp.price * 100);
+      assert.equal(item.unit_price, exp.price);
+      assert.equal(item.quantity, exp.quantity);
+      assert.deepEqual(new Set(item.selected_placement_ids), new Set(exp.areaIds));
+      const plan = productionPlan(item);
+      const phone = id === "m-phone";
+      assert.equal(plan.length, phone ? 1 : exp.areaIds.length);
+      assert.equal(new Set(plan.map(output => output.outputKey)).size, plan.length);
+      for (const output of plan) {
+        assert.equal(output.objects.length, phone ? 2 : 1);
+        for (const object of output.objects) {
+          assert.ok(output.placement.split("+").includes(object.assignedPlacementId));
+          assert.equal(object.text, id + "-" + exp.areaIds.indexOf(object.assignedPlacementId));
+          if (object.assignedPlacementId === "phone_lower_badge") assert.equal(object.clipPath.type, "rect");
+        }
+        assert.ok(item.blank_images[output.face]);
+        assert.equal(quoteLine.blank_images[output.face], item.blank_images[output.face]);
+      }
+    }
+    await areaTest.test("MATCHING-04A2: restore, ownership, independent copies and immutable checkout", async () => {
+      const detail = await route("src/app/api/matching-bundles/[id]/route.ts", "studio-detail");
+      const get = (id:string, who="buyer") => detail.GET(new Request("http://isolated/draft?studio=1", {
+        headers:{authorization:"Bearer "+who},
+      }), {params:{id}});
+      const source = await (await get(ws.id)).json();
+      const originalMaster = db.store.get("master_designs/"+source.master.id);
+      originalMaster.assets=[{type:"sticker",id:"premium-1",url:premiumStickerLayer.src}];
+      const before = structuredClone(db.store);
+      assert.equal(source.bundle.status, "added_to_cart");
+      const locked = await studioSave.POST(req({...ws, revision:source.bundle.masterRevision}));
+      assert.equal(locked.status,409);
+      assert.equal((await locked.json()).error,"BUNDLE_ALREADY_CONVERTED");
+      const command = {copyFrom:ws.id,id:"independent-copy"};
+      assert.equal((await get(ws.id,"other-buyer")).status,403);
+      assert.equal((await studioSave.POST(req(command,"other-buyer"))).status,403);
+      const copy = await studioSave.POST(req(command));
+      assert.equal(copy.status,200,await copy.clone().text());
+      assert.deepEqual(await (await studioSave.POST(req(command))).json(),await copy.json());
+      const copied = await (await get(command.id)).json();
+      assert.equal(copied.bundle.status,"draft");
+      assert.notEqual(copied.master.id,source.master.id);
+      assert.deepEqual(copied.master.canvasData, source.master.canvasData);
+      assert.deepEqual(copied.master.assets, originalMaster.assets);
+      assert.deepEqual(copied.bundle.items.map((i:any)=>({...i,bundleId:ws.id})),source.bundle.items);
+      for(const name of ["cartItemIds","orderId","lastIdempotencyKey","lastPayloadHash","design_approved"])
+        assert.equal(copied.bundle[name],undefined);
+      const edited = {...ws,id:command.id,revision:1,title:"Edited copy"};
+      assert.equal((await studioSave.POST(req(edited))).status,200);
+      const reopened = await (await get(command.id)).json();
+      assert.equal(reopened.bundle.title,edited.title);
+      assert.equal(reopened.bundle.masterRevision,2);
+      assert.deepEqual(reopened.master.assets,originalMaster.assets);
+      assert.equal((await (await studioSave.POST(req(edited))).json()).error,"STALE_MASTER_REVISION");
+      assert.equal((await (await studioSave.POST(req({...edited,revision:2,templateId:null}))).json()).error,"DRAFT_TEMPLATE_MISMATCH");
+      for(const [status,reason] of [["converting","CONVERSION_IN_PROGRESS"],["ordered","BUNDLE_ORDERED"],["ready","DRAFT_READY"]]){
+        const id = "test-"+status;
+        db.store.set("matching_bundle_drafts/"+id,{...reopened.bundle,id,status});
+        assert.equal((await (await studioSave.POST(req({...edited,id,revision:2}))).json()).error,reason);
+      }
+      const oldItems=ws.members.map((m,index)=>{
+        const p=m.pieces![0];
+        return {id:m.id,roleId:m.roleId,roleLabel:m.personalName,productId:p.productId,variantDocId:p.variantDocId,
+          quantity:1,size:p.size,face:p.face,placementId:p.placementId,templateRevisionId:p.revision,
+          targetPlacementRect:{x:20,y:10,width:300,height:400},
+          adaptation:{scaleMultiplier:1.2,offsetX:4,offsetY:9,rotation:index===0?17:0}};
+      });
+      const oldId="editable-legacy";
+      const legacy={id:oldId,userId:"buyer",title:"Archived family design",status:"ready",items:oldItems,
+        templateId:template.id,masterDesignId:source.master.id,masterRevision:source.master.revision,masterRevisionHash:source.master.revisionHash};
+      db.store.set("matching_bundle_drafts/"+oldId,legacy);
+      db.store.set("matching_bundle_drafts/legacy-in-cart",{...legacy,id:"legacy-in-cart",status:"added_to_cart"});
+      const legacyCopy=await studioSave.POST(req({id:"legacy-copy",copyFrom:"legacy-in-cart"}));
+      assert.equal(legacyCopy.status,200,await legacyCopy.clone().text());
+      const migrated=await (await get("legacy-copy")).json();
+      for(const [index,row] of migrated.bundle.items.entries()){
+        const item=oldItems[index];
+        const native=adaptMasterDesignToTargetPlacement({canvasData:source.master.canvasData},item.targetPlacementRect,item.adaptation);
+        const projected=projectStudioArt(memberArt(migrated.master.canvasData.objects,row),item.targetPlacementRect);
+        for(const [i,layer] of native.adaptedObjects.entries())
+          for(const field of ["left","top","angle","scaleX","scaleY"] as const)
+            assert.ok(Math.abs((layer[field]??0)-((projected.adaptedObjects[i] as any)[field]??0))<1e-8);
+      }
+      if (process.env.MATCHING04A2_BROWSER === "1") {
+        const {verifyDraftBrowser} = await import("./matching04a2-browser.mts");
+        await verifyDraftBrowser({studioSave,detail,ws,products,template});
+      }
+      for(const [key,value] of before) assert.deepEqual(db.store.get(key),value,key);
+    });
+    if (process.env.MATCHING04A_VERIFY_ZIP === "1") {
+      const {verifyMultiAreaPackages} = await import("./matching04a-browser.mts");
+      await verifyMultiAreaPackages(order_id, items.filter(item => expected.has(item.bundle_item_id)));
+    }
+  });
 
   // Scenarios 1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 19, 20
   await t.test("Scenarios 1-5, 7-9, 11-12, 19-20: Full 7-piece multi-product quote, confirm, persistence, stock, pricing, idempotency, budgets & Admin export compatibility", async () => {

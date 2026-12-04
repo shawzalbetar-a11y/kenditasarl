@@ -6,10 +6,10 @@ import { existingGuestUploadToken } from "@/lib/uploadCustomerImage";
 import { onAuthStateChanged } from "firebase/auth";
 import {
   studioSchema,
-  memberSchema,
+  studioLockReason, workspaceFromAccount,
   newMember,
   newPiece,
-  memberPieces,
+  memberPieces, pieceAreas, withPieceAreas,
   updateMemberPieces,
   addPieceToMember,
   removePieceFromMember,
@@ -18,7 +18,6 @@ import {
   pieceToMemberView,
   memberPermitsPersonalization,
   hasDuplicatePieceIds,
-  importLegacyArt,
   chooseProduct,
   memberSelection,
   selectionReference,
@@ -105,12 +104,17 @@ function observe(s: Workspace, products:Product[], tpl:MatchingCollectionTemplat
   const members=s.members.map(m=>{
     if (m.pieces && m.pieces.length > 0) {
       const observedPieces = m.pieces.map((piece) => {
-        const { v, target } = memberSelection(pieceToMemberView(m, piece), products, tpl);
-        if (!v || !target) return piece;
+        const { v } = memberSelection(pieceToMemberView(m, piece), products, tpl);
+        if (!v) return piece;
         const offerKey = v.offerKeys?.[piece.size];
         commercialChange ||= !!piece.offerKey && piece.offerKey !== offerKey;
-        const sameGeometry = piece.geometryKey ? target.geometryKey === piece.geometryKey : piece.revision === v.revision;
-        return { ...piece, offerKey, ...(sameGeometry && selectionReference(v, target)) };
+        const observed = pieceAreas(piece).map(area => {
+          const {target} = memberSelection(pieceToMemberView(m, area), products, tpl);
+          if (!target) return area;
+          const same = area.geometryKey ? area.geometryKey === target.geometryKey : area.revision === v.revision;
+          return same ? {...area, ...selectionReference(v, target)} : area;
+        });
+        return withPieceAreas({...piece, offerKey}, observed);
       });
       return updateMemberPieces(m, observedPieces);
     }
@@ -133,7 +137,7 @@ export function useWorkspace(slug: string, draftId: string) {
     [cursor, setCursor] = useState(""),
     [error, setErrorState] = useState(""),
     [errorCode, setErrorCode] = useState(""),
-    [errorTarget, setErrorTarget] = useState<{ memberId?: string; pieceId?: string } | null>(null),
+    [errorTarget, setErrorTarget] = useState<{ memberId?: string; pieceId?: string; placementId?: string } | null>(null),
     [busy, setBusy] = useState(false),
     [attempt, setAttempt] = useState(0);
   const setError = (msg: string) => {
@@ -157,6 +161,14 @@ export function useWorkspace(slug: string, draftId: string) {
     uid || "guest",
     draftId ? "draft/" + draftId : slug ? "set/" + slug : "custom",
   );
+  const [locked, setLocked] = useState<{id:string; reason:string; key:string; copyId:string} | null>(null);
+  function showLocked(id: string, reason: string) {
+    current.current = null;
+    loadedKey.current = "";
+    setWorkspace(null);
+    setHistory({back:[], next:[]});
+    setLocked({id, reason, key, copyId:crypto.randomUUID()});
+  }
   const translateError = (e: unknown) => {
     const code = e instanceof Error ? e.message : "error";
     const meta = e as {
@@ -200,7 +212,7 @@ export function useWorkspace(slug: string, draftId: string) {
             PRODUCT_NOT_FOUND: "productUnpublished",
             PRODUCT_NOT_ELIGIBLE: "productUnpublished",
             ROLE_REQUIRED: "roleRestricted",
-            ROLE_PLACEMENT: "badCalibration",
+            ROLE_PLACEMENT: "roleRestricted",
             ROLE_QUANTITY: "limit",
             OUT_OF_STOCK: "stockChanged",
             NO_STOCK: "stockChanged",
@@ -213,9 +225,18 @@ export function useWorkspace(slug: string, draftId: string) {
             EMPTY_PRINTABLE_AREA: "noPrintableContent",
             TEMPLATE_NOT_PUBLISHED: "unavailable",
             BUNDLE_LOCKED: "draftLocked",
+            BUNDLE_ORDERED: "draftOrdered",
+            DRAFT_READY: "draftReady",
+            DRAFT_TEMPLATE_MISMATCH: "draftTemplateMismatch",
+            DRAFT_VERSION_MISMATCH: "draftVersionMismatch",
+            COPY_ID_CONFLICT: "draftCopyConflict",
+            FORBIDDEN: "draftForbidden",
+            NOT_FOUND: "draftMissing",
+            EMPTY_BUNDLE: "incompleteBundle",
+            VARIANT_MISMATCH: "colorUnavailable",
             CART_SIZE: "cartSizeExceeded",
             CONVERSION_IN_PROGRESS: "conversionInProgress",
-            BUNDLE_ALREADY_CONVERTED: "alreadyConverted",
+            BUNDLE_ALREADY_CONVERTED: "draftInCart",
             EMPTY_ARTWORK: "emptyArtwork",
             INCOMPLETE_BUNDLE: "incompleteBundle",
             DUPLICATE_PIECE_ID: "duplicatePiece",
@@ -241,69 +262,41 @@ export function useWorkspace(slug: string, draftId: string) {
     current.current = null;
     loadedKey.current = "";
     savedContent.current = "";
+    setLocked(null);
     setError("");
     (async () => {
       let saved: Workspace | undefined,
         remote: Workspace | undefined,
         legacy = false,
         forkLocal = false;
+      const fresh = !draftId && new URLSearchParams(location.search).get("fresh") === "1";
       try {
-        const local =
-          sessionStorage.getItem(key) ??
-          (uid !== "guest" && !draftId
-            ? sessionStorage.getItem(
-                storageKey("guest", slug ? "set/" + slug : "custom"),
-              )
-            : null);
+        const local = !fresh && (sessionStorage.getItem(key) ??
+          (uid !== "guest" && !draftId ? sessionStorage.getItem(storageKey("guest", slug ? "set/" + slug : "custom")) : null));
         if (local) {
           const parsed = studioSchema.safeParse(JSON.parse(local));
-          if (parsed.success) saved = parsed.data;
+          if (parsed.success && (!draftId || draftId === parsed.data.id)) saved = parsed.data;
         }
       } catch {}
-      const accountDraftId = draftId || (uid !== "guest" && saved?.revision ? saved.id : "");
+      // Another tab may have saved and converted even a revision-zero browser cache.
+      const accountDraftId = draftId || (uid !== "guest" ? saved?.id : "");
       const account = accountDraftId ? await requestJson(
         "/api/matching-bundles/"+encodeURIComponent(accountDraftId)+"?studio=1",
         {headers:await authorized()},
       ).catch(error=>{
         if (draftId || !saved || error.message!=="NOT_FOUND") throw error;
-        forkLocal=true;
+        forkLocal=saved.revision > 0;
         return null;
       }) : null;
-      if (account && !["draft","ready"].includes(account.bundle.status)) {
-        if (draftId || !saved) throw Error("BUNDLE_LOCKED");
-        forkLocal=true;
-      }
-      if (account && !forkLocal) {
-        const {bundle:b, master}=account;
-        legacy = b.studioVersion !== 2;
-        remote = {
-          id: legacy ? crypto.randomUUID() : b.id,
-          version: 2,
-          templateId: b.templateId || null,
-          slug: b.slug || slug || "",
-          title: b.title,
-          ...(b.policy && {policy:b.policy}),
-          revision: legacy ? 0 : b.masterRevision,
-          layers: legacy
-            ? importLegacyArt(master.canvasData)
-            : master.canvasData.objects,
-          members: legacy
-            ? b.items.map((i: any) => ({
-                ...newMember(i.roleId || "custom", i.quantity),
-                id: i.id,
-                roleLabel: i.roleLabel || "",
-                productId: i.productId,
-                variantDocId: i.variantDocId,
-                size: i.size,
-                face: i.face,
-                placementId: i.placementId,
-                revision: i.templateRevisionId,
-                scaleMultiplier: i.adaptation?.scaleMultiplier,
-              }))
-            : b.items
-                .sort((a: any, b: any) => a.index - b.index)
-                .map((i: any) => memberSchema.strip().parse(i)),
-        };
+      if (!live) return;
+      if (account) {
+        const reason = studioLockReason(account.bundle);
+        if (reason) {
+          showLocked(account.bundle.id, reason);
+          return;
+        }
+        legacy = account.bundle.studioVersion !== 2;
+        remote = workspaceFromAccount(account.bundle, account.master.canvasData);
       }
       const conflict = forkLocal ||
         saved &&
@@ -312,7 +305,7 @@ export function useWorkspace(slug: string, draftId: string) {
         saved.revision !== remote.revision;
       const restored = conflict
         ? { ...saved!, id: crypto.randomUUID(), revision: 0 }
-        : saved || remote;
+        : legacy ? remote : saved || remote;
       const tpl = await liveTemplate(restored?.templateId || null,restored?.slug || slug);
       if(tpl===undefined) throw Error("TEMPLATE_NOT_PUBLISHED");
       const ids=Array.from(new Set([...(tpl?.allowedProductIds||[]),...(restored?.members||[]).flatMap(m=>expandMemberPieces(m).map(e=>e.piece.productId)).filter(Boolean)]));
@@ -345,8 +338,22 @@ export function useWorkspace(slug: string, draftId: string) {
       initial.slug = tpl?.slug || "";
       if (remote && !legacy) savedContent.current = JSON.stringify(remote);
       loadedKey.current = key;
-      if (conflict) sessionStorage.setItem(key, JSON.stringify(initial));
+      if (conflict || fresh) sessionStorage.setItem(key, JSON.stringify(initial));
+      if (fresh) {
+        const url = new URL(location.href);
+        url.searchParams.delete("fresh");
+        window.history.replaceState(window.history.state, "", url);
+      }
       const observed=observe(initial,options,tpl);
+      if (draftId && account?.bundle.copySourceId) {
+        const resume = storageKey(uid, initial.slug ? "set/"+initial.slug : "custom");
+        try {
+          const last = JSON.parse(sessionStorage.getItem(resume) || "null");
+          if (!last || last.id === account.bundle.copySourceId || last.id === initial.id) {
+            sessionStorage.setItem(resume, JSON.stringify(observed.workspace));
+          }
+        } catch { setError(t("localError")); }
+      }
       checkedAt.current=Date.now();
       current.current = observed.workspace;
       setTemplate(tpl);
@@ -368,7 +375,11 @@ export function useWorkspace(slug: string, draftId: string) {
     current.current = s;
     setWorkspace(s);
     try {
-      sessionStorage.setItem(key, JSON.stringify(s));
+      const json = JSON.stringify(s);
+      sessionStorage.setItem(key, json);
+      const resume = storageKey(uid || "guest", s.slug ? "set/"+s.slug : "custom");
+      if (key !== resume && JSON.parse(sessionStorage.getItem(resume) || "null")?.id === s.id)
+        sessionStorage.setItem(resume, json);
     } catch {
       setError(t("localError"));
     }
@@ -379,6 +390,14 @@ export function useWorkspace(slug: string, draftId: string) {
     if(refreshFlight.current) return refreshFlight.current;
     if(!force && Date.now()-checkedAt.current<3000) return Promise.resolve(!syncFailure);
     const pending=(async()=>{
+      if (uid && uid !== "guest" && start.revision > 0) {
+        const state = await requestJson("/api/matching-bundles/"+encodeURIComponent(start.id)+"?lifecycle=1", {headers:await authorized()});
+        if (current.current?.id !== start.id || loadedKey.current !== owner) return false;
+        if (state.lockReason) {
+          showLocked(start.id, state.lockReason);
+          return false;
+        }
+      }
       const tpl=await liveTemplate(start.templateId,start.slug);
       if(tpl===undefined) throw Error("TEMPLATE_NOT_PUBLISHED");
       const ids=Array.from(new Set([...(tpl?.allowedProductIds || []),...start.members.flatMap(m=>expandMemberPieces(m).map(e=>e.piece.productId)).filter(Boolean)]));
@@ -403,14 +422,14 @@ export function useWorkspace(slug: string, draftId: string) {
           setErrorTarget({ memberId: m.id, pieceId: expanded[0]?.piece.id });
           return false;
         }
-        for (const { piece } of expanded) {
+        for (const piece of expanded.flatMap(entry => pieceAreas(entry.piece))) {
           const issue = selectionIssue(pieceToMemberView(m, piece), options, tpl);
           if (issue) {
             const prod = options.find((pr) => pr.id === piece.productId);
             const productTitle = prod?.[("name_" + lang) as "name_en"] || "";
             const prefix = [memberLabel, productTitle].filter(Boolean).join(" · ");
             setError(prefix ? `${prefix}: ${t(issue)}` : t(issue));
-            setErrorTarget({ memberId: m.id, pieceId: piece.id });
+            setErrorTarget({ memberId: m.id, pieceId: piece.id, placementId: piece.placementId });
             return false;
           }
         }
@@ -427,8 +446,10 @@ export function useWorkspace(slug: string, draftId: string) {
   const liveRefresh=useRef(refresh);liveRefresh.current=refresh;
   useEffect(()=>{
     const resume=()=>{if(document.visibilityState==="visible") void liveRefresh.current(true);};
+    const restored = (event: PageTransitionEvent) => { if (event.persisted) resume(); };
+    window.addEventListener("pageshow",restored);
     window.addEventListener("focus",resume);document.addEventListener("visibilitychange",resume);
-    return ()=>{window.removeEventListener("focus",resume);document.removeEventListener("visibilitychange",resume);};
+    return ()=>{window.removeEventListener("pageshow",restored);window.removeEventListener("focus",resume);document.removeEventListener("visibilitychange",resume);};
   },[]);
   function change(fn: (s: Workspace) => Workspace) {
     const prev = current.current;
@@ -455,12 +476,19 @@ export function useWorkspace(slug: string, draftId: string) {
     saving.current = true;
     setBusy(true);
     setError("");
+    const owner = auth.currentUser?.uid;
     try {
       await action();
     } catch (e) {
-      const meta = e as { memberId?: string; pieceId?: string } | null;
+      if (auth.currentUser?.uid !== owner) return;
+      const code = e instanceof Error ? e.message : "";
+      if (current.current && ["BUNDLE_LOCKED","BUNDLE_ALREADY_CONVERTED","BUNDLE_ORDERED","DRAFT_READY","CONVERSION_IN_PROGRESS"].includes(code)) {
+        showLocked(current.current.id, code);
+        return;
+      }
+      const meta = e as { memberId?: string; pieceId?: string; placementId?: string } | null;
       setErrorCode(e instanceof Error ? e.message : "error");
-      setErrorTarget(meta?.memberId ? { memberId: meta.memberId, pieceId: meta.pieceId } : null);
+      setErrorTarget(meta?.memberId ? { memberId: meta.memberId, pieceId: meta.pieceId, placementId: meta.placementId } : null);
       setErrorState(translateError(e));
     } finally {
       saving.current = false;
@@ -480,6 +508,7 @@ export function useWorkspace(slug: string, draftId: string) {
           headers,
           body: JSON.stringify(s),
         });
+        if (current.current?.id !== s.id || auth.currentUser?.uid !== uid) return;
         const updated = { ...s, revision: res.revision };
         persist(updated);
         savedContent.current = JSON.stringify(updated);
@@ -492,6 +521,11 @@ export function useWorkspace(slug: string, draftId: string) {
           setError(t("localError"));
         }
       }
+      else {
+        const state = await requestJson("/api/matching-bundles/"+encodeURIComponent(s.id)+"?lifecycle=1", {headers});
+        if (state.lockReason) throw Error(state.lockReason);
+      }
+      if (current.current?.id !== s.id || auth.currentUser?.uid !== uid) return;
       if (cart) {
         const guest = await existingGuestUploadToken();
         await requestJson("/api/matching-bundles/" + s.id + "/add-to-cart", {
@@ -503,10 +537,28 @@ export function useWorkspace(slug: string, draftId: string) {
           },
           body: JSON.stringify({ locale: lang }),
         });
-        sessionStorage.removeItem(key);
-        sessionStorage.removeItem(storageKey(uid!, "draft/" + s.id));
+        // A draft can be open via its direct link, the collection, or a guest handoff.
+        for (const slot of [key, storageKey(uid!, "draft/" + s.id),
+          ...[uid!, "guest"].map(owner => storageKey(owner, s.slug ? "set/"+s.slug : "custom"))]) {
+          try {
+            if (JSON.parse(sessionStorage.getItem(slot) || "null")?.id === s.id) sessionStorage.removeItem(slot);
+          } catch { /* The server lifecycle check also covers stale cache entries. */ }
+        }
         location.assign("/" + lang + "/cart");
+      } else if (draftId && draftId !== s.id) {
+        // A legacy import or recovered local revision has its own account document after saving.
+        location.replace("/"+lang+"/matching-collections/design-studio?draft="+encodeURIComponent(s.id));
       } else setError(t("saved"));
+    });
+  }
+  async function copyLocked() {
+    if (!locked || locked.key !== key || uid !== auth.currentUser?.uid) return;
+    await run(async () => {
+      const result = await requestJson("/api/matching-bundles/studio", {
+        method:"POST", headers:await authorized(), body:JSON.stringify({copyFrom:locked.id, id:locked.copyId}),
+      });
+      if (auth.currentUser?.uid !== uid) return;
+      location.replace("/"+lang+"/matching-collections/design-studio?draft="+encodeURIComponent(result.id));
     });
   }
   async function more(p?: Product) {
@@ -525,7 +577,7 @@ export function useWorkspace(slug: string, draftId: string) {
       await requestJson("/api/matching-bundles?summary=1", {
         headers: await authorized(),
       })
-    ).drafts as { id: string; title: string; status: string; slug?: string }[];
+    ).drafts as { id: string; title: string; readOnly: boolean; slug?: string }[];
   }
 
   // Piece operations for multi-product member support
@@ -588,6 +640,9 @@ export function useWorkspace(slug: string, draftId: string) {
 
   return {
     refresh,
+    locked: locked?.key === key ? locked : null,
+    copyLocked,
+    startFresh: () => location.replace("/"+lang+"/matching-collections/design-studio?fresh=1"),
     syncFailure,
     workspace,
     template,

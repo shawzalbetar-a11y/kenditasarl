@@ -436,6 +436,7 @@ async function line(
         saved.design_id === designId,
     );
   let locked = null;
+  let blankImages: Record<string, string> = {};
   let price = {
     minor: base,
     parts: [{ type: "base", id: "base_product", minor: base }],
@@ -572,14 +573,20 @@ async function line(
         d.bundle_item_id === input.bundle_item_id && designId === "bundle_" + d.bundle_id + "_" + d.bundle_item_id) {
       // Pin the recipient alongside the already materialized layers, under the same art hash.
       const snapshot = JSON.parse(art.production_snapshot);
+      if (d.blank_images) {
+        snapshot.matching_blank_images = Object.fromEntries(Object.keys(sourceKeys)
+          .filter(face => isSafeAssetUrl(d.blank_images[face])).map(face => [face, d.blank_images[face]]));
+      }
       snapshot.matching_recipient = {
         memberId:d.member_id || d.bundle_item_id, pieceId:d.piece_id || d.bundle_item_id, roleId:d.role_id, roleLabel:d.role_label || null, displayName:d.recipient_name,
+        ...(Array.isArray(d.print_areas) && {printAreas: d.print_areas}),
         gender:d.recipient_gender, ageGroup:d.recipient_age_group, mode:d.personalization_mode,
         ...(d.personalization_mode === "text" && {values:d.personalized_values, colors:d.personalized_colors, weights:d.personalized_weights || {}}),
       };
       art.production_snapshot = JSON.stringify(snapshot);
     }
     locked = saved?.art ?? art;
+    if (input.bundle_id) blankImages = JSON.parse(locked.production_snapshot).matching_blank_images ?? {};
     if (kind === "custom")
       price = priceCustom(
         base,
@@ -735,6 +742,7 @@ async function line(
     ...(input.art_source ? { art_source: input.art_source } : {}),
     preview_image_url: preview,
     preview_images: previews,
+    ...(Object.keys(blankImages).length && {blank_images: blankImages}),
     canvas_json: locked?.canvas_json ?? null,
     production_snapshot:
       locked?.production_snapshot ??
@@ -824,6 +832,7 @@ async function line(
     selected_placement_ids: item.selected_placement_ids,
     preview_image_url: item.preview_image_url,
     blank_image_url: item.blank_image_url ?? null,
+    ...(item.blank_images && {blank_images: item.blank_images}),
     canvas_json: item.canvas_json,
     ...(phoneCasePreviewClip
       ? { phone_case_preview_clip: phoneCasePreviewClip }

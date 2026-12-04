@@ -677,6 +677,21 @@
   gap: 8px;
   min-height: 45vh;
 }
+.lockedCard {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  width: min(100% - 24px, 470px);
+  padding: clamp(18px, 4vw, 30px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+.lockedCard h1 { font-size: 20px; font-weight: 800; }
+.lockedCard p { color: var(--muted); }
+.lockedActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lockedActions button { padding-inline: 14px; }
+.lockedActions svg { width: 16px; height: 16px; }
 .loading svg {
   color: var(--violet);
 }
@@ -1522,3 +1537,27 @@
     grid-template-columns: 1fr;
   }
 }
+
+.areaPicker {
+  display: grid;
+  min-width: 0;
+  gap: .5rem;
+  padding: .75rem;
+  border: 1px solid var(--line, #ddd);
+  border-radius: .75rem;
+}
+.areaPicker .chips button[aria-pressed="true"] { border-color: #8b5cf6; background: #f5f3ff; color: #502197; }
+.areaPicker legend { font-weight: 600; padding-inline: .3rem; }
+.areaPicker select, .areaPicker button { min-height: 44px; max-width: 100%; }
+.areaPicker .chips button { display: inline-flex; align-items: center; gap: .3rem; }
+.reviewImage { position: relative; }
+.reviewImage > span { position: absolute; inset-inline-start: .3rem; bottom: .3rem; border-radius: .35rem; background: white; color: #222; padding: .15rem .4rem; }
+
+.reviewAreaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: .5rem;
+}
+.wide .reviewAreaGrid .reviewImage { display: flex; flex-direction: column; align-items: center; justify-content: center; height: auto; padding: .35rem; }
+.wide .reviewAreaGrid .surface { width: min(100%, calc(150px * var(--aspect))); }
+.reviewAreaGrid .reviewImage > span { position: static; line-height: 1.35; }

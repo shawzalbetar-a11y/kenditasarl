@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { studioLockReason } from "../../../../lib/matchingStudio";
 import { authorize, serverDb } from "../../../../lib/server/cloudinaryServer";
 import {
   matchingBundleDraftSchema,
@@ -28,13 +29,17 @@ export async function GET(
       return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
     }
 
+    if (new URL(request.url).searchParams.has("lifecycle")) {
+      return NextResponse.json({lockReason: studioLockReason(data)}, {headers: {"Cache-Control":"no-store"}});
+    }
     const itemsSnap = await bundleRef.collection("items").get();
     const items = itemsSnap.docs.map((d) => d.data());
     let master;
     if(new URL(request.url).searchParams.has('studio')){
       const doc=await db.collection('master_designs').doc(data.masterDesignId).get();
       if(!doc.exists || doc.get('userId')!==uid)return NextResponse.json({error:'FORBIDDEN'},{status:403});
-      if(doc.get('revisionHash')!==data.masterRevisionHash)return NextResponse.json({error:'STALE_MASTER_REVISION'},{status:409});
+      if(doc.get('revisionHash')!==data.masterRevisionHash || doc.get('revision')!==data.masterRevision)
+        return NextResponse.json({error:'STALE_MASTER_REVISION'},{status:409});
       master=doc.data();
     }
 

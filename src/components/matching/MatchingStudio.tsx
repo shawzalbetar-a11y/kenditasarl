@@ -63,7 +63,7 @@ import {
   roleMemberCount,
   evaluatePieceReadiness,
   resolvePieceDiagnostics,
-  memberPieces,
+  memberPieces, pieceToMemberView, pieceAreas, withPieceAreas, resetPrintArea,
   updateMemberPieces,
   addPieceToMember,
   removePieceFromMember,
@@ -127,12 +127,13 @@ export default function MatchingStudio({
     [focusLayer, setFocusLayer] = useState<{ id: string; request: number }>();
   const [activeId, setActiveId] = useState(""), // active member ID
     [activePieceId, setActivePieceId] = useState<string | null>(null), // active piece ID within member
+    [selectedAreaId, setSelectedAreaId] = useState(""),
     [draftPieceMember, setDraftPieceMember] = useState<Member | null>(null),
     [panel, setPanel] = useState<Panel>(""),
     [individual, setIndividual] = useState(true);
   const reduceMotion = useReducedMotion();
   const [drafts, setDrafts] = useState<
-      { id: string; title: string; status: string; slug?: string }[]
+      { id: string; title: string; readOnly: boolean; slug?: string }[]
     >([]),
     [pricing, setPricing] = useState(DEFAULT_PRICING_CONFIG);
   useEffect(() => {
@@ -162,32 +163,16 @@ export default function MatchingStudio({
               },
             ];
           }
-          return pieces.map((piece) => {
-            const view = {
-              ...m,
-              productId: piece.productId,
-              variantDocId: piece.variantDocId,
-              size: piece.size,
-              face: piece.face,
-              placementId: piece.placementId,
-              revision: piece.revision,
-              geometryKey: piece.geometryKey,
-              geometryFamily: piece.geometryFamily,
-              offerKey: piece.offerKey,
-              quantity: piece.quantity,
-              scaleMultiplier: piece.scaleMultiplier,
-              fitting: piece.fitting,
-              personalization: piece.personalization,
-              previousPersonalization: piece.previousPersonalization,
-            };
+          return pieces.flatMap(physical => pieceAreas(physical).map((piece) => {
+            const view = pieceToMemberView(m, piece);
             const sel = memberSelection(view, products, template);
             return {
-              key: piece.id,
+              key: physical.additionalPrintAreas?.length ? JSON.stringify([piece.id, piece.placementId]) : piece.id,
               art: pieceFinalArt(s.layers, piece),
               rect: sel.target?.rect,
               clip: sel.target?.clip,
             };
-          });
+          }));
         })
       : [];
   const reviewKey = JSON.stringify(reviewArt);
@@ -229,6 +214,20 @@ export default function MatchingStudio({
       current = false;
     };
   }, [reviewKey, panel]);
+  if (store.locked) return (
+    <section className={styles.loading} dir={lang === "ar" ? "rtl" : "ltr"} aria-labelledby="locked-design">
+      <div className={styles.lockedCard}>
+        <Bookmark aria-hidden="true" />
+        <h1 id="locked-design">{t("draftLockedTitle")}</h1>
+        <p>{store.translateError(Error(store.locked.reason))}</p>
+        <div className={styles.lockedActions}>
+          <button className={styles.primary} disabled={store.busy} onClick={store.copyLocked}><Copy />{t("copyDraft")}</button>
+          <button className={styles.save} disabled={store.busy} onClick={store.startFresh}><Plus />{t("startNewDesign")}</button>
+        </div>
+        {store.error && <p role="alert">{store.error}</p>}
+      </div>
+    </section>
+  );
   if (!s)
     return (
       <div className={styles.loading} role="status">
@@ -261,27 +260,9 @@ export default function MatchingStudio({
     );
   };
   const pieceAsMember = (m: Member, piece: Piece | null): Member =>
-    piece
-      ? {
-          ...m,
-          productId: piece.productId,
-          variantDocId: piece.variantDocId,
-          size: piece.size,
-          face: piece.face,
-          placementId: piece.placementId,
-          revision: piece.revision,
-          geometryKey: piece.geometryKey,
-          geometryFamily: piece.geometryFamily,
-          offerKey: piece.offerKey,
-          quantity: piece.quantity,
-          scaleMultiplier: piece.scaleMultiplier,
-          fitting: piece.fitting,
-          personalization: piece.personalization,
-          previousPersonalization: piece.previousPersonalization,
-        }
-      : m;
+    piece ? pieceToMemberView(m, piece) : m;
 
-  const resolvePieceRow = (m: Member, pieceToUse: Piece | null) => {
+  const resolveAreaRow = (m: Member, pieceToUse: Piece | null) => {
     const evalResult = evaluatePieceReadiness({
       member: m,
       piece: pieceToUse,
@@ -290,29 +271,7 @@ export default function MatchingStudio({
       template,
     });
     const { view, p, v, target, art, blockingCode } = evalResult;
-    let price: ReturnType<typeof calculateCustomProductPrice> | null = null;
     let spec = "";
-
-    const priceFace = pieceToUse ? pieceToUse.face : m.face;
-    const pricePlacement = pieceToUse ? pieceToUse.placementId : m.placementId;
-    if (!evalResult.selectionIssue && v?.price != null && target) {
-      price = calculateCustomProductPrice({
-        basePrice: v.price,
-        facesData: {
-          [priceFace]: {
-            objects: art.map((o) => ({
-              ...o,
-              assignedPlacementId: pricePlacement,
-            })),
-          },
-        },
-        selectedPlacementIds: [pricePlacement],
-        garmentType: p?.category,
-        pricingConfig: pricing,
-        locale: lang,
-      });
-    }
-
     if (!evalResult.selectionIssue && v) {
       const displaySize =
         v.model?.[lang] ||
@@ -329,7 +288,7 @@ export default function MatchingStudio({
       !issue &&
       !!v &&
       !!target &&
-      !!price &&
+      v.price != null &&
       art.length > 0 &&
       !target.missingDtfMirror;
     const status = blockingCode ? t(blockingCode) : "";
@@ -340,7 +299,6 @@ export default function MatchingStudio({
       v,
       target,
       art,
-      price,
       spec,
       status,
       issue,
@@ -348,6 +306,25 @@ export default function MatchingStudio({
       ready,
       piece: pieceToUse,
     };
+  };
+
+  const resolvePieceRow = (m: Member, physical: Piece | null) => {
+    const areas = (physical ? pieceAreas(physical) : [null]).map(area => resolveAreaRow(m, area));
+    const first = areas[0];
+    const facesData: Record<string, {objects: Layer[]}> = {};
+    const selectedPlacementIds: string[] = [];
+    for (const area of areas) {
+      if (!area.target) continue;
+      const {face, placementId} = area.target;
+      (facesData[face] ??= {objects: []}).objects.push(...area.art.map(layer => ({...layer, assignedPlacementId: placementId})));
+      selectedPlacementIds.push(placementId);
+    }
+    const price = first.v?.price != null && areas.every(area => area.target && !area.issue)
+      ? calculateCustomProductPrice({basePrice: first.v.price, facesData, selectedPlacementIds,
+          garmentType: first.p?.category, pricingConfig: pricing, locale: lang})
+      : null;
+    return {...first, piece: physical, areas, price, ready: areas.every(area => area.ready),
+      issue: areas.find(area => area.issue)?.issue, status: areas.find(area => area.status)?.status || ""};
   };
 
   // Build member groups (all pieces per member) for grouped preview/review & totals
@@ -371,17 +348,20 @@ export default function MatchingStudio({
     }
     return g.pieceRows[0];
   });
-  const row = rows.find((r) => r.m.id === active?.id),
+  const allAreaRows = allPieceRows.flatMap(r => r.areas);
+  const physicalRow = rows.find((r) => r.m.id === active?.id),
+    row = physicalRow?.areas.find(area => area.piece?.placementId === selectedAreaId) ?? physicalRow?.areas[0],
     activeMember = active,
     activePiece = row?.piece ?? null,
     activeMemberView = active ? pieceAsMember(active, activePiece) : undefined,
     activePersonalization =
       activePiece?.personalization ??
       active?.personalization ?? { mode: "shared" as const },
+    totalAreas = allAreaRows.filter(r => r.piece?.placementId).length,
     totalMembers = countMembers(s),
     totalPieces = countProductPieces(s),
     totalQuantity = allPieceRows.reduce(
-      (n, r) => n + (r.piece?.quantity ?? r.m.quantity),
+      (n, r) => n + (r.piece?.quantity ?? 0),
       0,
     ),
     estimated = allPieceRows.reduce(
@@ -415,6 +395,7 @@ export default function MatchingStudio({
     ),
   );
   const choose = (id: string) => {
+    setSelectedAreaId("");
     setActiveId(id);
     const member = members.find((m) => m.id === id);
     if (member) {
@@ -435,6 +416,7 @@ export default function MatchingStudio({
 
   // Select a piece within current member
   const selectPiece = (pieceId: string | null) => {
+    setSelectedAreaId("");
     setActivePieceId(pieceId);
     if (pieceId && activeMember) {
       const pieces = memberPieces(activeMember);
@@ -468,32 +450,39 @@ export default function MatchingStudio({
     ) {
       void store.refresh();
     }
-    const updatedMember = updatePieceInMember(active, pieceId, updates);
+    const physical = memberPieces(active).find(p => p.id === pieceId);
+    if (!physical || !activePiece) return;
+    const areas = pieceAreas(physical).map(area => area.placementId === activePiece.placementId ? {...area, ...updates} : area);
+    const updatedMember = updatePieceInMember(active, pieceId, withPieceAreas(physical, areas));
     update(updatedMember);
   }
 
   function updateActivePieceFromMemberView(mView: Member) {
     if (!active) return;
     if (!activePiece) {
-      update(mView);
+      update(mView.productId && mView.pieces?.length === 0
+        ? updateMemberPieces(mView, memberPieces({...mView, pieces: undefined}))
+        : mView);
       return;
     }
-    const updatedMember = updatePieceInMember(active, activePiece.id, {
-      productId: mView.productId,
-      variantDocId: mView.variantDocId,
-      size: mView.size,
-      face: mView.face,
-      placementId: mView.placementId,
-      revision: mView.revision,
-      geometryKey: mView.geometryKey,
-      geometryFamily: mView.geometryFamily,
-      offerKey: mView.offerKey,
-      quantity: mView.quantity,
-      scaleMultiplier: mView.scaleMultiplier,
-      fitting: mView.fitting,
-      personalization: mView.personalization,
-      previousPersonalization: mView.previousPersonalization,
+    const physical = physicalRow?.piece;
+    if (!physical) return;
+    const changedSku = physical.productId !== mView.productId || physical.variantDocId !== mView.variantDocId;
+    const available = memberSelection(mView, products, template);
+    const original = pieceAreas(physical);
+    const mapped = original.map(area => {
+      if (!changedSku) return area;
+      const target = available.targets.find(t => t.placementId === area.placementId && t.face === area.face);
+      return target ? {...area, ...selectionReference(available.v, target)} : null;
     });
+    if (changedSku && mapped.some(area => !area) && original.length > 1 && !window.confirm(t("replaceAreasConfirm"))) return;
+    const retained = mapped.filter((a): a is Piece => a !== null);
+    const nextAreas = retained.length && (changedSku || physical.placementId) ? retained : [{...activePiece, ...selectionReference(available.v, available.target),
+      face: mView.face, placementId: mView.placementId}];
+    const configured = {...physical, productId: mView.productId, variantDocId: mView.variantDocId,
+      size: mView.size, quantity: mView.quantity, offerKey: mView.offerKey};
+    const updatedMember = updatePieceInMember(active, physical.id, withPieceAreas(configured, nextAreas));
+    if (changedSku) selectArea(nextAreas[0]);
     update({
       ...updatedMember,
       gender: mView.gender,
@@ -542,6 +531,7 @@ export default function MatchingStudio({
     const added = newPieces[newPieces.length - 1];
     update(updatedMember);
     if (added) {
+      setSelectedAreaId("");
       setActivePieceId(added.id);
       setIndividual(added.personalization?.mode !== "shared");
     }
@@ -590,6 +580,7 @@ export default function MatchingStudio({
     const remainingPieces = memberPieces(updatedMember);
     update(updatedMember);
     if (remainingPieces.length > 0) {
+      setSelectedAreaId("");
       setActivePieceId(remainingPieces[0].id);
       setIndividual(remainingPieces[0].personalization?.mode !== "shared");
     } else {
@@ -601,20 +592,9 @@ export default function MatchingStudio({
   // Reset selected piece to shared design
   function resetPieceToShared() {
     if (!s || !active || !activePiece || !s.layers.length || policyChanged) return;
-    if (activePiece.personalization.mode === "shared") return;
-    const pieces = memberPieces(active);
-    const updatedPieces = pieces.map((p) =>
-      p.id === activePiece.id
-        ? {
-            ...p,
-            personalization: { mode: "shared" as const },
-            fitting: undefined,
-            previousPersonalization: p.personalization,
-          }
-        : p,
-    );
-    const updatedMember = updateMemberPieces(active, updatedPieces);
-    update(updatedMember);
+    const physical = physicalRow?.piece;
+    if (!physical) return;
+    update(updatePieceInMember(active, physical.id, withPieceAreas(physical, pieceAreas(physical).map(resetPrintArea))));
     setIndividual(false);
   }
 
@@ -622,7 +602,7 @@ export default function MatchingStudio({
   function resetAllToShared() {
     if (!s || !s.layers.length || policyChanged) return;
     const hasNonShared = members.some((m) =>
-      memberPieces(m).some((p) => p.personalization.mode !== "shared"),
+      memberPieces(m).flatMap(pieceAreas).some(hasAreaEdits),
     );
     if (!hasNonShared) return;
     if (!window.confirm(t("resetAllConfirm"))) {
@@ -634,21 +614,40 @@ export default function MatchingStudio({
       members: ws.members.map((m) => {
         const pieces = memberPieces(m);
         if (pieces.length === 0) return m;
-        const updatedPieces = pieces.map((p) => ({
-          ...p,
-          personalization: { mode: "shared" as const },
-          fitting: undefined,
-          previousPersonalization:
-            p.personalization.mode !== "shared"
-              ? p.personalization
-              : p.previousPersonalization,
-        }));
+        const updatedPieces = pieces.map(p => withPieceAreas(p, pieceAreas(p).map(resetPrintArea)));
         return updateMemberPieces(m, updatedPieces);
       }),
     }));
     setIndividual(false);
   }
 
+  function hasAreaEdits(area: Piece) {
+    return area.personalization.mode !== "shared" || !!area.fitting || (area.scaleMultiplier ?? 1) !== 1;
+  }
+  function selectArea(area: Piece) {
+    setSelectedAreaId(area.placementId);
+    setIndividual(area.personalization.mode !== "shared");
+  }
+  const physical = physicalRow?.piece;
+  const configuredAreas = physical ? pieceAreas(physical) : [];
+  const availableAreas = activeMemberView ? memberSelection(activeMemberView, products, template).targets.filter(target =>
+    configuredAreas.every(area => area.placementId !== target.placementId && area.placementId !== "mug_full_wrap") &&
+    (!configuredAreas.length || target.placementId !== "mug_full_wrap") && (!row?.target || row.target.method === target.method)) : [];
+  function addArea(placementId: string) {
+    const target = availableAreas.find(t => t.placementId === placementId);
+    if (!active || !physical || !target || !s || policyChanged) return;
+    const area: Piece = {...physical, face: target.face, placementId, ...selectionReference(row?.v, target),
+      scaleMultiplier: 1, fitting: undefined, previousPersonalization: undefined,
+      personalization: !template ? {mode: "independent", layers: []} : defaultNewPiecePersonalization(s, template)};
+    update(updatePieceInMember(active, physical.id, withPieceAreas(physical, [...configuredAreas, area])));
+    selectArea(area);
+  }
+  function removeArea() {
+    if (!active || !physical || !activePiece || configuredAreas.length < 2 || !window.confirm(t("removeAreaConfirm"))) return;
+    const kept = configuredAreas.filter(a => a.placementId !== activePiece.placementId);
+    update(updatePieceInMember(active, physical.id, withPieceAreas(physical, kept)));
+    selectArea(kept[0]);
+  }
   const memberProducts = active ? memberPieces(active) : [];
   const profileFields =
     active &&
@@ -687,6 +686,7 @@ export default function MatchingStudio({
     }
     change((s) => ({ ...s, members: [...s.members, m] }));
     const firstPiece = memberPieces(m)[0] ?? null;
+    setSelectedAreaId("");
     setActiveId(m.id);
     setActivePieceId(firstPiece ? firstPiece.id : null);
     setIndividual(
@@ -813,7 +813,7 @@ export default function MatchingStudio({
   }
   const issues =
     panel === "review"
-      ? allPieceRows.flatMap((r) =>
+      ? allAreaRows.flatMap((r) =>
           r.target
             ? projectStudioArt(
                 r.art,
@@ -834,11 +834,11 @@ export default function MatchingStudio({
       return "ineligible";
     if (
       !allPieceRows.length ||
-      allPieceRows.some(
+      allAreaRows.some(
         (r) =>
           !r.v ||
           !r.target ||
-          !r.price ||
+          r.v.price == null ||
           !r.art.length ||
           !(r.piece ? r.piece.size : r.m.size),
       )
@@ -861,12 +861,12 @@ export default function MatchingStudio({
       return "limit";
     }
     if (
-      allPieceRows.some((r) =>
+      allAreaRows.some((r) =>
         needsTextReview(s!.layers, pieceAsMember(r.m, r.piece)),
       )
     )
       return "nameCheck";
-    if (allPieceRows.some(({ target }) => target?.missingDtfMirror))
+    if (allAreaRows.some(({ target }) => target?.missingDtfMirror))
       return "nameCalibration";
     if (issues.some((i) => i.reason === "emptyPrintable")) return "noPrintableContent";
     return issues.length ? "bounds" : "";
@@ -928,7 +928,7 @@ export default function MatchingStudio({
             : panel
               ? t(panel)
               : "";
-  const thumb = (r: (typeof rows)[number]) => (
+  const thumb = (r: Pick<ReturnType<typeof resolveAreaRow>, "target" | "art">) => (
     <div className={styles.thumb}>
       <ProductSurface target={r.target} layers={r.art} />
     </div>
@@ -1018,6 +1018,7 @@ export default function MatchingStudio({
               onClick={() => {
                 choose(store.errorTarget!.memberId!);
                 if (store.errorTarget!.pieceId) selectPiece(store.errorTarget!.pieceId);
+                if (store.errorTarget!.placementId) setSelectedAreaId(store.errorTarget!.placementId);
                 store.setError("");
                 setPanel("configure");
               }}
@@ -1171,6 +1172,20 @@ export default function MatchingStudio({
               )}
             </div>
           )}
+          {physical && <fieldset className={styles.areaPicker}>
+            <legend>{t("printAreas")}</legend>
+            <div className={styles.chips}>{physicalRow?.areas.map(area => area.piece && (
+              <button type="button" key={area.piece.placementId} aria-pressed={activePiece?.placementId === area.piece.placementId}
+                onClick={() => selectArea(area.piece!)}>{placementName(area.piece.placementId, lang) || area.piece.placementId}
+                {area.art.length > 0 && <Check aria-label={t("areaDesigned")} size={15}/>}</button>
+            ))}</div>
+            {availableAreas.length > 0 && <select aria-label={t("addArea")} value="" disabled={policyChanged} onChange={e => addArea(e.target.value)}>
+              <option value="">{t("addArea")}</option>
+              {availableAreas.map(target => <option key={target.placementId} value={target.placementId}>
+                {placementName(target.placementId, lang) || target.placementId}</option>)}
+            </select>}
+            {configuredAreas.length > 1 && <button type="button" disabled={policyChanged} onClick={removeArea}>{t("removeArea")}</button>}
+          </fieldset>}
           {row?.target && activeMemberView && (
             <details className={styles.quick} key={active.id + "-" + (activePiece?.id || "legacy")}>
               <summary>{t("quick")}</summary>
@@ -1179,6 +1194,7 @@ export default function MatchingStudio({
                 m={activeMemberView}
                 products={products}
                 template={template}
+                hidePlacements={!!physical}
                 onChange={updateActivePieceFromMemberView}
                 more={store.more}
                 cursor={store.cursor}
@@ -1247,16 +1263,11 @@ export default function MatchingStudio({
                   </div>
                   <div className={styles.canvasProductList}>
                     {memberProducts.map((piece) => {
-                      const evalPiece = evaluatePieceReadiness({
-                        member: active,
-                        piece,
-                        sharedLayers: s.layers,
-                        products,
-                        template,
-                      });
-                      const { p, v, target: pieceTarget, art: pieceLayers, blockingCode } = evalPiece;
+                      const productRow = memberGroups.find(g => g.m.id === active.id)!.pieceRows.find(r => r.piece?.id === piece.id)!;
+                      const {p, v, target: pieceTarget, art: pieceLayers} = productRow;
+                      const blockingCode = productRow.areas.find(area => area.blockingCode)?.blockingCode;
                       const isSelected = (activePiece?.id ?? activePieceId) === piece.id;
-                      const modeLabel =
+                      const modeLabel = productRow.areas.length > 1 ? t("areaCount", {count: productRow.areas.length}) :
                         piece.personalization?.mode === "independent"
                           ? t("independent")
                           : piece.personalization?.mode === "text"
@@ -1335,9 +1346,9 @@ export default function MatchingStudio({
             resetControls={
               (() => {
                 const noShared = s.layers.length === 0;
-                const pieceIsShared = !activePiece || activePiece.personalization.mode === "shared";
+                const pieceIsShared = !configuredAreas.some(hasAreaEdits);
                 const anyNonShared = members.some((m) =>
-                  memberPieces(m).some((p) => p.personalization.mode !== "shared"),
+                  memberPieces(m).flatMap(pieceAreas).some(hasAreaEdits),
                 );
                 const disableOne = noShared || policyChanged || pieceIsShared;
                 const disableAll = noShared || policyChanged || !anyNonShared;
@@ -1357,6 +1368,10 @@ export default function MatchingStudio({
                       : t("resetAll");
                 return (
                   <div className={styles.canvasResetButtons}>
+                    {activePiece && configuredAreas.length > 1 && <button type="button" className={styles.canvasResetOne}
+                      disabled={noShared || policyChanged || !hasAreaEdits(activePiece)} onClick={() => {
+                        updatePiece(activePiece.id, resetPrintArea(activePiece)); setIndividual(false);
+                      }}><RotateCcw/><span>{t("resetArea")}</span></button>}
                     <button
                       type="button"
                       className={styles.canvasResetOne}
@@ -1405,7 +1420,7 @@ export default function MatchingStudio({
           <p>
             {t("memberCount", { count: totalMembers })} ·{" "}
             {t("pieceCount", { count: totalPieces })} ·{" "}
-            {t("quantity", { count: totalQuantity })}
+            {t("quantity", { count: totalQuantity })} · {t("areaCount", {count: totalAreas})}
             {allPieceRows.length > 0 && allPieceRows.every((r) => r.price) && (
               <> · {t("estimate")} {money(estimated, lang)}</>
             )}
@@ -1455,7 +1470,7 @@ export default function MatchingStudio({
                   ? {
                       maxWidth: detailRow
                         ? 760
-                        : 80 + Math.min(4, Math.max(1, rows.length)) * 330,
+                        : 80 + Math.min(4, Math.max(allPieceRows.some(r => r.areas.length > 1) ? 2 : 1, rows.length)) * 330,
                     }
                   : undefined
               }
@@ -1577,7 +1592,8 @@ export default function MatchingStudio({
                       more={store.more}
                       maxQty={maxQty}
                       minQty={Math.max(1, (role?.minQuantity ?? 1) - roleCount)}
-                      onChange={updateActivePieceFromMemberView}
+                      hidePlacements={!!physical}
+                onChange={updateActivePieceFromMemberView}
                     />
                   </div>
                 )}
@@ -1760,9 +1776,7 @@ export default function MatchingStudio({
                   }}/>} 
                 {panel === "drafts" && (
                   <div className={styles.draftList}>
-                    {drafts
-                      .filter((d) => ["draft", "ready"].includes(d.status))
-                      .map((d) => (
+                    {drafts.map((d) => (
                         <Link
                           key={d.id}
                           href={
@@ -1777,11 +1791,10 @@ export default function MatchingStudio({
                         >
                           <FolderOpen />
                           {d.title}
+                          {d.readOnly && <small>{t("draftReadOnly")}</small>}
                         </Link>
                       ))}
-                    {!drafts.some((d) =>
-                      ["draft", "ready"].includes(d.status),
-                    ) && <p>{t("noDrafts")}</p>}
+                    {!drafts.length && <p>{t("noDrafts")}</p>}
                   </div>
                 )}
                 {(panel === "review" || panel === "preview") && (
@@ -1790,24 +1803,25 @@ export default function MatchingStudio({
                       {(() => {
                         const r = detailRow;
                         const pieceQty = r.piece?.quantity ?? r.m.quantity;
-                        const piecePlacement = r.piece?.placementId || r.m.placementId;
                         const pieceMode = r.piece?.personalization?.mode ?? r.m.personalization.mode;
                         return (
                           <article key={r.piece?.id || r.m.id}>
-                            <div className={styles.reviewImage}>
-                              <ProductSurface target={r.target} layers={r.art} />
-                            </div>
+                            {r.areas.map(area => <button key={area.target?.placementId || "missing"}
+                              className={styles.reviewImage} onClick={() => {
+                                choose(r.m.id); setActivePieceId(r.piece?.id || null); if (area.piece) selectArea(area.piece); setPanel("");
+                              }}><ProductSurface target={area.target} layers={area.art} />
+                                <span>{placementName(area.target?.placementId || "", lang) || t("placement")}{r.areas.length > 1 && area.piece && " · " + t(area.piece.personalization.mode === "text" ? "names" : area.piece.personalization.mode)}</span></button>)}
                             <h3>{label(r.m)}</h3>
                             <p>
                               {r.p?.[("name_" + lang) as "name_en"] || t("missing")}{" "}
                               {r.spec ? `· ${r.spec}` : ""}
                             </p>
                             <p>
-                              {!r.issue && placementName(piecePlacement, lang)}{" "}
+                              {t("areaCount", {count: r.areas.length})}{" "}
                               · {t("quantity", { count: pieceQty })}
                             </p>
                             {r.status && <p>{r.status}</p>}
-                            <small>
+                            {r.areas.length === 1 && <small>
                               {t(
                                 pieceMode === "shared"
                                   ? "shared"
@@ -1815,7 +1829,7 @@ export default function MatchingStudio({
                                     ? "names"
                                     : "independent",
                               )}
-                            </small>
+                            </small>}
                           </article>
                         );
                       })()}
@@ -1826,38 +1840,33 @@ export default function MatchingStudio({
                         <section key={group.m.id} className={styles.memberGroupSection}>
                           <header className={styles.memberGroupHeader}>
                             <h3>{label(group.m)}</h3>
-                            <span>{t("pieceCount", { count: group.pieceRows.length })}</span>
+                            <span>{t("pieceCount", { count: group.pieces.length })}</span>
                           </header>
                           <div className={styles.reviewGrid}>
                             {group.pieceRows.map((r) => {
                               const pieceId = r.piece?.id || r.m.id;
                               const pieceQty = r.piece?.quantity ?? r.m.quantity;
-                              const piecePlacement = r.piece?.placementId || r.m.placementId;
                               const pieceMode = r.piece?.personalization?.mode ?? r.m.personalization.mode;
                               return (
                                 <article key={pieceId}>
-                                  <button
-                                    className={styles.reviewImage}
-                                    aria-label={`${label(r.m)} - ${r.p?.[("name_" + lang) as "name_en"] || ""}`}
-                                    onClick={() => {
+                                  <div className={r.areas.length > 1 ? styles.reviewAreaGrid : undefined}>
+                                  {r.areas.map(area => <button key={area.target?.placementId || "missing"}
+                                    className={styles.reviewImage} onClick={() => {
                                       if (panel === "preview") setDetail(pieceId);
-                                      else {
-                                        choose(r.m.id);
-                                        if (r.piece) selectPiece(r.piece.id);
-                                        setPanel("");
-                                      }
-                                    }}
-                                  >
-                                    <ProductSurface target={r.target} layers={r.art} />
-                                  </button>
+                                      else { choose(r.m.id); setActivePieceId(pieceId); if (area.piece) selectArea(area.piece); setPanel(""); }
+                                    }}>
+                                    <ProductSurface target={area.target} layers={area.art} />
+                                    <span>{placementName(area.target?.placementId || "", lang) || t("placement")}{r.areas.length > 1 && area.piece && " · " + t(area.piece.personalization.mode === "text" ? "names" : area.piece.personalization.mode)}</span>
+                                  </button>)}
+                                  </div>
                                   <h4>{r.p?.[("name_" + lang) as "name_en"] || t("missing")}</h4>
                                   <p>{r.spec}</p>
                                   <p>
-                                    {!r.issue && placementName(piecePlacement, lang)}{" "}
+                                    {t("areaCount", {count: r.areas.length})}{" "}
                                     · {t("quantity", { count: pieceQty })}
                                   </p>
                                   {r.status && <p>{r.status}</p>}
-                                  <small>
+                                  {r.areas.length === 1 && <small>
                                     {t(
                                       pieceMode === "shared"
                                         ? "shared"
@@ -1865,7 +1874,7 @@ export default function MatchingStudio({
                                           ? "names"
                                           : "independent",
                                     )}
-                                  </small>
+                                  </small>}
                                   {panel === "review" && r.price && (
                                     <dl>
                                       <div>
@@ -1877,10 +1886,10 @@ export default function MatchingStudio({
                                         <dd>{money(r.price.totalExtra, lang)}</dd>
                                       </div>
                                       {r.price.breakdown
-                                        .filter((b) => b.type === "premium_asset")
+                                        .filter((b) => b.type !== "base")
                                         .map((b) => (
                                           <div key={b.id}>
-                                            <dt>{t("includedAsset", { name: b.name })}</dt>
+                                            <dt>{b.type === "premium_asset" ? t("includedAsset", { name: b.name }) : b.name}</dt>
                                             <dd>{money(b.price, lang)}</dd>
                                           </div>
                                         ))}
@@ -1937,7 +1946,7 @@ export default function MatchingStudio({
                     <p>
                       {t("memberCount", { count: totalMembers })} ·{" "}
                       {t("pieceCount", { count: totalPieces })} ·{" "}
-                      {t("quantity", { count: totalQuantity })}
+                      {t("quantity", { count: totalQuantity })} · {t("areaCount", {count: totalAreas})}
                     </p>
                     <strong>
                       {allPieceRows.length > 0 && allPieceRows.every((r) => r.price) && (
@@ -1955,9 +1964,9 @@ export default function MatchingStudio({
                       </p>
                     )}
                     {pieceDiagnostics.map((d, idx) => {
-                      const targetRow = allPieceRows.find(
+                      const targetRow = allAreaRows.find(
                         (r) =>
-                          r.m.id === d.memberId &&
+                          r.m.id === d.memberId && (!d.placementId || r.piece?.placementId === d.placementId) &&
                           (d.pieceId ? r.piece?.id === d.pieceId : !r.piece),
                       );
                       const memberObj = targetRow?.m ?? members.find((m) => m.id === d.memberId);
@@ -1994,6 +2003,7 @@ export default function MatchingStudio({
                             onClick={() => {
                               choose(d.memberId);
                               if (d.pieceId) selectPiece(d.pieceId);
+                              if (targetRow?.piece) selectArea(targetRow.piece);
                               if (d.action === "design") {
                                 const mode =
                                   targetRow?.piece?.personalization?.mode ??
@@ -2026,6 +2036,7 @@ export default function MatchingStudio({
                             onClick={() => {
                               choose(store.errorTarget!.memberId!);
                               if (store.errorTarget!.pieceId) selectPiece(store.errorTarget!.pieceId);
+                              if (store.errorTarget!.placementId) setSelectedAreaId(store.errorTarget!.placementId);
                               store.setError("");
                               setPanel("configure");
                             }}

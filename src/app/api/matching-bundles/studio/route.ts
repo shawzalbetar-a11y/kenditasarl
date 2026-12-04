@@ -6,12 +6,12 @@ import {
   type MatchingCollectionTemplate,
 } from "../../../../lib/matchingCollections";
 import {
-  studioSchema,
+  studioSchema, studioCopySchema, studioLockReason, workspaceFromAccount,
   artFrame,
   allowedProducts,
   permitsPersonalization,
   expandMemberPieces,
-  pieceToMemberView,
+  pieceToMemberView, pieceAreas,
   countProductPieces,
 } from "../../../../lib/matchingStudio";
 
@@ -22,36 +22,58 @@ export async function POST(request: Request) {
   const raw = await request.text();
   if (new TextEncoder().encode(raw).length > 1800000)
     return NextResponse.json({ error: "DRAFT_TOO_LARGE" }, { status: 413 });
-  let input;
+  let payload: unknown;
   try {
-    input = studioSchema.safeParse(JSON.parse(raw));
+    payload = JSON.parse(raw);
   } catch {
-    return NextResponse.json({ error: "INVALID_DRAFT" }, { status: 400 });
+    return NextResponse.json({error: "INVALID_DRAFT"}, {status: 400});
   }
-  if (!input.success)
-    return NextResponse.json({ error: "INVALID_DRAFT" }, { status: 400 });
-  const s = input.data,
-    db = serverDb(),
-    ref = db.collection("matching_bundle_drafts").doc(s.id);
-  const allExpandedPieces = s.members.flatMap((m) => expandMemberPieces(m));
-  if (
-    allExpandedPieces.length > 30 ||
-    new Set(allExpandedPieces.map((e) => e.piece.id)).size !== allExpandedPieces.length
-  ) {
-    return NextResponse.json({ error: "INVALID_DRAFT" }, { status: 400 });
-  }
+  const copy = studioCopySchema.safeParse(payload);
+  const input = studioSchema.safeParse(payload);
+  if (!input.success && !copy.success)
+    return NextResponse.json({error: "INVALID_DRAFT"}, {status: 400});
+  const db = serverDb();
+  const id = copy.success ? copy.data.id : input.data!.id;
+  const ref = db.collection("matching_bundle_drafts").doc(id);
   try {
     const revision = await db.runTransaction(async (tx) => {
-      const ptr = await tx.get(ref),
-        previous = ptr.data();
+      const previous = (await tx.get(ref)).data();
       if (previous && previous.userId !== uid) throw Error("FORBIDDEN");
-      if (
-        previous &&
-        (previous.studioVersion !== 2 ||
-          previous.status !== "draft" ||
-          previous.templateId !== s.templateId)
-      )
-        throw Error("BUNDLE_LOCKED");
+      let s = input.data;
+      let legacyCopy = false;
+      let assets: unknown[] = [];
+      if (copy.success) {
+        if (id === copy.data.copyFrom) throw Error("INVALID_DRAFT");
+        const sourceRef = db.collection("matching_bundle_drafts").doc(copy.data.copyFrom);
+        const source = (await tx.get(sourceRef)).data();
+        if (!source) throw Error("NOT_FOUND");
+        if (source.userId !== uid) throw Error("FORBIDDEN");
+        legacyCopy = source.studioVersion !== 2;
+        if (previous) {
+          if (previous.copySourceId === sourceRef.id && !studioLockReason(previous))
+            return previous.masterRevision;
+          throw Error("COPY_ID_CONFLICT");
+        }
+        const master = await tx.get(db.collection("master_designs").doc(source.masterDesignId));
+        if (!master.exists || master.get("userId") !== uid) throw Error("FORBIDDEN");
+        if (master.get("revision") !== source.masterRevision || master.get("revisionHash") !== source.masterRevisionHash)
+          throw Error("STALE_MASTER_REVISION");
+        assets = master.get("assets") ?? [];
+        const children = await tx.get(sourceRef.collection("items"));
+        const items = children.empty ? source.items || [] : children.docs.map(d => d.data());
+        const design = workspaceFromAccount({...source, id: sourceRef.id, items}, master.get("canvasData"));
+        s = {...design, id, revision: 0};
+      }
+      if (!s) throw Error("INVALID_DRAFT");
+      const pieces = s.members.flatMap(expandMemberPieces);
+      if (pieces.length > 30 || new Set(pieces.map(e => e.piece.id)).size !== pieces.length)
+        throw Error("INVALID_DRAFT");
+      if (previous) {
+        const reason = studioLockReason(previous);
+        if (reason) throw Error(reason);
+        if (previous.studioVersion !== 2) throw Error("DRAFT_VERSION_MISMATCH");
+        if ((previous.templateId ?? null) !== s.templateId) throw Error("DRAFT_TEMPLATE_MISMATCH");
+      }
       if ((previous?.masterRevision ?? 0) !== s.revision)
         throw Error("STALE_MASTER_REVISION");
       if (s.templateId) {
@@ -60,8 +82,9 @@ export async function POST(request: Request) {
             db.collection("matching_collection_templates").doc(s.templateId),
           )
         ).data() as MatchingCollectionTemplate | undefined;
-        if (!tpl || !isPublicMatchingTemplate(tpl) || tpl.slug !== s.slug)
+        if (!tpl || !isPublicMatchingTemplate(tpl) || (!legacyCopy && tpl.slug !== s.slug))
           throw Error("TEMPLATE_NOT_PUBLISHED");
+        if (legacyCopy) s = {...s, slug:tpl.slug, policy:s.policy ?? tpl.designMode ?? "shared"};
         if (s.policy && s.policy !== (tpl.designMode || "shared")) throw Error("DESIGN_POLICY");
         for (const m of s.members) {
           const role = tpl.suggestedRoles.find((r) => r.id === m.roleId);
@@ -69,7 +92,7 @@ export async function POST(request: Request) {
           const pieces = expandMemberPieces(m);
           const targetsToCheck =
             pieces.length > 0
-              ? pieces.map(({ piece }) => pieceToMemberView(m, piece))
+              ? pieces.flatMap(({ piece }) => pieceAreas(piece).map(area => pieceToMemberView(m, area)))
               : [m];
           for (const target of targetsToCheck) {
             if (
@@ -117,6 +140,7 @@ export async function POST(request: Request) {
         : db.collection("master_designs").doc();
       if (previous) {
         const master = await tx.get(masterRef);
+        assets = master.get("assets") ?? [];
         if (
           master.get("userId") !== uid ||
           master.get("revision") !== s.revision ||
@@ -140,11 +164,12 @@ export async function POST(request: Request) {
         revision: next,
         revisionHash,
         canvasData,
-        assets: [],
+        assets,
         studioVersion: 2,
         createdAt: previous?.createdAt ?? now,
         updatedAt: now,
       });
+      const copySourceId = copy.data?.copyFrom ?? previous?.copySourceId;
       tx.set(ref, {
         id: s.id,
         userId: uid,
@@ -153,6 +178,7 @@ export async function POST(request: Request) {
         slug: s.slug,
         ...(s.policy && {policy:s.policy}),
         status: "draft",
+        ...(copySourceId && {copySourceId}),
         studioVersion: 2,
         itemCount: s.members.length,
         pieceCount: countProductPieces(s),
@@ -174,12 +200,16 @@ export async function POST(request: Request) {
       );
       return next;
     });
-    return NextResponse.json({ id: s.id, revision });
+    return NextResponse.json({ id, revision });
   } catch (e) {
     const error = e instanceof Error ? e.message : "SAVE_FAILED";
+    const conflicts = ["BUNDLE_LOCKED", "CONVERSION_IN_PROGRESS", "BUNDLE_ALREADY_CONVERTED", "BUNDLE_ORDERED",
+      "DRAFT_READY", "COPY_ID_CONFLICT", "STALE_MASTER_REVISION", "DRAFT_VERSION_MISMATCH", "DRAFT_TEMPLATE_MISMATCH",
+      "TEMPLATE_NOT_PUBLISHED", "DESIGN_POLICY", "ROLE_REQUIRED", "ROLE_PLACEMENT", "ROLE_QUANTITY"];
+    const status = error === "FORBIDDEN" ? 403 : error === "NOT_FOUND" ? 404 : error === "INVALID_DRAFT" ? 400 :
+      conflicts.includes(error) ? 409 : 500;
     return NextResponse.json(
-      { error },
-      { status: error === "FORBIDDEN" ? 403 : 409 },
+      {error: status === 500 ? "SAVE_FAILED" : error}, {status},
     );
   }
 }

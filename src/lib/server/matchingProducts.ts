@@ -4,7 +4,7 @@ import { buildEffectivePhoneCaseCustomizationConfig, buildImmutablePhoneCaseSnap
 import { buildHydratedProductForV2Variant, resolveStorageVersion, normalizeVariantStock } from '../phoneCaseV2';
 import { templateConfig, publishedTemplateSchema } from '../printTemplate';
 import { faceCoordinates, editorFrame, serializeEditorFace, templateRevision } from '../faceCoordinates';
-import { getPlacementsForGarment, isFaceMatching } from '../printPlacementConfig';
+import { PRINT_CONFIG, getPlacementsForGarment, isFaceMatching } from '../printPlacementConfig';
 import { projectStudioArt } from '../matchingStudio';
 import { buildPhoneCaseClipSvgPath } from '../phoneCaseGeometry';
 import { resolvePhoneCasePreviewGeometry } from '../phoneCasePreviewGeometry';
@@ -53,7 +53,7 @@ export async function matchingProductContext(db: FirebaseFirestore.Firestore, pr
     const raw = config.garmentType || product.category_id;
     const garment = ({ tshirts: 'tshirt', hoodies: 'hoodie', hats: 'hat', mugs: 'mug' } as Record<string, string>)[raw] || raw;
     const family = phone ? 'phone_case' : ['hat', 'mug'].includes(garment) ? garment : 'apparel';
-    if (!phone && !['tshirt', 'tshirts', 'hoodie', 'hoodies', 'hat', 'hats', 'mug', 'mugs'].includes(garment))
+    if (!phone && !Object.hasOwn(PRINT_CONFIG, garment))
         throw Error('UNSUPPORTED_PRODUCT');
     const revision = await templateRevision(config), targets: any[] = [];
     const blankForFace=(face:string)=>{
@@ -125,6 +125,43 @@ export async function deriveMatchingDesign(context: Awaited<ReturnType<typeof ma
         throw Error('VARIANT_MISMATCH');
     return { product_id: product.id, variant_id: variant.id, variant_doc_id: variant.id, color, size: item.size, ...(variant.variantKey || variant.variant_key ? { variant_key: variant.variantKey || variant.variant_key } : {}), ...(variant.sku ? { sku: variant.sku } : {}), ...(phoneSnapshot ? { brand_id: phoneSnapshot.brandId, model_id: phoneSnapshot.modelId, variant_key: phoneSnapshot.variantKey, phone_case_snapshot: phoneSnapshot } : {}), canvas_json: JSON.stringify({ [item.face]: saved }), production_snapshot: JSON.stringify({ snapshotVersion: 1, editorVersion: 1, customization_config: config, printAreas: { [item.face]: config.faces[item.face].printArea }, coordinateFaces: { [item.face]: saved.coordinates }, ...(phoneSnapshot ? { phone_case_snapshot: phoneSnapshot } : {}) }), placement_mode: 'standard', selected_placement_ids: [item.placementId], print_method: target.coordinates.printMethod };
 }
+type MatchingDesign = Awaited<ReturnType<typeof deriveMatchingDesign>>;
+
+export function combineMatchingDesigns(context: Awaited<ReturnType<typeof matchingProductContext>>, designs: MatchingDesign[]): MatchingDesign {
+    const first = designs[0];
+    if (!first) throw Error('EMPTY_ARTWORK');
+    if (designs.length === 1) return first;
+    const selected = designs.flatMap(design => design.selected_placement_ids);
+    if (new Set(selected).size !== selected.length || selected.includes('mug_full_wrap') ||
+        designs.some(design => design.print_method !== first.print_method)) throw Error('ROLE_PLACEMENT');
+    const byFace = new Map<string, Record<string, any>[]>();
+    for (const design of designs) {
+        for (const [face, value] of Object.entries(JSON.parse(design.canvas_json))) {
+            const objects = (value as {objects: Record<string, any>[]}).objects;
+            byFace.set(face, [...(byFace.get(face) || []), ...objects]);
+        }
+    }
+    const faces: Record<string, Record<string, any>> = {};
+    const snapshot = JSON.parse(first.production_snapshot);
+    for (const [face, objects] of Array.from(byFace)) {
+        const frame = context.targets.find(target => target.face === face)!.coordinates.frame;
+        const saved = serializeEditorFace({version: '5.3.0', objects}, {
+            face, panorama: false, nativeWidth: frame.width, nativeHeight: frame.height, canvasWidth: frame.width, canvasHeight: frame.height,
+        }, {revision: context.revision, config: context.config, family: context.family, garment: context.garment,
+            selected, free: false, method: first.print_method});
+        if (!saved.coordinates) throw Error('CALIBRATION');
+        faces[face] = saved;
+        snapshot.printAreas[face] = context.config.faces[face].printArea;
+        snapshot.coordinateFaces[face] = saved.coordinates;
+    }
+    const phone = context.phone && buildImmutablePhoneCaseSnapshot({productId: context.product.id, product: context.product,
+        variant: context.variant, geometry: context.phone, placementMode: 'standard', selectedPlacementIds: selected,
+        printMethod: 'Sublimation', locale: 'en'});
+    if (phone) snapshot.phone_case_snapshot = phone;
+    return {...first, ...(phone && {phone_case_snapshot: phone}), selected_placement_ids: selected,
+        canvas_json: JSON.stringify(faces), production_snapshot: JSON.stringify(snapshot)};
+}
+
 export function matchingVariantStock(product: any, variant: any, size: string) {
     return resolveStorageVersion(product) === 2 ? normalizeVariantStock(variant) : Number(variant.sizes?.[size] ?? variant.stock ?? 0);
 }

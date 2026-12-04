@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { fabric } from "fabric";
 import { AlertTriangle, Loader2, Maximize2, X } from "lucide-react";
 import {
-  extractPhoneCasePreviewClip,
   parseCanvasJsonFaces,
   type ParsedCanvasFace,
-  type PhoneCasePreviewClip,
 } from "@/lib/bundlePreview";
 import {
   checkArtworkSources,
@@ -28,21 +26,22 @@ const pieceRasterCache = new Map<string, Promise<string>>();
 function rasterizePieceFace(
   cacheKey: string,
   face: ParsedCanvasFace,
-  clip: PhoneCasePreviewClip | null,
   geometry: PhoneCasePreviewGeometry | null,
   targetSize = 280,
 ): Promise<string> {
   const cached = pieceRasterCache.get(cacheKey);
   if (cached) return cached;
 
-  const cropRect = clip?.outerPrintableRect ?? null;
+  const cropRect = geometry?.printRect;
   const sourceW = cropRect ? cropRect.width : face.width;
   const sourceH = cropRect ? cropRect.height : face.height;
   const unit = targetSize / Math.max(sourceW, sourceH, 1);
   const canvasW = Math.max(1, Math.round(sourceW * unit));
   const canvasH = Math.max(1, Math.round(sourceH * unit));
-  const tx = cropRect ? -cropRect.left * unit : 0;
-  const ty = cropRect ? -cropRect.top * unit : 0;
+  const sx = cropRect ? canvasW / sourceW : unit;
+  const sy = cropRect ? canvasH / sourceH : unit;
+  const tx = cropRect ? -cropRect.left * sx : 0;
+  const ty = cropRect ? -cropRect.top * sy : 0;
 
   const fonts = Array.from(
     new Set(
@@ -105,7 +104,7 @@ function rasterizePieceFace(
                 });
               }
             });
-            canvas.setViewportTransform([unit, 0, 0, unit, tx, ty]);
+            canvas.setViewportTransform([sx, 0, 0, sy, tx, ty]);
             canvas.renderAll();
 
             if (geometry) {
@@ -122,7 +121,8 @@ function rasterizePieceFace(
             if (!hasInk) {
               throw new Error("ARTWORK_EMPTY");
             }
-            resolve(canvas.toDataURL({ format: "png" }));
+            // Fabric's exporter repaints the objects and discards pixel-level masking.
+            resolve(geometry ? canvas.getElement().toDataURL("image/png") : canvas.toDataURL({format: "png"}));
           } catch (err) {
             reject(err);
           } finally {
@@ -151,21 +151,22 @@ export default function BundlePieceThumbnail({
   showFaceSwitcher = false,
   enableLightbox = false,
   targetSize = 280,
+  initialFaceIndex = 0,
 }: {
   item: CartItemRecord;
   sizeClass?: string;
   showFaceSwitcher?: boolean;
   enableLightbox?: boolean;
   targetSize?: number;
+  initialFaceIndex?: number;
 }) {
   const t = useTranslations("Cart");
-  const clipId = useId().replace(/:/g, "");
   const pieceId = String(item.bundle_item_id || item.id || "");
   const faces = useMemo(
     () => parseCanvasJsonFaces(item.canvas_json),
     [item.canvas_json],
   );
-  const [faceIndex, setFaceIndex] = useState(0);
+  const [faceIndex, setFaceIndex] = useState(initialFaceIndex);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
@@ -178,33 +179,17 @@ export default function BundlePieceThumbnail({
   }, [lightboxOpen]);
 
   useEffect(() => {
-    setFaceIndex(0);
-  }, [pieceId, faces.length]);
+    setFaceIndex(initialFaceIndex);
+  }, [pieceId, faces.length, initialFaceIndex]);
 
   const activeFace = faces[faceIndex] || faces[0] || null;
-  const isPhoneCase =
-    item.product_family === "phone_case" ||
-    Boolean(item.brand_id && item.model_id);
-  // Real mask geometry from the immutable snapshot (same rules as the production PNG).
-  const phoneGeometry = useMemo<PhoneCasePreviewGeometry | null>(() => {
-    if (!isPhoneCase) return null;
-    const res = resolvePhoneCasePreviewGeometry(item.production_snapshot, {
-      placementMode: (item as any).placement_mode,
-      selectedPlacementIds: (item as any).selected_placement_ids,
-    });
-    return res.ok ? res.geometry : null;
-  }, [isPhoneCase, item]);
-  const clip = useMemo(() => {
-    if (!isPhoneCase) return null;
-    if (phoneGeometry) {
-      return { outerPrintableRect: phoneGeometry.printRect } as PhoneCasePreviewClip;
-    }
-    return extractPhoneCasePreviewClip(
-      item.production_snapshot,
-      item.phone_case_preview_clip,
-    );
-  }, [isPhoneCase, phoneGeometry, item.production_snapshot, item.phone_case_preview_clip]);
-  // Never present an unverified rectangular preview as accurate.
+  const maskResult = useMemo(() => resolvePhoneCasePreviewGeometry(item.production_snapshot, {
+    placementMode: item.placement_mode,
+    selectedPlacementIds: item.selected_placement_ids,
+  }), [item.production_snapshot, item.placement_mode, item.selected_placement_ids]);
+  const phoneGeometry = maskResult.ok ? maskResult.geometry : null;
+  const isPhoneCase = maskResult.ok || maskResult.reason !== "MISSING_SNAPSHOT" ||
+    item.product_family === "phone_case" || Boolean(item.brand_id && item.model_id);
   const maskUnverified = isPhoneCase && !phoneGeometry;
 
   const cacheKey = useMemo(() => {
@@ -216,12 +201,10 @@ export default function BundlePieceThumbnail({
       activeFace.width,
       activeFace.height,
       activeFace.objects,
-      clip?.outerPrintableRect ?? null,
-      phoneGeometry
-        ? [phoneGeometry.maskRevision, phoneGeometry.calibrationRevision, phoneGeometry.lowerBadgeRect]
-        : null,
+      activeFace.coordinates,
+      phoneGeometry,
     ]);
-  }, [targetSize, pieceId, activeFace, clip, phoneGeometry]);
+  }, [targetSize, pieceId, activeFace, phoneGeometry]);
 
   const [state, setState] = useState<{
     key: string;
@@ -231,7 +214,7 @@ export default function BundlePieceThumbnail({
 
   useEffect(() => {
     let alive = true;
-    if (!activeFace || !cacheKey) {
+    if (!activeFace || !cacheKey || maskUnverified) {
       setState({ key: "", url: null, status: "idle" });
       return;
     }
@@ -242,7 +225,7 @@ export default function BundlePieceThumbnail({
         : { key: cacheKey, url: null, status: "loading" },
     );
 
-    rasterizePieceFace(cacheKey, activeFace, clip, phoneGeometry, targetSize)
+    rasterizePieceFace(cacheKey, activeFace, phoneGeometry, targetSize)
       .then((url) => {
         if (alive) setState({ key: cacheKey, url, status: "ready" });
       })
@@ -253,16 +236,18 @@ export default function BundlePieceThumbnail({
     return () => {
       alive = false;
     };
-  }, [cacheKey, activeFace, clip, phoneGeometry, targetSize]);
+  }, [cacheKey, activeFace, maskUnverified, phoneGeometry, targetSize]);
 
-  const blankSrc = item.blank_image_url || item.imageUrl || "";
+  const blankSrc = phoneGeometry?.blankImageUrl || (activeFace && item.blank_images?.[activeFace.faceKey]) || item.blank_image_url || "";
   const staticPreviewSrc = item.preview_image_url || "";
   const rasterFailed = state.key === cacheKey && state.status === "error";
-  const baseSrc = activeFace && !rasterFailed
-    ? blankSrc || staticPreviewSrc || "/images/logo-192.png"
-    : staticPreviewSrc || blankSrc || "/images/logo-192.png";
+  const baseSrc = isPhoneCase && activeFace
+    ? blankSrc || "/images/logo-192.png"
+    : activeFace && !rasterFailed
+      ? blankSrc || item.imageUrl || staticPreviewSrc || "/images/logo-192.png"
+      : staticPreviewSrc || blankSrc || item.imageUrl || "/images/logo-192.png";
 
-  const overlayUrl = state.key === cacheKey && state.status === "ready" ? state.url : null;
+  const overlayUrl = !maskUnverified && state.key === cacheKey && state.status === "ready" ? state.url : null;
   const isCustomWithoutStaticPreview =
     item.design_type === "custom" && !staticPreviewSrc;
   const hasFallbackError =
@@ -273,36 +258,26 @@ export default function BundlePieceThumbnail({
     ? t("previewMaskUnverified")
     : t(staticPreviewSrc ? "previewFallbackBadge" : "previewUnavailable");
   const isLoading =
-    Boolean(activeFace) &&
+    Boolean(activeFace) && !maskUnverified &&
     (state.key !== cacheKey || state.status === "loading");
 
-  const frameW = activeFace?.width || 1000;
-  const frameH = activeFace?.height || 1000;
+  const frameW = phoneGeometry?.nativeWidth || activeFace?.width || 1000;
+  const frameH = phoneGeometry?.nativeHeight || activeFace?.height || 1000;
   const surfaceStyle: CSSProperties = {
     aspectRatio: `${frameW} / ${frameH}`,
-    width: frameW >= frameH ? "100%" : "auto",
-    height: frameH > frameW ? "100%" : "auto",
+    width: phoneGeometry ? `min(100cqw, ${100 * frameW / frameH}cqh)` : frameW >= frameH ? "100%" : "auto",
+    height: phoneGeometry ? `min(100cqh, ${100 * frameH / frameW}cqw)` : frameH > frameW ? "100%" : "auto",
     maxWidth: "100%",
     maxHeight: "100%",
   };
 
-  const rect = clip?.outerPrintableRect;
+  const rect = phoneGeometry?.printRect;
   const clipStyle: CSSProperties = rect
     ? {
         left: `${(100 * rect.left) / frameW}%`,
         top: `${(100 * rect.top) / frameH}%`,
         width: `${(100 * rect.width) / frameW}%`,
         height: `${(100 * rect.height) / frameH}%`,
-        ...(clip?.composedSvgPathNormalized
-          ? { clipPath: `url(#${clipId})` }
-          : {}),
-        ...(clip?.overlayMaskUrl
-          ? {
-              maskImage: `url(${clip.overlayMaskUrl})`,
-              maskSize: "100% 100%",
-              maskRepeat: "no-repeat",
-            }
-          : {}),
       }
     : {};
 
@@ -311,6 +286,7 @@ export default function BundlePieceThumbnail({
     <div
       className={`${sizeClass} rounded-xl overflow-hidden bg-slate-50 shrink-0 relative border border-slate-200/80 flex items-center justify-center select-none ${enableLightbox ? "cursor-zoom-in group/thumb" : ""}`}
       data-piece-id={pieceId}
+      style={phoneGeometry ? { containerType: "size" } : undefined}
       onClick={
         enableLightbox
           ? (e) => {
@@ -331,31 +307,9 @@ export default function BundlePieceThumbnail({
         />
 
         {overlayUrl && rect ? (
-          <>
-            {clip?.composedSvgPathNormalized && (
-              <svg width="0" height="0" aria-hidden="true" className="absolute w-0 h-0">
-                <defs>
-                  <clipPath id={clipId} clipPathUnits="objectBoundingBox">
-                    <path
-                      d={clip.composedSvgPathNormalized}
-                      clipRule="evenodd"
-                    />
-                  </clipPath>
-                </defs>
-              </svg>
-            )}
-            <div
-              className="absolute pointer-events-none overflow-hidden"
-              style={clipStyle}
-            >
-              <img
-                src={overlayUrl}
-                alt=""
-                className="w-full h-full object-fill block"
-                draggable={false}
-              />
-            </div>
-          </>
+          <div className="absolute pointer-events-none overflow-hidden" style={clipStyle}>
+            <img src={overlayUrl} alt="" className="w-full h-full object-fill block" draggable={false} />
+          </div>
         ) : overlayUrl ? (
           <img
             src={overlayUrl}
@@ -448,6 +402,7 @@ export default function BundlePieceThumbnail({
               item={item}
               sizeClass="w-full max-w-[380px] aspect-square"
               showFaceSwitcher
+              initialFaceIndex={faceIndex}
               targetSize={960}
             />
           </div>

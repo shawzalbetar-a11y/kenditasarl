@@ -94,7 +94,7 @@ export function raster(
             for (let i = 3; i < pixels.length && !hasInk; i += 4)
               hasInk = pixels[i] > 0;
             if (!hasInk) throw Error("EMPTY_PRINTABLE");
-            resolve(c.toDataURL({ format: "png" }));
+            resolve(clipSpec?.clip ? c.getElement().toDataURL("image/png") : c.toDataURL({format: "png"}));
           } catch (e) {
             reject(e);
           } finally {

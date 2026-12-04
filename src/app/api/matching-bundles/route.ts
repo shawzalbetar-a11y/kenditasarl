@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { studioLockReason } from "../../../lib/matchingStudio";
 import { authorize, serverDb } from "../../../lib/server/cloudinaryServer";
 import {
   matchingBundleDraftSchema,
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
     const drafts = await Promise.all(
       snap.docs.map(async (d) => {
         const data = d.data();
-        if(new URL(request.url).searchParams.has('summary'))return {id:d.id,title:data.title,status:data.status,slug:data.slug};
+        if(new URL(request.url).searchParams.has('summary'))return {id:d.id,title:data.title,status:data.status,slug:data.slug,readOnly:!!studioLockReason(data)};
         const itemsSnap = await d.ref.collection("items").get();
         const items = itemsSnap.docs.map((itemDoc) => itemDoc.data());
         return {

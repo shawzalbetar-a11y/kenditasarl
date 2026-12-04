@@ -17,9 +17,12 @@ import {
 } from "./phoneCaseGeometry";
 
 export type PhoneCasePreviewGeometry = {
+  nativeWidth: number;
+  nativeHeight: number;
+  blankImageUrl?: string;
   printRect: { left: number; top: number; width: number; height: number };
   outerPolygon: PhoneCasePoint[];
-  exclusions: Array<{ id: string; polygon: PhoneCasePoint[]; svgPathData?: string }>;
+  exclusions: Array<{ id: string; polygon: PhoneCasePoint[]; svgPathData?: string; pathIsLocal?: boolean }>;
   lowerBadgeRect: { left: number; top: number; width: number; height: number } | null;
   maskRevision: string | null;
   calibrationRevision: string | null;
@@ -52,6 +55,9 @@ export function resolvePhoneCasePreviewGeometry(
     return { ok: false, reason: "MISSING_SNAPSHOT" };
   }
 
+  if (!ps.maskRevision || !ps.calibrationRevision) {
+    return { ok: false, reason: "MISSING_REVISIONS" };
+  }
   const pr = ps.printRect || ps.printArea;
   const printLeft = Number(pr?.left ?? pr?.x);
   const printTop = Number(pr?.top ?? pr?.y);
@@ -70,11 +76,14 @@ export function resolvePhoneCasePreviewGeometry(
     top: printTop,
     width: printWidth,
     height: printHeight,
-    nativeWidth: Number(ps.nativeWidth ?? pr?.nativeWidth ?? 0),
-    nativeHeight: Number(ps.nativeHeight ?? pr?.nativeHeight ?? 0),
+    nativeWidth: Number(ps.nativeWidth ?? pr?.nativeWidth ?? ps.printArea?.nativeWidth),
+    nativeHeight: Number(ps.nativeHeight ?? pr?.nativeHeight ?? ps.printArea?.nativeHeight),
   };
 
-  const outerShape = String(ps.outerShape || "rounded_rectangle");
+  if (!positive(printRect.nativeWidth) || !positive(printRect.nativeHeight)) {
+    return { ok: false, reason: "INVALID_NATIVE_FRAME" };
+  }
+  const outerShape = String(ps.outerShape || "");
   if (!["rectangle", "rounded_rectangle", "circle", "ellipse", "polygon"].includes(outerShape)) {
     return { ok: false, reason: "UNSUPPORTED_OUTER_SHAPE" };
   }
@@ -167,6 +176,9 @@ export function resolvePhoneCasePreviewGeometry(
       }
       polygon = pts.map((p) => ({ x: p.x, y: p.y }));
     } else if (ex.shape === "path") {
+      if (typeof ex.svgPathData !== "string" || !ex.svgPathData.trim()) {
+        return { ok: false, reason: "INVALID_EXCLUSION_PATH" };
+      }
       polygon = shapeToPolygon("rect", box, 0);
     } else {
       polygon = shapeToPolygon(ex.shape, box, Number(ex.borderRadiusPx ?? ex.cornerRadiusPx ?? 0));
@@ -174,7 +186,7 @@ export function resolvePhoneCasePreviewGeometry(
     exclusions.push({
       id: String(ex.id || `ex_${exclusions.length + 1}`),
       polygon,
-      ...(ex.svgPathData ? { svgPathData: ex.svgPathData } : {}),
+      ...(ex.shape === "path" ? { svgPathData: ex.svgPathData, pathIsLocal: exSpace === "PRINT_AREA_LOCAL" } : {}),
     });
   }
 
@@ -193,10 +205,14 @@ export function resolvePhoneCasePreviewGeometry(
     Number.isFinite(lb.left) && Number.isFinite(lb.top)
       ? { left: lb.left, top: lb.top, width: lb.width, height: lb.height }
       : null;
+  if (isLowerBadgeOnly && !lowerBadgeRect) return { ok: false, reason: "MISSING_BADGE_BOUNDS" };
 
   return {
     ok: true,
     geometry: {
+      nativeWidth: printRect.nativeWidth,
+      nativeHeight: printRect.nativeHeight,
+      ...(typeof ps.blankImageUrl === "string" && { blankImageUrl: ps.blankImageUrl }),
       printRect: { left: printLeft, top: printTop, width: printWidth, height: printHeight },
       outerPolygon,
       exclusions,
@@ -246,8 +262,16 @@ export function applyPhoneCasePreviewMask(
 
   mctx.globalCompositeOperation = "destination-out";
   for (const ex of geometry.exclusions) {
-    tracePolygon(mctx, ex.polygon.map(toPx));
-    mctx.fill("nonzero");
+    if (ex.svgPathData) {
+      mctx.save();
+      mctx.scale(sx, sy);
+      if (!ex.pathIsLocal) mctx.translate(-geometry.printRect.left, -geometry.printRect.top);
+      mctx.fill(new Path2D(ex.svgPathData), "nonzero");
+      mctx.restore();
+    } else {
+      tracePolygon(mctx, ex.polygon.map(toPx));
+      mctx.fill("nonzero");
+    }
   }
 
   if (geometry.lowerBadgeRect) {

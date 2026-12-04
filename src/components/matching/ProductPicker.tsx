@@ -54,8 +54,10 @@ export default function ProductPicker({
   maxQty,
   minQty,
   quick = false,
+  hidePlacements = false,
 }: {
   quick?: boolean;
+  hidePlacements?: boolean;
   m: Member;
   products: Product[];
   template: MatchingCollectionTemplate | null;
@@ -284,7 +286,7 @@ export default function ProductPicker({
               </div>
             </fieldset>
           )}
-          <fieldset>
+          {!hidePlacements && <fieldset>
             <legend>{t("placement")}</legend>
             <div className={styles.chips}>
               {selected.targets.map((tg) => (
@@ -304,7 +306,7 @@ export default function ProductPicker({
                 </button>
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
           <div className={styles.optionFoot}>
             <label>
               {t("qty")}

@@ -64,7 +64,8 @@ for (const entry of fixtures.filter((p:any)=>["phone_cases","tshirts","hats"].in
       for (const mode of ["contain","cover"] as const) {
         const fitting=fitArtwork(master,target.rect,mode)!;assert.ok(fitting);
         const adapted=projectStudioArt(memberArt(master,{...member,fitting}),target.rect,!!geo);
-        assert.equal(adapted.validationStatus,mode==="cover"&&!geo?"out_of_bounds":"valid");
+        // Cover retains oversized layers; checkout and production clip to the calibrated area.
+        assert.equal(adapted.validationStatus,"valid");
         const [o]=adapted.adaptedObjects;assert.equal(o.scaleX,o.scaleY);
       }
       assert.equal(JSON.stringify(master),before);

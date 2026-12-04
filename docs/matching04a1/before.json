@@ -1,0 +1,124 @@
+[
+  {
+    "model": "apple_iphone_16_6b034927",
+    "variant": "6a6c370f-9691-4fdc-a73b-b8dc0dfbd2cb",
+    "name": "overflow",
+    "metrics": [
+      {
+        "cameraInk": 0,
+        "outsideInk": 0,
+        "cameraPixels": 221977,
+        "outsidePixels": 7872,
+        "iou": 0.9999666065584719,
+        "rgbError": 0
+      },
+      {
+        "cameraInk": 221977,
+        "outsideInk": 7872,
+        "cameraPixels": 221977,
+        "outsidePixels": 7872,
+        "iou": 0.8399425360948203,
+        "rgbError": 0
+      },
+      {
+        "cameraInk": 221977,
+        "outsideInk": 7872,
+        "cameraPixels": 221977,
+        "outsidePixels": 7872,
+        "iou": 0.8399425360948203,
+        "rgbError": 0
+      },
+      {
+        "cameraInk": 221977,
+        "outsideInk": 7872,
+        "cameraPixels": 221977,
+        "outsidePixels": 7872,
+        "iou": 0.8399425360948203,
+        "rgbError": 0
+      },
+      {
+        "cameraInk": 221977,
+        "outsideInk": 7872,
+        "cameraPixels": 221977,
+        "outsidePixels": 7872,
+        "iou": 0.8399425360948203,
+        "rgbError": 0
+      }
+    ],
+    "geometry": {
+      "variantDocId": "6a6c370f-9691-4fdc-a73b-b8dc0dfbd2cb",
+      "variantKey": "apple_iphone_16_6b034927::#000000",
+      "brandId": "apple_iphone_f47831ee",
+      "modelId": "apple_iphone_16_6b034927",
+      "color": "#000000",
+      "caseType": "hard_2d_sublimation",
+      "material": "polycarbonate_alu_plate",
+      "coordinateSpace": "FULL_MOCKUP_NATIVE",
+      "printRect": {
+        "left": 325.28,
+        "top": 119.3,
+        "width": 373.01,
+        "height": 779.19,
+        "nativeWidth": 1024,
+        "nativeHeight": 1024
+      },
+      "maskId": "mask_apple_iphone_16_6b034927_6a6c370f-9691-4fdc-a73b-b8dc0dfbd2cb",
+      "maskRevision": "638f2fc27a9f5254",
+      "calibrationRevision": "ce333f5abf785721",
+      "geometrySource": "visual_dynamic",
+      "outerShape": "rounded_rectangle",
+      "exclusionCount": 1,
+      "outputPolicy": "2d_sublimation_clipped",
+      "mirrorMode": "NONE",
+      "safeMarginMm": 2,
+      "outputBleedMm": 0
+    },
+    "files": [
+      {
+        "face": "front",
+        "placement": "phone_full_back",
+        "fileName": "front-300dpi-print-layout.png",
+        "sha256": "9133b05577b11dcdc81e76265f0ac7cb207cb910fdf8791f622e65943988ac00",
+        "coordinates": {
+          "frame": {
+            "version": 1,
+            "surface": "front",
+            "space": "FULL_MOCKUP_NATIVE",
+            "width": 1024,
+            "height": 1024,
+            "templateRevision": "5b2cb9e91d075c9d5bd80aa7e46b6f7e0c6bca8ff66bfd2c329020a1e95d03ad"
+          },
+          "referenceFace": "front",
+          "placements": [
+            {
+              "id": "phone_full_back",
+              "rect": {
+                "left": 325.28,
+                "top": 119.3,
+                "width": 373.01,
+                "height": 779.19
+              },
+              "widthCm": 7.5,
+              "heightCm": 15.67
+            }
+          ],
+          "targetDPI": 300,
+          "printMethod": "Sublimation",
+          "mirror": "NONE"
+        },
+        "reviewRef": null,
+        "effectiveDpi": [],
+        "physicalWidthCm": 7.5,
+        "physicalHeightCm": 15.67,
+        "pixelWidth": 886,
+        "pixelHeight": 1851,
+        "dpi": 300,
+        "bleed": 0,
+        "safeMarginMm": 2,
+        "outputBleedMm": 0,
+        "safeArea": null,
+        "printMethod": "Sublimation"
+      }
+    ]
+  }
+]

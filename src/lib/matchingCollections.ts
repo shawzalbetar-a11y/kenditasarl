@@ -527,7 +527,8 @@ export function validateMatchingRoles(
     quantity: number;
     face?: string;
     placementId?: string;
-    pieces?: Array<{ productId: string; quantity: number; face?: string; placementId?: string }>;
+    additionalPrintAreas?: Array<{ face: string; placementId: string }>;
+    pieces?: Array<{ productId: string; quantity: number; face?: string; placementId?: string; additionalPrintAreas?: Array<{face: string; placementId: string}> }>;
   }>,
 ) {
   if (!isPublicMatchingTemplate(t)) throw Error('TEMPLATE_NOT_PUBLISHED');
@@ -565,12 +566,12 @@ export function validateMatchingRoles(
         r.placements?.length &&
         unitPieces.some(
           (p) =>
-            !r.placements!.some(
+            [p, ...(p.additionalPrintAreas || [])].some(area => !r.placements!.some(
               (pl) =>
                 pl.productId === p.productId &&
-                pl.face === p.face &&
-                pl.placementId === p.placementId,
-            ),
+                pl.face === area.face &&
+                pl.placementId === area.placementId,
+            )),
         )
       ) {
         throw Error('ROLE_PLACEMENT');

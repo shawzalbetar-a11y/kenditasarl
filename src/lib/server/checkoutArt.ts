@@ -735,7 +735,11 @@ export async function artwork(
         }
         // Non-destructive clip: keep original object transforms intact while bounding
         // printable pixels to the approved zone (phone cases use exact geometric mask).
-        if (family === "phone_case") {
+        // With both case placements active the sheet uses the full case mask.
+        // Keep each badge layer inside its own calibrated rectangle as well.
+        const mixedPhoneBadge = family === "phone_case" && pid === "phone_lower_badge" &&
+          selected.includes("phone_full_back");
+        if (family === "phone_case" && !mixedPhoneBadge) {
           delete clean.clipPath;
         } else {
           clean.clipPath = {

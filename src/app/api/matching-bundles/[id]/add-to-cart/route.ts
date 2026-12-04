@@ -3,10 +3,10 @@ import { NextResponse } from 'next/server';
 import { authorize, serverDb } from '../../../../../lib/server/cloudinaryServer';
 import { checkoutRequest } from '../../../../../lib/server/checkout';
 import { digest, matchingBundleItemSchema, validateMatchingRoles, aggregateMatchingQuantities, type MatchingCollectionTemplate } from '../../../../../lib/matchingCollections';
-import { matchingProductContext, matchingOfferKey, deriveMatchingDesign, matchingVariantStock } from '../../../../../lib/server/matchingProducts';
+import { matchingProductContext, matchingOfferKey, deriveMatchingDesign, combineMatchingDesigns, matchingVariantStock } from '../../../../../lib/server/matchingProducts';
 import { buildImmutablePhoneCaseSnapshot } from '../../../../../lib/phoneCaseSnapshot';
 import { resolvePhoneCasePreviewGeometry } from '../../../../../lib/phoneCasePreviewGeometry';
-import { memberSchema, needsTextReview, permitsPersonalization, projectStudioArt, expandMemberPieces, pieceFinalArt, pieceToMemberView, type Member, type Piece } from '../../../../../lib/matchingStudio';
+import { memberSchema, needsTextReview, permitsPersonalization, projectStudioArt, expandMemberPieces, pieceFinalArt, pieceAreas, pieceToMemberView, type Member, type Piece } from '../../../../../lib/matchingStudio';
 import ar from '../../../../../../messages/ar.json';
 import tr from '../../../../../../messages/tr.json';
 import en from '../../../../../../messages/en.json';
@@ -18,6 +18,7 @@ class BundlePieceError extends Error {
     pieceId: string;
     productId: string;
     productTitle?: string;
+    placementId?: string;
     size?: string;
     constructor(
         code: string,
@@ -27,6 +28,7 @@ class BundlePieceError extends Error {
             pieceId: string;
             productId: string;
             productTitle?: string;
+            placementId?: string;
             size?: string;
         },
     ) {
@@ -36,6 +38,7 @@ class BundlePieceError extends Error {
         this.memberLabel = meta.memberLabel;
         this.pieceId = meta.pieceId;
         this.productId = meta.productId;
+        this.placementId = meta.placementId;
         this.productTitle = meta.productTitle;
         this.size = meta.size;
     }
@@ -144,12 +147,14 @@ export async function POST(request: Request, { params }: {
                         if (!piece.productId || !piece.variantDocId || !piece.size || !piece.revision || !piece.placementId) {
                             throw new BundlePieceError('INCOMPLETE_BUNDLE', meta);
                         }
-                        const view = pieceToMemberView(member, piece);
-                        if (!permitsPersonalization(template, view)) {
-                            throw new BundlePieceError('DESIGN_POLICY', meta);
-                        }
-                        if (needsTextReview(master.canvasData.objects, view)) {
-                            throw new BundlePieceError('PERSONALIZED_TEXT_REVIEW', meta);
+                        for (const area of pieceAreas(piece)) {
+                            const view = pieceToMemberView(member, area);
+                            if (!permitsPersonalization(template, view)) {
+                                throw new BundlePieceError('DESIGN_POLICY', meta);
+                            }
+                            if (needsTextReview(master.canvasData.objects, view)) {
+                                throw new BundlePieceError('PERSONALIZED_TEXT_REVIEW', meta);
+                            }
                         }
                     }
                 }
@@ -248,89 +253,98 @@ export async function POST(request: Request, { params }: {
             ) {
                 throw new BundlePieceError('PRICE_CHANGED', pieceMeta);
             }
-            const target = context.targets.find((t) => t.face === piece.face && t.placementId === piece.placementId);
-            if (
-                !target ||
-                !target.image ||
-                context.revision !== piece.revision ||
-                (piece.geometryKey && piece.geometryKey !== target.geometryKey) ||
-                (piece.geometryFamily && piece.geometryFamily !== target.geometryFamily)
-            ) {
-                throw new BundlePieceError('TEMPLATE_STALE', pieceMeta);
-            }
-            if (target.coordinates.printMethod === 'DTF' && target.coordinates.mirror == null) {
-                throw new BundlePieceError('CALIBRATION', pieceMeta);
-            }
-            const objects = pieceFinalArt((claim.master as any).canvasData.objects, piece);
-            if (!objects.length) {
-                throw new BundlePieceError('EMPTY_ARTWORK', pieceMeta);
-            }
-            const source = { canvasData: { ...(claim.master as any).canvasData, objects } };
-            const piecePhoneSnap = context.phone
-                ? buildImmutablePhoneCaseSnapshot({
-                    productId: context.product.id,
-                    product: context.product,
-                    variant: context.variant,
-                    geometry: context.phone,
-                    placementMode: 'standard',
-                    selectedPlacementIds: [piece.placementId],
-                    printMethod: 'Sublimation',
-                    locale: 'en',
-                })
-                : null;
-            const piecePhoneGeoRes = piecePhoneSnap
-                ? resolvePhoneCasePreviewGeometry(
-                    { phone_case_snapshot: piecePhoneSnap },
-                    { placementMode: 'standard', selectedPlacementIds: [piece.placementId] },
-                )
-                : null;
-            const adapted = projectStudioArt(
-                objects,
-                target.rect,
-                !!context.phone && !!(target.clip || target.mask),
-                piecePhoneGeoRes && piecePhoneGeoRes.ok ? piecePhoneGeoRes.geometry : null,
-            );
-            if (adapted.validationStatus !== 'valid') {
-                throw new BundlePieceError('EMPTY_PRINTABLE_AREA', pieceMeta);
-            }
-            const now = new Date().toISOString();
-            const variant = context.variant;
             const itemId = isLegacySingle ? member.id : piece.id;
-            const item = matchingBundleItemSchema.parse({
-                id: itemId,
-                bundleId: params.id,
-                roleId: member.roleId,
-                roleLabel,
-                productId: piece.productId,
-                productTitle: context.product.name_en || context.product.name_ar || context.product.name || piece.productId,
-                variantId: piece.variantDocId,
-                variantDocId: piece.variantDocId,
-                color: variant.hex || variant.color_hex || variant.color,
-                size: piece.size,
-                quantity: piece.quantity,
-                templateRevisionId: piece.revision,
-                face: piece.face,
-                placementId: piece.placementId,
-                targetPlacementRect: target.rect,
-                mapping: adapted.mapping,
-                canvasJson: adapted.canvasJson,
-                validationStatus: adapted.validationStatus,
-                createdAt: now,
-                updatedAt: now,
-            });
-            let design: Awaited<ReturnType<typeof deriveMatchingDesign>>;
-            try {
-                design = await deriveMatchingDesign(context, source, item, claim.template?.designMode !== 'shared', true);
-            } catch (err) {
-                const code = err instanceof Error ? err.message : 'ADD_TO_CART_FAILED';
-                throw new BundlePieceError(code, pieceMeta);
+            const areaEntries = [];
+            for (const area of pieceAreas(piece)) {
+                const areaMeta = {...pieceMeta, placementId: area.placementId};
+                const target = context.targets.find((t) => t.face === area.face && t.placementId === area.placementId);
+                if (
+                    !target ||
+                    !target.image ||
+                    context.revision !== area.revision ||
+                    (area.geometryKey && area.geometryKey !== target.geometryKey) ||
+                    (area.geometryFamily && area.geometryFamily !== target.geometryFamily)
+                ) {
+                    throw new BundlePieceError('TEMPLATE_STALE', areaMeta);
+                }
+                if (target.coordinates.printMethod === 'DTF' && target.coordinates.mirror == null) {
+                    throw new BundlePieceError('CALIBRATION', areaMeta);
+                }
+                const objects = pieceFinalArt((claim.master as any).canvasData.objects, area);
+                if (!objects.length) {
+                    throw new BundlePieceError('EMPTY_ARTWORK', areaMeta);
+                }
+                const source = { canvasData: { ...(claim.master as any).canvasData, objects } };
+                const piecePhoneSnap = context.phone
+                    ? buildImmutablePhoneCaseSnapshot({
+                        productId: context.product.id,
+                        product: context.product,
+                        variant: context.variant,
+                        geometry: context.phone,
+                        placementMode: 'standard',
+                        selectedPlacementIds: [area.placementId],
+                        printMethod: 'Sublimation',
+                        locale: 'en',
+                    })
+                    : null;
+                const piecePhoneGeoRes = piecePhoneSnap
+                    ? resolvePhoneCasePreviewGeometry(
+                        { phone_case_snapshot: piecePhoneSnap },
+                        { placementMode: 'standard', selectedPlacementIds: [area.placementId] },
+                    )
+                    : null;
+                const adapted = projectStudioArt(
+                    objects,
+                    target.rect,
+                    !!context.phone && !!(target.clip || target.mask),
+                    piecePhoneGeoRes && piecePhoneGeoRes.ok ? piecePhoneGeoRes.geometry : null,
+                );
+                if (adapted.validationStatus !== 'valid') {
+                    throw new BundlePieceError('EMPTY_PRINTABLE_AREA', areaMeta);
+                }
+                const now = new Date().toISOString();
+                const variant = context.variant;
+                const item = matchingBundleItemSchema.parse({
+                    id: itemId,
+                    bundleId: params.id,
+                    roleId: member.roleId,
+                    roleLabel,
+                    productId: area.productId,
+                    productTitle: context.product.name_en || context.product.name_ar || context.product.name || area.productId,
+                    variantId: area.variantDocId,
+                    variantDocId: area.variantDocId,
+                    color: variant.hex || variant.color_hex || variant.color,
+                    size: area.size,
+                    quantity: area.quantity,
+                    templateRevisionId: area.revision,
+                    face: area.face,
+                    placementId: area.placementId,
+                    targetPlacementRect: target.rect,
+                    mapping: adapted.mapping,
+                    canvasJson: adapted.canvasJson,
+                    validationStatus: adapted.validationStatus,
+                    createdAt: now,
+                    updatedAt: now,
+                });
+                let design: Awaited<ReturnType<typeof deriveMatchingDesign>>;
+                try {
+                    design = await deriveMatchingDesign(context, source, item, claim.template?.designMode !== 'shared', true);
+                } catch (err) {
+                    const code = err instanceof Error ? err.message : 'ADD_TO_CART_FAILED';
+                    throw new BundlePieceError(code, areaMeta);
+                }
+                areaEntries.push({ item, design, target, mode: area.personalization.mode });
             }
+            const { item, target } = areaEntries[0];
+            const design = combineMatchingDesigns(context, areaEntries.map(entry => entry.design));
             const id = `bundle_${params.id}_${itemId}`;
             prepared.push({
                 id,
                 item,
                 design,
                 recipient: {
+                    print_areas: areaEntries.map(({item, mode}) => ({face: item.face, placementId: item.placementId, mode})),
+                    blank_images: Object.fromEntries(areaEntries.map(({target}) => [target.face, target.image])),
                     member_id: member.id,
                     piece_id: piece.id,
                     role_id: member.roleId,
@@ -410,6 +424,7 @@ export async function POST(request: Request, { params }: {
                     memberLabel: e.memberLabel,
                     pieceId: e.pieceId,
                     productId: e.productId,
+                    placementId: e.placementId,
                     productTitle: e.productTitle,
                     size: e.size,
                 },

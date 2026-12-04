@@ -17,6 +17,7 @@ export type CartItemRecord = {
   maxStock?: number;
   imageUrl?: string;
   preview_image_url?: string | null;
+  blank_images?: Record<string, string>;
   blank_image_url?: string | null;
   design_id?: string | null;
   design_type?: string;
