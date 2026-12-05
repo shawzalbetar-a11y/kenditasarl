@@ -1,45 +1,229 @@
-import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin/app";
+import fs from "node:fs";
+import { applicationDefault, cert, getApps, initializeApp, type App, type ServiceAccount } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { v2 as cloudinary } from "cloudinary";
+import {
+  parseFirebaseServiceAccountJson,
+  type ParsedServiceAccount,
+  type ServiceAccountParseResult,
+} from "./firebaseServiceAccount";
+import { logServerError, sanitizeServerError } from "./serverErrorLog";
 
-function app() {
-  const name = "cloudinary-server";
-  const existing = getApps().find(candidate => candidate.name === name);
-  if (existing) return existing;
-  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT || "demo-kenditasarla-rules";
-  if (!projectId) throw new Error("project_unconfigured");
+export {
+  logServerError,
+  parseFirebaseServiceAccountJson,
+  sanitizeServerError,
+  type ParsedServiceAccount,
+  type ServiceAccountParseResult,
+};
 
-  const isDemo = projectId.startsWith("demo-") || process.env.ISOLATED_DEV_MODE === "1";
+export class FirebaseAdminConfigError extends Error {
+  readonly code: string;
+  readonly reason: string;
+  readonly source: string;
+
+  constructor(code: string, reason: string, source: string) {
+    super(`${code}:${reason}`);
+    this.name = "FirebaseAdminConfigError";
+    this.code = code;
+    this.reason = reason;
+    this.source = source;
+  }
+}
+
+export type ResolvedFirebaseAdminConfig =
+  | { mode: "emulator"; projectId: string }
+  | { mode: "service_account"; source: "FIREBASE_SERVICE_ACCOUNT_KEY" | "GOOGLE_APPLICATION_CREDENTIALS"; format: string; projectId: string; account: ParsedServiceAccount }
+  | { mode: "adc"; source: "GOOGLE_APPLICATION_CREDENTIALS" | "application_default"; projectId: string };
+
+export function resolveFirebaseAdminConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  options?: {
+    platform?: NodeJS.Platform;
+    fileExists?: (filePath: string) => boolean;
+    readFile?: (filePath: string) => string;
+  },
+): ResolvedFirebaseAdminConfig {
+  const isVercel = env.VERCEL === "1" || Boolean(env.VERCEL_ENV);
+  const platform = options?.platform ?? process.platform;
+  const fileExists = options?.fileExists ?? ((p: string) => fs.existsSync(p));
+  const readFile = options?.readFile ?? ((p: string) => fs.readFileSync(p, "utf8"));
+
+  const configuredProjectId = (env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || env.GCLOUD_PROJECT || "").trim();
+  const isDemo =
+    configuredProjectId.startsWith("demo-") ||
+    env.ISOLATED_DEV_MODE === "1" ||
+    (!isVercel && !configuredProjectId);
+
   if (isDemo) {
-    if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+    const demoProjectId = configuredProjectId || "demo-kenditasarla-rules";
+    if (!env.FIRESTORE_EMULATOR_HOST || !env.FIREBASE_AUTH_EMULATOR_HOST) {
       throw new Error("isolated_dev_guard: FIRESTORE_EMULATOR_HOST and FIREBASE_AUTH_EMULATOR_HOST are required in isolated mode");
     }
-    return initializeApp({ projectId }, name);
+    return { mode: "emulator", projectId: demoProjectId };
   }
 
-  // Server credentials resolution:
-  // 1. Explicit Service Account Key JSON if provided in env
-  // 2. Otherwise Google Application Default Credentials (ADC) for trusted environments (Cloud Run, GKE, VM, gcloud auth)
+  // 1. Explicit Service Account JSON (Vercel / cloud production env)
+  const inlineRaw = env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim() || "";
+  if (inlineRaw) {
+    const parsed = parseFirebaseServiceAccountJson(inlineRaw);
+    if (!parsed.ok) {
+      throw new FirebaseAdminConfigError(
+        "firebase_admin_credential_invalid",
+        parsed.reason,
+        "FIREBASE_SERVICE_ACCOUNT_KEY",
+      );
+    }
+    if (configuredProjectId && parsed.account.projectId !== configuredProjectId) {
+      throw new FirebaseAdminConfigError(
+        "firebase_project_id_mismatch",
+        `expected=${configuredProjectId} credential=${parsed.account.projectId}`,
+        "FIREBASE_SERVICE_ACCOUNT_KEY",
+      );
+    }
+    return {
+      mode: "service_account",
+      source: "FIREBASE_SERVICE_ACCOUNT_KEY",
+      format: parsed.format,
+      projectId: configuredProjectId || parsed.account.projectId,
+      account: parsed.account,
+    };
+  }
+
+  // 2. Local file path via GOOGLE_APPLICATION_CREDENTIALS (never Windows paths inside Vercel/non-Windows)
+  const gacPath = (env.GOOGLE_APPLICATION_CREDENTIALS || "").trim().replace(/^["']|["']$/g, "");
+  if (gacPath) {
+    const isWindowsPath = /^[A-Za-z]:[\\/]/.test(gacPath) || gacPath.startsWith("\\\\");
+    if (isWindowsPath && (isVercel || platform !== "win32")) {
+      throw new FirebaseAdminConfigError(
+        "firebase_windows_path_unsupported",
+        "windows_path_in_non_windows_runtime",
+        "GOOGLE_APPLICATION_CREDENTIALS",
+      );
+    }
+    if (!fileExists(gacPath)) {
+      throw new FirebaseAdminConfigError(
+        "firebase_credentials_file_missing",
+        "credentials_file_not_found",
+        "GOOGLE_APPLICATION_CREDENTIALS",
+      );
+    }
+    const content = readFile(gacPath);
+    const parsed = parseFirebaseServiceAccountJson(content);
+    if (parsed.ok) {
+      if (configuredProjectId && parsed.account.projectId !== configuredProjectId) {
+        throw new FirebaseAdminConfigError(
+          "firebase_project_id_mismatch",
+          `expected=${configuredProjectId} credential=${parsed.account.projectId}`,
+          "GOOGLE_APPLICATION_CREDENTIALS",
+        );
+      }
+      return {
+        mode: "service_account",
+        source: "GOOGLE_APPLICATION_CREDENTIALS",
+        format: parsed.format,
+        projectId: configuredProjectId || parsed.account.projectId,
+        account: parsed.account,
+      };
+    }
+
+    try {
+      const maybeAdc = JSON.parse(content) as { type?: string };
+      if (maybeAdc?.type === "authorized_user") {
+        return {
+          mode: "adc",
+          source: "GOOGLE_APPLICATION_CREDENTIALS",
+          projectId: configuredProjectId,
+        };
+      }
+    } catch {
+      // Fall through to invalid credential error
+    }
+
+    throw new FirebaseAdminConfigError(
+      "firebase_admin_credential_invalid",
+      parsed.reason,
+      "GOOGLE_APPLICATION_CREDENTIALS",
+    );
+  }
+
+  // 3. Fail fast on Vercel when no explicit credentials are configured (avoid ~9s GCE metadata hang)
+  if (isVercel) {
+    throw new FirebaseAdminConfigError(
+      "firebase_admin_credential_missing",
+      "FIREBASE_SERVICE_ACCOUNT_KEY_missing_in_vercel",
+      "env",
+    );
+  }
+
+  if (!configuredProjectId) {
+    throw new FirebaseAdminConfigError("project_unconfigured", "missing_project_id", "env");
+  }
+
+  // 4. Ambient ADC (Cloud Run, GKE, gcloud auth, or unconfigured local dev fail-closed)
+  return {
+    mode: "adc",
+    source: "application_default",
+    projectId: configuredProjectId,
+  };
+}
+
+function app(): App {
+  const name = "cloudinary-server";
+  const existing = getApps().find((candidate) => candidate.name === name);
+  if (existing) return existing;
+
+  let resolved: ResolvedFirebaseAdminConfig;
+  try {
+    resolved = resolveFirebaseAdminConfig();
+  } catch (err) {
+    logServerError("firebase_admin_init", err, {
+      runtime: process.env.VERCEL === "1" || process.env.VERCEL_ENV ? "vercel" : process.platform,
+      hasInlineKey: Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim()),
+      hasGacEnv: Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim()),
+      hasProjectId: Boolean((process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT)?.trim()),
+    });
+    throw err;
+  }
+
+  if (resolved.mode === "emulator") {
+    return initializeApp({ projectId: resolved.projectId }, name);
+  }
+
+  if (resolved.mode === "service_account") {
+    const serviceAccount: ServiceAccount = {
+      projectId: resolved.account.projectId,
+      clientEmail: resolved.account.clientEmail,
+      privateKey: resolved.account.privateKey,
+    };
+    try {
+      const credential = cert(serviceAccount);
+      return initializeApp({ projectId: resolved.projectId, credential }, name);
+    } catch (err) {
+      const wrapped = new FirebaseAdminConfigError(
+        "firebase_admin_cert_invalid",
+        sanitizeServerError(err).reason,
+        resolved.source,
+      );
+      logServerError("firebase_admin_cert", wrapped, {
+        source: resolved.source,
+        format: resolved.format,
+      });
+      throw wrapped;
+    }
+  }
+
   let credential = undefined;
-  const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim();
-  if (serviceAccountJson) {
-    try {
-      credential = cert(JSON.parse(serviceAccountJson));
-    } catch {
-      console.error("[AUTH] Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY JSON");
-    }
-  } else {
-    try {
-      credential = applicationDefault();
-    } catch {
-      // In local unconfigured dev mode without ADC, credential remains undefined.
-      // Calls requiring server-side verification will fail-closed with 503.
-    }
+  try {
+    credential = applicationDefault();
+  } catch {
+    // In local unconfigured dev mode without ADC, credential remains undefined.
+    // Calls requiring server-side verification will fail-closed with 503.
   }
 
   return initializeApp({
-    projectId,
+    projectId: resolved.projectId,
     ...(credential ? { credential } : {}),
   }, name);
 }
@@ -52,6 +236,7 @@ export function serverDb() {
 
 function isServerCredentialError(err: unknown): boolean {
   if (!err) return false;
+  if (err instanceof FirebaseAdminConfigError) return true;
   const msg = err instanceof Error ? err.message : String(err);
   const code = (err as { code?: string | number })?.code;
 
@@ -62,7 +247,12 @@ function isServerCredentialError(err: unknown): boolean {
       msg.includes("The incoming token has expired") ||
       msg.includes("UNAUTHENTICATED") ||
       msg.includes("metadata.google.internal") ||
-      msg.includes("Failed to get credentials")
+      msg.includes("Failed to get credentials") ||
+      msg.includes("firebase_admin_credential_") ||
+      msg.includes("firebase_admin_cert_invalid") ||
+      msg.includes("firebase_project_id_mismatch") ||
+      msg.includes("firebase_windows_path_unsupported") ||
+      msg.includes("firebase_credentials_file_missing")
     )
   ) {
     return true;
@@ -85,10 +275,10 @@ export async function authorize(request: Request, adminOnly: boolean, allowGuest
   if (!match) return 401;
 
   const rawToken = match[1];
-  const auth = getAuth(app());
   let uid: string;
 
   try {
+    const auth = getAuth(app());
     // Explicit security policy: checkRevoked is ALWAYS true.
     // It is NEVER disabled or downgraded when credentials are absent.
     const token = await auth.verifyIdToken(rawToken, true);
@@ -96,7 +286,7 @@ export async function authorize(request: Request, adminOnly: boolean, allowGuest
     uid = token.uid;
   } catch (err) {
     if (isServerCredentialError(err)) {
-      console.error("[AUTH] Server credentials unavailable to verify token revocation: returning 503");
+      logServerError("authorize.verifyIdToken", err, { status: 503 });
       return 503;
     }
     // Token validation failure: expired, revoked, invalid signature, or wrong project audience
@@ -119,10 +309,10 @@ export async function authorize(request: Request, adminOnly: boolean, allowGuest
       if (role !== "admin" && role !== "superadmin") return 403;
     } catch (err) {
       if (isServerCredentialError(err)) {
-        console.error("[AUTH] Server credentials unavailable to verify admin role: returning 503");
+        logServerError("authorize.adminCheck", err, { status: 503 });
         return 503;
       }
-      console.error("[AUTH] serverDb admin check failed:", (err as { code?: string })?.code || "error");
+      logServerError("authorize.adminCheck", err, { status: 503 });
       return 503;
     }
   }

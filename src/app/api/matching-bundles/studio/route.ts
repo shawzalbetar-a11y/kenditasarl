@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorize, serverDb } from "../../../../lib/server/cloudinaryServer";
+import { logServerError } from "../../../../lib/server/serverErrorLog";
 import {
   digest,
   isPublicMatchingTemplate,
@@ -32,10 +33,10 @@ export async function POST(request: Request) {
   const input = studioSchema.safeParse(payload);
   if (!input.success && !copy.success)
     return NextResponse.json({error: "INVALID_DRAFT"}, {status: 400});
-  const db = serverDb();
   const id = copy.success ? copy.data.id : input.data!.id;
-  const ref = db.collection("matching_bundle_drafts").doc(id);
   try {
+    const db = serverDb();
+    const ref = db.collection("matching_bundle_drafts").doc(id);
     const revision = await db.runTransaction(async (tx) => {
       const previous = (await tx.get(ref)).data();
       if (previous && previous.userId !== uid) throw Error("FORBIDDEN");
@@ -208,6 +209,9 @@ export async function POST(request: Request) {
       "TEMPLATE_NOT_PUBLISHED", "DESIGN_POLICY", "ROLE_REQUIRED", "ROLE_PLACEMENT", "ROLE_QUANTITY"];
     const status = error === "FORBIDDEN" ? 403 : error === "NOT_FOUND" ? 404 : error === "INVALID_DRAFT" ? 400 :
       conflicts.includes(error) ? 409 : 500;
+    if (status === 500) {
+      logServerError("POST /api/matching-bundles/studio", e);
+    }
     return NextResponse.json(
       {error: status === 500 ? "SAVE_FAILED" : error}, {status},
     );

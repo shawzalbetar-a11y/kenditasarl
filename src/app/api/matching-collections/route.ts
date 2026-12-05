@@ -4,12 +4,22 @@ const imageUrl=(url:unknown):url is string=>typeof url==="string" && /^https:\/\
 import {productDemographics} from '../../../lib/matchingDemographics';
 import { NextResponse } from 'next/server';
 import { serverDb } from '../../../lib/server/cloudinaryServer';
+import { logServerError } from '../../../lib/server/serverErrorLog';
 import {discoverPage} from '../../../lib/server/matchingDiscovery';
 import { matchingProductContext, matchingVariantStock, matchingOfferKey } from '../../../lib/server/matchingProducts';
 import {getLocalizedColorName} from '../../../lib/colorTranslations';
+
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: Request) {
+    const url = new URL(request.url);
+    const mode = url.searchParams.get('catalog') === '1'
+        ? 'catalog'
+        : url.searchParams.get('studio') === '1'
+            ? 'studio'
+            : 'discover';
     try {
-        const db = serverDb(), url = new URL(request.url);
+        const db = serverDb();
         if (url.searchParams.get('catalog') === '1') {
             let q = db.collection('products').where('is_active', '==', true).orderBy('__name__').limit(20);
             if (url.searchParams.get('after'))
@@ -94,7 +104,8 @@ export async function GET(request: Request) {
         return NextResponse.json(result,{headers:{'Cache-Control':'private, max-age=15'}});
 
     }
-    catch {
+    catch (err) {
+        logServerError('GET /api/matching-collections', err, { mode });
         return NextResponse.json({ error: 'LOAD_FAILED' }, { status: 500 });
     }
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { studioLockReason } from "../../../../lib/matchingStudio";
 import { authorize, serverDb } from "../../../../lib/server/cloudinaryServer";
+import { logServerError } from "../../../../lib/server/serverErrorLog";
 import {
   matchingBundleDraftSchema,
   type MatchingBundleDraft,
@@ -51,6 +52,7 @@ export async function GET(
       },
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (err: any) {
+    logServerError("GET /api/matching-bundles/[id]", err);
     return NextResponse.json(
       { error: err.message || "Failed to load bundle" },
       { status: 500 }
@@ -146,6 +148,7 @@ export async function PUT(
 
     return NextResponse.json({ bundle: parsed.data }, { status: 200 });
   } catch (err: any) {
+    logServerError("PUT /api/matching-bundles/[id]", err);
     return NextResponse.json(
       { error: err.message || "Failed to update bundle" },
       { status: 500 }
@@ -185,6 +188,7 @@ export async function DELETE(
 
     return NextResponse.json({ ok: true }, { status: 200 });
   } catch (err: any) {
+    logServerError("DELETE /api/matching-bundles/[id]", err);
     return NextResponse.json(
       { error: err.message || "Failed to delete bundle" },
       { status: 500 }

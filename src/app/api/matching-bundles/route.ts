@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { studioLockReason } from "../../../lib/matchingStudio";
 import { authorize, serverDb } from "../../../lib/server/cloudinaryServer";
+import { logServerError } from "../../../lib/server/serverErrorLog";
 import {
   matchingBundleDraftSchema,
   digest,
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ drafts }, { headers: { "Cache-Control": "no-store" } });
   } catch (err: any) {
+    logServerError("GET /api/matching-bundles", err);
     return NextResponse.json(
       { error: err.message || "Failed to load bundle drafts" },
       { status: 500 }
@@ -126,6 +128,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ bundle: parsed.data }, { status: 200 });
   } catch (err: any) {
+    logServerError("POST /api/matching-bundles", err);
     return NextResponse.json(
       { error: err.message || "Failed to save bundle draft" },
       { status: 500 }

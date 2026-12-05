@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverDb } from "@/lib/server/cloudinaryServer";
+import { logServerError } from "@/lib/server/serverErrorLog";
 import {
   filterPublicPhoneBrands,
   filterPublicPhoneModels,
@@ -73,8 +74,7 @@ export async function GET(req: NextRequest) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "FAILED_TO_LOAD_VARIANT_GEOMETRY";
-    console.error("[Store /api/phone-cases/variant-geometry] Error:", message);
+    logServerError("GET /api/phone-cases/variant-geometry", err);
     return NextResponse.json(
       { error: "variant_geometry_unavailable" },
       { status: 503, headers: { "Cache-Control": "no-store" } },

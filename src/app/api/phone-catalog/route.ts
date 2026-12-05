@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { serverDb } from "../../../lib/server/cloudinaryServer";
+import { logServerError } from "../../../lib/server/serverErrorLog";
 import {
   filterPublicPhoneBrands,
   filterPublicPhoneModels,
@@ -63,8 +64,7 @@ export async function GET() {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "FAILED_TO_LOAD_PHONE_CATALOG";
-    console.error("[Store /api/phone-catalog] Error:", message);
+    logServerError("GET /api/phone-catalog", err);
     return NextResponse.json(
       { error: "phone_catalog_unavailable", brands: [], models: [] },
       { status: 503, headers: { "Cache-Control": "no-store" } },

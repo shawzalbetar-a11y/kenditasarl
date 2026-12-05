@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import { parseFirebaseServiceAccountJson } from "./firebaseServiceAccount";
 
 export interface DraftPreviewTokenPayload {
   v: 1;
@@ -13,22 +14,20 @@ export interface DraftPreviewTokenPayload {
 function resolveSigningSecret(): string {
   const inlineKeyJson = process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim();
   if (inlineKeyJson) {
-    try {
-      const parsed = JSON.parse(inlineKeyJson) as { private_key?: string };
-      if (parsed?.private_key) {
-        return crypto.createHash("sha256").update(`draft-preview-v1:${parsed.private_key}`).digest("hex");
-      }
-    } catch {
-      // Ignore parse failure and fall through
+    const parsed = parseFirebaseServiceAccountJson(inlineKeyJson);
+    if (parsed.ok && parsed.account.privateKey) {
+      return crypto.createHash("sha256").update(`draft-preview-v1:${parsed.account.privateKey}`).digest("hex");
     }
   }
 
-  const credPath = process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim();
-  if (credPath && fs.existsSync(credPath)) {
+  const credPath = process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim().replace(/^["']|["']$/g, "");
+  const isVercel = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
+  const isWindowsPath = Boolean(credPath && (/^[A-Za-z]:[\\/]/.test(credPath) || credPath.startsWith("\\\\")));
+  if (credPath && !(isWindowsPath && (isVercel || process.platform !== "win32")) && fs.existsSync(credPath)) {
     try {
-      const parsed = JSON.parse(fs.readFileSync(credPath, "utf8")) as { private_key?: string };
-      if (parsed?.private_key) {
-        return crypto.createHash("sha256").update(`draft-preview-v1:${parsed.private_key}`).digest("hex");
+      const parsed = parseFirebaseServiceAccountJson(fs.readFileSync(credPath, "utf8"));
+      if (parsed.ok && parsed.account.privateKey) {
+        return crypto.createHash("sha256").update(`draft-preview-v1:${parsed.account.privateKey}`).digest("hex");
       }
     } catch {
       // Ignore read failure and fall through

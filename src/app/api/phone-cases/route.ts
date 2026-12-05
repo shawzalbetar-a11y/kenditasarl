@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logServerError } from "@/lib/server/serverErrorLog";
 import { fetchPublishedPhoneCaseCatalogData } from "@/lib/server/phoneCaseCatalog";
 import {
   extractPhoneCaseFilterOptions,
@@ -81,8 +82,7 @@ export async function GET(req: NextRequest) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "FAILED_TO_PROJECT_PHONE_CASES";
-    console.error("[Store /api/phone-cases] Error:", message);
+    logServerError("GET /api/phone-cases", err);
     return NextResponse.json(
       {
         error: "phone_cases_unavailable",
