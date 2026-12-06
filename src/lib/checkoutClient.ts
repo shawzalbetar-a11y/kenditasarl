@@ -4,6 +4,8 @@ import { auth } from "./firebase";
 export type CheckoutProblemDetail = {
   line?: string;
   checkName?: string;
+  faceId?: string;
+  placementId?: string;
   memberId?: string;
   memberLabel?: string;
   pieceId?: string;
@@ -14,6 +16,8 @@ export type CheckoutProblemDetail = {
 export class CheckoutProblem extends Error {
   line?: string;
   checkName?: string;
+  faceId?: string;
+  placementId?: string;
   memberId?: string;
   memberLabel?: string;
   pieceId?: string;
@@ -23,6 +27,8 @@ export class CheckoutProblem extends Error {
     super(code);
     this.line = line ?? detail?.line;
     this.checkName = detail?.checkName;
+    this.faceId = detail?.faceId;
+    this.placementId = detail?.placementId;
     this.memberId = detail?.memberId;
     this.memberLabel = detail?.memberLabel;
     this.pieceId = detail?.pieceId;
@@ -48,6 +54,8 @@ export async function checkoutCall(path: string, intent: object) {
   if (!response.ok)
     throw new CheckoutProblem(result.error ?? "UNAVAILABLE", result.line, {
       checkName: result.checkName,
+      faceId: result.faceId,
+      placementId: result.placementId,
       memberId: result.memberId,
       memberLabel: result.memberLabel,
       pieceId: result.pieceId,

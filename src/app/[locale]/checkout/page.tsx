@@ -555,6 +555,7 @@ export default function CheckoutSummaryPage() {
                         <BundlePieceThumbnail
                           item={item}
                           sizeClass="w-16 h-16 sm:w-20 sm:h-20"
+                          showFaceSwitcher
                           enableLightbox
                         />
                         <div className="flex-1 min-w-0">

@@ -435,6 +435,15 @@
     },
     "templateToolLimits": "Bu baskı alanında kullanılamayan araçlar: {tools}.",
     "checkoutReview": "Sepetinizi kontrol edin. Tasarımı veya seçeneği doğrulanamayan ürünü yeniden seçin.",
+    "checkoutSizeUnavailable": "Seçilen beden artık mevcut değil. Lütfen stokta olan bir beden seçin.",
+    "checkoutColorUnavailable": "Seçilen renk bu ürün için artık mevcut değil. Lütfen mevcut bir renk seçin.",
+    "checkoutStockExceeded": "İstenen adet mevcut stoktan fazla.",
+    "checkoutPhoneVariantUnavailable": "Seçilen telefon modeli veya varyantı şu anda mevcut değil. Lütfen model ve rengi yeniden seçin.",
+    "checkoutProductSettingsChanged": "Ürün ayarları güncellendi, lütfen sayfayı yenileyin.",
+    "checkoutPrintAreaUnverified": "Seçilen baskı alanı doğrulanamadı. Lütfen onaylı bir baskı alanı seçin.",
+    "checkoutNoPrintableContent": "Seçilen baskı alanında yazdırılabilir tasarım bulunamadı.",
+    "checkoutProductUnavailable": "Seçilen ürün şu anda satışta değil.",
+    "checkoutSignInRequired": "Tasarımı sepete eklemek için lütfen giriş yapın.",
     "emptyCanvasError": "Henüz herhangi bir tasarım öğesi eklemediniz. Dilerseniz ürünü baskısız sade olarak sipariş edebilirsiniz.",
     "advancedDesignSpace": "Gelişmiş Tasarım Stüdyosu",
     "designSpaceDesc": "Ürününüzü metin, görsel ve çıkartmalarla özgürce özelleştirin.",
@@ -902,7 +911,11 @@
     "reviewDesignsNoticeTitle": "Siparişi tamamlamadan önce tüm tasarımlarınızı inceleyin",
     "reviewDesignsNoticeBody": "Tasarımınızı daha net görmek için kişiselleştirilmiş ürün görseline tıklayın. Yalnızca onaylı baskı alanları içinde kalan kısımlar basılır; lütfen metinleri, renkleri, bedenleri ve yerleşimi kontrol edin.",
     "enlargePreview": "Tasarımı büyüt",
-    "closePreview": "Önizlemeyi kapat"
+    "closePreview": "Önizlemeyi kapat",
+    "previewFaceImageMissing": "Bu yüzün görseli bulunamadı",
+    "previousFace": "Önceki Yüz",
+    "nextFace": "Sonraki Yüz",
+    "switchFace": "Yüz Değiştir"
   },
   "Checkout": {
     "brand": "Marka",

@@ -228,7 +228,7 @@ export default function OrderConfirmationPage({ params }: { params: { orderId: s
                              const modeLabel = item.bundle_personalization_mode === 'independent' ? t('modeIndependent') : item.bundle_personalization_mode === 'text' ? t('modePersonalText') : t('modeShared');
                              return (
                                <div key={item.id} className="flex gap-3 p-2.5 rounded-xl bg-slate-50/70 border border-slate-100">
-                                 <BundlePieceThumbnail item={item} sizeClass="w-16 h-16 sm:w-20 sm:h-20" showFaceSwitcher />
+                                 <BundlePieceThumbnail item={item} sizeClass="w-16 h-16 sm:w-20 sm:h-20" showFaceSwitcher enableLightbox />
                                  <div className="flex-1 min-w-0">
                                    <div className="flex items-start justify-between gap-2">
                                      <p className="font-bold text-sm truncate">{item.title}</p>
@@ -260,7 +260,7 @@ export default function OrderConfirmationPage({ params }: { params: { orderId: s
                  {standalone.map((item) => (
                    <div key={item.id} className="flex gap-4 p-4 bg-gray-50 rounded-xl items-center">
                      {item.canvas_json ? (
-                       <BundlePieceThumbnail item={item} sizeClass="w-16 h-16" />
+                       <BundlePieceThumbnail item={item} sizeClass="w-16 h-16 sm:w-20 sm:h-20" showFaceSwitcher enableLightbox />
                      ) : (
                        <div className="w-16 h-16 rounded-lg bg-white overflow-hidden border border-gray-100 flex-shrink-0 relative">
                          <Image src={item.imageUrl || '/images/logo-192.png'} alt={item.title || ''} fill className="object-cover" />

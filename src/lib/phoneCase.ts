@@ -367,6 +367,11 @@ export function resolvePhoneCaseVariantSelection(params: {
     ? activeVariants.find((v) => v.id === params.requestedVariantId) || null
     : null;
 
+  const firstInStockVariant =
+    !byVariantId && !params.requestedBrandId && !params.requestedModelId
+      ? activeVariants.find((v) => getPhoneCaseVariantStock(v) > 0) || null
+      : null;
+
   let selectedBrandId = byVariantId?.brandId || "";
   if (!selectedBrandId && params.requestedBrandId && brandIdsInProduct.has(params.requestedBrandId)) {
     selectedBrandId = params.requestedBrandId;
@@ -374,6 +379,9 @@ export function resolvePhoneCaseVariantSelection(params: {
   if (!selectedBrandId && params.requestedModelId) {
     const owner = activeVariants.find((v) => v.modelId === params.requestedModelId);
     if (owner) selectedBrandId = owner.brandId;
+  }
+  if (!selectedBrandId && firstInStockVariant && availableBrands.some((b) => b.id === firstInStockVariant.brandId)) {
+    selectedBrandId = firstInStockVariant.brandId;
   }
   if (!selectedBrandId) {
     selectedBrandId = availableBrands[0]?.id || activeVariants[0]?.brandId || "";
@@ -403,7 +411,12 @@ export function resolvePhoneCaseVariantSelection(params: {
     selectedModelId = params.requestedModelId;
   }
   if (!selectedModelId) {
-    selectedModelId = availableModels[0]?.id || "";
+    const firstInStockModel = availableModels.find((m) =>
+      activeVariants.some(
+        (v) => v.brandId === selectedBrandId && v.modelId === m.id && getPhoneCaseVariantStock(v) > 0,
+      ),
+    );
+    selectedModelId = firstInStockModel?.id || availableModels[0]?.id || "";
   }
 
   const modelVariants = activeVariants.filter(

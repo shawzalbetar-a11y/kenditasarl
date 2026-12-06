@@ -189,13 +189,27 @@ export function useWorkspace(slug: string, draftId: string) {
         meta?.checkName === "mirror_decision_required" ||
         meta?.checkName === "aspect_ratio_locked" ||
         meta?.checkName === "coordinates_trusted" ||
-        meta?.checkName === "missing_face_coordinates"
+        meta?.checkName === "missing_face_coordinates" ||
+        meta?.checkName === "selected_placements_allowed" ||
+        meta?.checkName === "face_enabled"
       ) {
         keyName = "badCalibration";
       } else if (meta?.checkName === "printable_content_required") {
         keyName = "noPrintableContent";
       } else if (meta?.checkName === "object_fits_print_zone") {
         keyName = "bounds";
+      } else if (
+        meta?.checkName === "sku_color_unavailable" ||
+        meta?.checkName === "design_color_mismatch" ||
+        meta?.checkName === "sku_phone_variant_not_found" ||
+        meta?.checkName === "sku_phone_model_mismatch" ||
+        meta?.checkName === "sku_variant_inactive"
+      ) {
+        keyName = "colorUnavailable";
+      } else if (meta?.checkName === "sku_size_unavailable" || meta?.checkName === "sku_stock_exceeded") {
+        keyName = "stockChanged";
+      } else if (meta?.checkName === "product_unavailable") {
+        keyName = "productUnpublished";
       } else {
         keyName = "needsReview";
       }

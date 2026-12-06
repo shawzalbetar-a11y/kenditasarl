@@ -9,6 +9,8 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { Trash2, Minus, Plus, ShoppingBag, Loader2, PenTool, Eye } from 'lucide-react';
 import { getProductFrontImage } from '@/lib/products';
 import { isColorMatch, normalizeSize, getStockAndKeyForSize, getLocalizedColorName } from '@/lib/colorTranslations';
+import { normalizeGarmentType, resolveBlankImageUrlForFace } from '@/lib/printPlacementConfig';
+import { parseCanvasJsonFaces } from '@/lib/bundlePreview';
 import Image from 'next/image';
 import AddressSelectionModal from '@/components/checkout/AddressSelectionModal';
 import DeliveryMethodModal from '@/components/checkout/DeliveryMethodModal';
@@ -71,6 +73,12 @@ export default function CartPage() {
         let maxStock = 0;
         let imageUrl = data.preview_image_url || '';
         let colorName = '';
+        let hydratedBlankImages: Record<string, string> | undefined =
+          data.blank_images && typeof data.blank_images === 'object'
+            ? { ...data.blank_images }
+            : undefined;
+        let hydratedProductFamily: string | undefined = data.product_family || data.garment_type;
+        let hydratedMugMeta: Record<string, any> | undefined = data.mug_meta;
         const isBlankItem = data.design_type === 'blank';
         const isReadyItem = data.design_type === 'ready';
 
@@ -79,12 +87,40 @@ export default function CartPage() {
           if (prodSnap.exists()) {
             const prodData = prodSnap.data();
             title = prodData[`name_${locale}`] || prodData.name_en;
+            const isPhoneProduct =
+              hydratedProductFamily === 'phone_case' ||
+              Boolean(data.brand_id && data.model_id) ||
+              prodData.customization_config?.garmentType === 'phone_case' ||
+              prodData.productType === 'phone_case';
+            if (!hydratedProductFamily) {
+              hydratedProductFamily = isPhoneProduct
+                ? 'phone_case'
+                : normalizeGarmentType(
+                    prodData.customization_config?.garmentType ||
+                      prodData.productType ||
+                      prodData.category_id ||
+                      prodData.category ||
+                      ''
+                  );
+            }
+            if (!hydratedMugMeta && hydratedProductFamily === 'mug' && prodData.mug_meta) {
+              hydratedMugMeta = prodData.mug_meta;
+            }
+
+            let matchedVariantData: Record<string, any> | null = null;
+            let totalVariantsCount = 0;
+            const resolvedColor =
+              data.color ||
+              (data.variant_id && data.variant_id.includes('_')
+                ? data.variant_id.slice(0, data.variant_id.lastIndexOf('_'))
+                : data.variant_id || '');
 
             if (data.variant_id) {
               const lastUnder = data.variant_id.lastIndexOf('_');
-              const color = data.color || (lastUnder !== -1 ? data.variant_id.slice(0, lastUnder) : data.variant_id);
+              const color = resolvedColor;
               const size = data.size || (lastUnder !== -1 ? data.variant_id.slice(lastUnder + 1) : '');
               const allVarsSnap = await getDocs(collection(db, 'products', data.product_id, 'variants'));
+              totalVariantsCount = allVarsSnap.docs.length;
 
               for (const vDoc of allVarsSnap.docs) {
                 const vData = vDoc.data();
@@ -93,6 +129,7 @@ export default function CartPage() {
                     ? vDoc.id === data.variant_doc_id
                     : isColorMatch(color, vData) || vDoc.id === data.variant_id;
                 if (matchesDoc) {
+                  matchedVariantData = vData;
                   colorName =
                     data[`color_name_${locale}`] ||
                     data.color_name ||
@@ -126,6 +163,7 @@ export default function CartPage() {
               if (!colorName && allVarsSnap.docs.length === 1) {
                 const vDoc = allVarsSnap.docs[0];
                 const vData = vDoc.data();
+                matchedVariantData = vData;
                 colorName = vData[`colorName_${locale}`] || vData.colorName_en || vData.colorName_ar || color;
                 if (vData.sizes) {
                   const sizeInfo = getStockAndKeyForSize(vData.sizes, size);
@@ -138,6 +176,32 @@ export default function CartPage() {
                     imageUrl = vData.image_front;
                   }
                 }
+              }
+            }
+
+            // Read-only hydration of per-face blank mockups for legacy cart items missing blank_images
+            if (data.canvas_json && !isPhoneProduct) {
+              const parsedFaces = parseCanvasJsonFaces(data.canvas_json);
+              const nextBlanks: Record<string, string> = { ...(hydratedBlankImages || {}) };
+              let addedBlank = false;
+              for (const f of parsedFaces) {
+                if (f.mugPanoramaSheet || f.normalizedFaceKey === 'mug_full_wrap') continue;
+                if (nextBlanks[f.faceKey] || nextBlanks[f.normalizedFaceKey]) continue;
+                const resolvedFaceBlank = resolveBlankImageUrlForFace({
+                  rawImages: prodData.images,
+                  targetFace: f.normalizedFaceKey,
+                  selectedColor: resolvedColor,
+                  variantData: matchedVariantData,
+                  allowSingleColorFallback: totalVariantsCount <= 1,
+                  isPhoneCase: false,
+                });
+                if (resolvedFaceBlank) {
+                  nextBlanks[f.normalizedFaceKey] = resolvedFaceBlank;
+                  addedBlank = true;
+                }
+              }
+              if (addedBlank) {
+                hydratedBlankImages = nextBlanks;
               }
             }
           }
@@ -164,6 +228,11 @@ export default function CartPage() {
         return {
           id: cartDoc.id,
           ...data,
+          ...(hydratedBlankImages && Object.keys(hydratedBlankImages).length > 0
+            ? { blank_images: hydratedBlankImages }
+            : {}),
+          ...(hydratedProductFamily ? { product_family: hydratedProductFamily } : {}),
+          ...(hydratedMugMeta ? { mug_meta: hydratedMugMeta } : {}),
           title,
           maxStock,
           colorName: colorName || (data.variant_id ? data.variant_id.split('_')[0] : ''),

@@ -393,6 +393,8 @@ export async function POST(request: Request, { params }: {
                     error: result.error || 'ADD_TO_CART_FAILED',
                     line: result.line,
                     ...(result.checkName ? { checkName: result.checkName } : {}),
+                    ...(result.faceId ? { faceId: result.faceId } : {}),
+                    ...(result.placementId ? { placementId: result.placementId } : {}),
                     ...(failedEntry
                         ? {
                               memberId: failedEntry.recipient?.member_id,
@@ -401,6 +403,8 @@ export async function POST(request: Request, { params }: {
                               productId: failedEntry.item.productId,
                               productTitle: failedEntry.item.productTitle,
                               size: failedEntry.item.size,
+                              ...(!result.faceId && failedEntry.item.face ? { faceId: failedEntry.item.face } : {}),
+                              ...(!result.placementId && failedEntry.item.placementId ? { placementId: failedEntry.item.placementId } : {}),
                           }
                         : {}),
                 },

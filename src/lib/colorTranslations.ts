@@ -67,6 +67,23 @@ export function normalizeSize(size: string): string {
   return size.toString().trim().toUpperCase();
 }
 
+const CANONICAL_SIZE_ALIASES: Record<string, string> = {
+  '2XL': 'XXL',
+  'XXL': 'XXL',
+  '3XL': 'XXXL',
+  'XXXL': 'XXXL',
+};
+
+export function areSizesEquivalent(a: string, b: string): boolean {
+  const na = normalizeSize(a);
+  const nb = normalizeSize(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  const ca = CANONICAL_SIZE_ALIASES[na];
+  const cb = CANONICAL_SIZE_ALIASES[nb];
+  return Boolean(ca && cb && ca === cb);
+}
+
 export function isColorMatch(targetColor: string, variantData: any): boolean {
   if (!targetColor || !variantData) return false;
   const target = targetColor.trim().toLowerCase();
@@ -83,6 +100,11 @@ export function getStockAndKeyForSize(sizes: Record<string, any> | undefined, si
   const target = normalizeSize(size);
   for (const [k, v] of Object.entries(sizes)) {
     if (normalizeSize(k) === target) {
+      return { stock: Number(v) || 0, key: k };
+    }
+  }
+  for (const [k, v] of Object.entries(sizes)) {
+    if (areSizesEquivalent(k, size)) {
       return { stock: Number(v) || 0, key: k };
     }
   }

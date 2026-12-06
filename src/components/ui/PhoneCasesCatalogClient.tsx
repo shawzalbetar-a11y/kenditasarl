@@ -453,7 +453,11 @@ export default function PhoneCasesCatalogClient({
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
                 {visibleCards.map((card) => (
-                  <PhoneCaseModelCard key={card.cardKey} card={card} />
+                  <PhoneCaseModelCard
+                    key={card.cardKey}
+                    card={card}
+                    preferredColorHex={selectedColorHex || undefined}
+                  />
                 ))}
               </div>
 

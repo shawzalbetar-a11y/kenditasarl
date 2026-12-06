@@ -27,7 +27,9 @@ import {
   priceCustom,
   settings,
 } from "./checkoutArt";
-import { isColorMatch, normalizeSize } from "../colorTranslations";
+import { areSizesEquivalent, isColorMatch, normalizeSize } from "../colorTranslations";
+import { normalizeGarmentType, resolveBlankImageUrlForFace } from "../printPlacementConfig";
+import { logServerError } from "./serverErrorLog";
 import { dispatchOrderEvent } from "./orderNotifications";
 import { getDrivingDistance } from "./shippingDistance";
 import { boundedBody } from "./imageUpload";
@@ -96,21 +98,47 @@ export function resolveSku(
   const color = raw.color || (split > 0 ? legacy.slice(0, split) : "");
   const isV2PhoneCase = isPhoneCase && options.storageVersion === 2;
   const allowDraft = options.allowAdminDraftVariant === true;
+  const diagProductId = typeof raw.product_id === "string" ? raw.product_id : undefined;
+  const diagVariantId = typeof raw.variant_doc_id === "string" ? raw.variant_doc_id : legacy;
+
+  const variantMatchedDocs: Array<{ doc: FirebaseFirestore.QueryDocumentSnapshot; data: Data; sizes: string[] }> = [];
+  let sawInactivePhoneVariant = false;
+  let sawPhoneModelMismatch = false;
+  let sawPhoneColorMismatch = false;
+
   const matches = variants.docs.flatMap((v) => {
     const data = v.data();
     if (isPhoneCase) {
-      if (isV2PhoneCase) {
-        if (!allowDraft && !isV2VariantPublished(data)) return [];
-      } else {
-        if (data.isActive === false) return [];
-      }
-      if (!data.brandId || !data.modelId) return [];
       if (raw.variant_doc_id ? raw.variant_doc_id !== v.id : v.id !== legacy) {
         return [];
       }
-      if (raw.brand_id && raw.brand_id !== data.brandId) return [];
-      if (raw.model_id && raw.model_id !== data.modelId) return [];
-      if (raw.color && !isColorMatch(raw.color, data)) return [];
+      if (isV2PhoneCase) {
+        if (!allowDraft && !isV2VariantPublished(data)) {
+          sawInactivePhoneVariant = true;
+          return [];
+        }
+      } else {
+        if (data.isActive === false) {
+          sawInactivePhoneVariant = true;
+          return [];
+        }
+      }
+      if (!data.brandId || !data.modelId) {
+        sawPhoneModelMismatch = true;
+        return [];
+      }
+      if (raw.brand_id && raw.brand_id !== data.brandId) {
+        sawPhoneModelMismatch = true;
+        return [];
+      }
+      if (raw.model_id && raw.model_id !== data.modelId) {
+        sawPhoneModelMismatch = true;
+        return [];
+      }
+      if (raw.color && !isColorMatch(raw.color, data)) {
+        sawPhoneColorMismatch = true;
+        return [];
+      }
     } else {
       if (
         raw.variant_doc_id
@@ -123,7 +151,7 @@ export function resolveSku(
         v.id !== legacy &&
         split > 0 &&
         (!isColorMatch(legacy.slice(0, split), data) ||
-          normalizeSize(legacy.slice(split + 1)) !== normalizeSize(size))
+          !areSizesEquivalent(legacy.slice(split + 1), size))
       )
         return [];
     }
@@ -131,21 +159,82 @@ export function resolveSku(
     const sizes = hasMappedSizes
       ? Object.keys(data.sizes)
       : [data.size || (typeof data.stock === "number" ? "Standard" : "")].filter(Boolean);
-    return sizes
-      .filter((k) => normalizeSize(k) === normalizeSize(size || data.size))
-      .map((k) => {
-        const stock = hasMappedSizes ? data.sizes[k] : data.stock;
-        check(Number.isSafeInteger(stock) && stock >= 0);
-        return {
-          doc: v,
-          data,
-          size: k,
-          color: data.hex || data.color || data.colorName_en,
-          stock,
-        };
+    variantMatchedDocs.push({ doc: v, data, sizes });
+    const targetSize = size || data.size;
+    let matchedKeys = sizes.filter((k) => normalizeSize(k) === normalizeSize(targetSize));
+    if (matchedKeys.length === 0 && targetSize) {
+      const aliasMatches = sizes.filter((k) => areSizesEquivalent(k, targetSize));
+      if (aliasMatches.length === 1) {
+        matchedKeys = aliasMatches;
+      }
+    }
+    return matchedKeys.map((k) => {
+      const stock = hasMappedSizes ? data.sizes[k] : data.stock;
+      check(Number.isSafeInteger(stock) && stock >= 0, "NEEDS_REVIEW", 409, {
+        checkName: "sku_invalid_stock",
+        productId: diagProductId,
+        variantId: v.id,
+        expected: "non-negative integer stock",
+        received: stock,
+        reason: "Variant stock value is invalid",
       });
+      return {
+        doc: v,
+        data,
+        size: k,
+        color: data.hex || data.color || data.colorName_en,
+        stock,
+      };
+    });
   });
-  check(matches.length === 1 && matches[0].color);
+
+  if (matches.length !== 1 || !matches[0].color) {
+    let checkName = "sku_not_found";
+    let reason = "Selected product variant could not be resolved";
+    let expected: unknown = undefined;
+    if (matches.length > 1) {
+      checkName = "sku_ambiguous";
+      reason = "Multiple product variants matched the selected SKU";
+    } else if (isPhoneCase) {
+      if (sawInactivePhoneVariant) {
+        checkName = "sku_variant_inactive";
+        reason = "Selected phone case variant is inactive or unpublished";
+      } else if (sawPhoneModelMismatch) {
+        checkName = "sku_phone_model_mismatch";
+        reason = "Selected phone model or brand does not match variant";
+      } else if (sawPhoneColorMismatch) {
+        checkName = "sku_color_unavailable";
+        reason = "Selected phone case color does not match variant";
+      } else if (variantMatchedDocs.length > 0) {
+        checkName = "sku_size_unavailable";
+        expected = variantMatchedDocs[0].sizes;
+        reason = "Selected phone case size is unavailable";
+      } else {
+        checkName = "sku_phone_variant_not_found";
+        reason = "Selected phone case variant does not exist";
+      }
+    } else if (variantMatchedDocs.length > 0) {
+      checkName = "sku_size_unavailable";
+      expected = variantMatchedDocs.flatMap((m) => m.sizes);
+      reason = "Selected size is not available for this variant";
+    } else {
+      checkName = "sku_color_unavailable";
+      expected = variants.docs.map((d) => d.data().hex || d.data().color || d.id).filter(Boolean);
+      reason = "Selected color or variant is not available for this product";
+    }
+    check(false, "NEEDS_REVIEW", 409, {
+      checkName,
+      productId: diagProductId,
+      variantId: diagVariantId,
+      expected,
+      received: {
+        color: color || null,
+        size: size || null,
+        ...(isPhoneCase ? { brandId: raw.brand_id || null, modelId: raw.model_id || null } : {}),
+      },
+      reason,
+    });
+  }
   return matches[0];
 }
 function isSafeAssetUrl(url: unknown): url is string {
@@ -358,18 +447,33 @@ async function line(
       }
     }
   }
-  check(isPublishedProduct || Boolean(authorizedAdminTestToken));
+  check(isPublishedProduct || Boolean(authorizedAdminTestToken), "NEEDS_REVIEW", 409, {
+    checkName: "product_unavailable",
+    productId: product.id,
+    reason: "Product is inactive or unpublished",
+  });
   const isPhoneCase = isPhoneCaseProductData(p);
   const storageVersion = isPhoneCase ? resolveStorageVersion(p) : 1;
+  const variantsSnap = await tx.get(product.ref.collection("variants"));
+  const isSingleVariantProduct = variantsSnap.size <= 1;
   const sku = resolveSku(
     input,
-    await tx.get(product.ref.collection("variants")),
+    variantsSnap,
     isPhoneCase,
     {
       storageVersion,
       allowAdminDraftVariant: Boolean(authorizedAdminTestToken),
     },
   );
+  const resolvedProductFamily = isPhoneCase
+    ? "phone_case"
+    : normalizeGarmentType(
+        p.customization_config?.garmentType ||
+          p.productType ||
+          p.category_id ||
+          p.category ||
+          "",
+      );
   let phoneBrandData: Partial<PhoneBrandRecord> | null = null;
   let phoneModelData: Partial<PhoneModelRecord> | null = null;
   let phoneGeoRes: ReturnType<typeof resolvePhoneCaseVariantGeometry> | null = null;
@@ -392,6 +496,12 @@ async function line(
         (!mData?.brandId || mData.brandId === sku.data.brandId),
       "NEEDS_REVIEW",
       409,
+      {
+        checkName: "phone_brand_or_model_inactive",
+        productId: product.id,
+        variantId: sku.doc.id,
+        reason: "Phone brand or model is inactive, archived, or mismatched",
+      },
     );
     phoneBrandData = { id: brandSnap.id, ...(bData as any) };
     phoneModelData = { id: modelSnap.id, ...(mData as any) };
@@ -412,7 +522,12 @@ async function line(
         calibration: txResolved.calibrationDoc,
       });
     }
-    check(phoneGeoRes.ok, "NEEDS_REVIEW", 409);
+    check(phoneGeoRes.ok, "NEEDS_REVIEW", 409, {
+      checkName: "phone_geometry_invalid",
+      productId: product.id,
+      variantId: sku.doc.id,
+      reason: phoneGeoRes.ok ? undefined : phoneGeoRes.message,
+    });
   }
   const kind = input.design_type ?? (input.design_id ? "custom" : undefined);
   check(["blank", "ready", "custom"].includes(kind));
@@ -437,6 +552,10 @@ async function line(
     );
   let locked = null;
   let blankImages: Record<string, string> = {};
+  let resolvedMugMeta: Record<string, any> | null =
+    resolvedProductFamily === "mug" && p.mug_meta && typeof p.mug_meta === "object"
+      ? p.mug_meta
+      : null;
   let price = {
     minor: base,
     parts: [{ type: "base", id: "base_product", minor: base }],
@@ -569,24 +688,88 @@ async function line(
           }
         : undefined,
     );
-    if (!saved && kind === "custom" && d.personalization_mode && d.bundle_id && d.bundle_id === input.bundle_id &&
-        d.bundle_item_id === input.bundle_item_id && designId === "bundle_" + d.bundle_id + "_" + d.bundle_item_id) {
-      // Pin the recipient alongside the already materialized layers, under the same art hash.
-      const snapshot = JSON.parse(art.production_snapshot);
-      if (d.blank_images) {
-        snapshot.matching_blank_images = Object.fromEntries(Object.keys(sourceKeys)
-          .filter(face => isSafeAssetUrl(d.blank_images[face])).map(face => [face, d.blank_images[face]]));
+    const resolvedBlankImages: Record<string, string> = {};
+    const savedSnapshotObj = (() => {
+      try {
+        return saved?.art?.production_snapshot
+          ? JSON.parse(saved.art.production_snapshot)
+          : null;
+      } catch {
+        return null;
       }
-      snapshot.matching_recipient = {
-        memberId:d.member_id || d.bundle_item_id, pieceId:d.piece_id || d.bundle_item_id, roleId:d.role_id, roleLabel:d.role_label || null, displayName:d.recipient_name,
-        ...(Array.isArray(d.print_areas) && {printAreas: d.print_areas}),
-        gender:d.recipient_gender, ageGroup:d.recipient_age_group, mode:d.personalization_mode,
-        ...(d.personalization_mode === "text" && {values:d.personalized_values, colors:d.personalized_colors, weights:d.personalized_weights || {}}),
-      };
-      art.production_snapshot = JSON.stringify(snapshot);
+    })();
+    if (
+      resolvedProductFamily === "mug" &&
+      !resolvedMugMeta &&
+      (d.mug_meta || savedSnapshotObj?.mug_meta)
+    ) {
+      resolvedMugMeta = d.mug_meta || savedSnapshotObj?.mug_meta || null;
+    }
+    for (const [face, sourceKey] of Object.entries(sourceKeys)) {
+      if (face === "mug_full_wrap") continue;
+      const fromSaved =
+        savedSnapshotObj?.blank_images?.[face] ||
+        savedSnapshotObj?.matching_blank_images?.[face];
+      const fromDesign =
+        d.blank_images?.[face] || d.blank_images?.[sourceKey];
+      if (isPhoneCase && phoneGeoRes?.ok && isSafeAssetUrl(phoneGeoRes.blankImageUrl)) {
+        resolvedBlankImages[face] = phoneGeoRes.blankImageUrl;
+      } else if (isSafeAssetUrl(fromSaved)) {
+        resolvedBlankImages[face] = fromSaved;
+      } else if (isSafeAssetUrl(fromDesign)) {
+        resolvedBlankImages[face] = fromDesign;
+      } else {
+        const resolvedUrl = resolveBlankImageUrlForFace({
+          rawImages: p.images,
+          targetFace: face,
+          selectedColor: sku.color,
+          variantData: sku.data,
+          allowSingleColorFallback: isSingleVariantProduct,
+          isPhoneCase,
+          phoneBlankUrl: phoneGeoRes?.ok ? phoneGeoRes.blankImageUrl : null,
+        });
+        if (isSafeAssetUrl(resolvedUrl)) {
+          resolvedBlankImages[face] = resolvedUrl;
+        }
+      }
+    }
+
+    if (!saved && kind === "custom") {
+      const isMatchingBundleDesign =
+        Boolean(d.personalization_mode) &&
+        Boolean(d.bundle_id) &&
+        d.bundle_id === input.bundle_id &&
+        d.bundle_item_id === input.bundle_item_id &&
+        designId === "bundle_" + d.bundle_id + "_" + d.bundle_item_id;
+      const needsSnapshotUpdate =
+        isMatchingBundleDesign ||
+        Object.keys(resolvedBlankImages).length > 0 ||
+        Boolean(resolvedMugMeta);
+      if (needsSnapshotUpdate) {
+        const snapshot = JSON.parse(art.production_snapshot);
+        if (Object.keys(resolvedBlankImages).length > 0) {
+          snapshot.blank_images = resolvedBlankImages;
+        }
+        if (resolvedMugMeta) {
+          snapshot.mug_meta = resolvedMugMeta;
+        }
+        if (isMatchingBundleDesign) {
+          // Pin the recipient alongside the already materialized layers, under the same art hash.
+          if (Object.keys(resolvedBlankImages).length > 0) {
+            snapshot.matching_blank_images = resolvedBlankImages;
+          }
+          snapshot.matching_recipient = {
+            memberId:d.member_id || d.bundle_item_id, pieceId:d.piece_id || d.bundle_item_id, roleId:d.role_id, roleLabel:d.role_label || null, displayName:d.recipient_name,
+            ...(Array.isArray(d.print_areas) && {printAreas: d.print_areas}),
+            gender:d.recipient_gender, ageGroup:d.recipient_age_group, mode:d.personalization_mode,
+            ...(d.personalization_mode === "text" && {values:d.personalized_values, colors:d.personalized_colors, weights:d.personalized_weights || {}}),
+          };
+        }
+        art.production_snapshot = JSON.stringify(snapshot);
+      }
     }
     locked = saved?.art ?? art;
-    if (input.bundle_id) blankImages = JSON.parse(locked.production_snapshot).matching_blank_images ?? {};
+    blankImages = resolvedBlankImages;
     if (kind === "custom")
       price = priceCustom(
         base,
@@ -731,6 +914,9 @@ async function line(
     ...resolvedColorMeta,
     size: sku.size,
     sku: skuKey,
+    product_family: resolvedProductFamily,
+    garment_type: resolvedProductFamily,
+    ...(resolvedMugMeta ? { mug_meta: resolvedMugMeta } : {}),
     ...(phoneCaseItemMeta ?? {}),
     quantity: input.quantity,
     unit_price: price.minor / 100,
@@ -799,11 +985,13 @@ async function line(
     ...(Number.isSafeInteger(input.bundle_piece_index) && input.bundle_piece_index >= 0
       ? { bundle_piece_index: input.bundle_piece_index }
       : {}),
-    ...(isSafeAssetUrl(input.blank_image_url)
-      ? { blank_image_url: input.blank_image_url }
-      : phoneCaseItemMeta?.blank_image_url
-        ? { blank_image_url: phoneCaseItemMeta.blank_image_url }
-        : {}),
+    ...(phoneCaseItemMeta?.blank_image_url
+      ? { blank_image_url: phoneCaseItemMeta.blank_image_url }
+      : isSafeAssetUrl(blankImages.front)
+        ? { blank_image_url: blankImages.front }
+        : isSafeAssetUrl(input.blank_image_url)
+          ? { blank_image_url: input.blank_image_url }
+          : {}),
     ...(input.master_design_id
       ? { master_design_id: String(input.master_design_id) }
       : {}),
@@ -831,8 +1019,14 @@ async function line(
     placement_mode: item.placement_mode,
     selected_placement_ids: item.selected_placement_ids,
     preview_image_url: item.preview_image_url,
+    ...(item.preview_images && Object.keys(item.preview_images).length
+      ? { preview_images: item.preview_images }
+      : {}),
     blank_image_url: item.blank_image_url ?? null,
     ...(item.blank_images && {blank_images: item.blank_images}),
+    product_family: resolvedProductFamily,
+    garment_type: resolvedProductFamily,
+    ...(resolvedMugMeta ? { mug_meta: resolvedMugMeta } : {}),
     canvas_json: item.canvas_json,
     ...(phoneCasePreviewClip
       ? { phone_case_preview_clip: phoneCasePreviewClip }
@@ -971,7 +1165,14 @@ async function add(uid: string, body: Data, guestUid?: string) {
     const requested = new Map<string, number>();
     for (const {item, sku} of result) {
       const quantity=(requested.get(item.sku)||0)+item.quantity;
-      check(quantity<=sku.stock, 'NO_STOCK');
+      check(quantity <= sku.stock, "NO_STOCK", 409, {
+        checkName: "sku_stock_exceeded",
+        productId: String(item.product_id ?? ""),
+        variantId: String(item.variant_doc_id ?? item.variant_id ?? ""),
+        expected: sku.stock,
+        received: quantity,
+        reason: "Requested quantity exceeds available stock",
+      });
       requested.set(item.sku,quantity);
     }
     const ids = [];
@@ -1747,11 +1948,16 @@ export async function checkoutRequest(
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     const diag = e instanceof CheckoutError ? e.diag : undefined;
+    if (!(e instanceof CheckoutError)) {
+      logServerError(`checkout.${action}`, e);
+    }
     return Response.json(
       {
         error: e instanceof CheckoutError ? e.message : "UNAVAILABLE",
         line: e instanceof CheckoutError ? e.line : undefined,
         ...(diag?.checkName ? { checkName: diag.checkName } : {}),
+        ...(diag?.faceId ? { faceId: diag.faceId } : {}),
+        ...(diag?.placementId ? { placementId: diag.placementId } : {}),
         ...(diag?.memberId ? { memberId: diag.memberId } : {}),
         ...(diag?.memberLabel ? { memberLabel: diag.memberLabel } : {}),
         ...(diag?.pieceId ? { pieceId: diag.pieceId } : {}),

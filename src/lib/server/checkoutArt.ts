@@ -338,12 +338,27 @@ export async function artwork(
     exact[0] ??
     explicitSource ??
     (sources.size === 1 ? Array.from(sources)[0] : undefined);
-  if (source) check(sources.has(source));
-  else
+  if (source) {
+    check(sources.has(source), "NEEDS_REVIEW", 409, {
+      checkName: "design_color_mismatch",
+      productId: String(product.id ?? design.product_id ?? ""),
+      variantId: String(variant?.id ?? design.variant_id ?? color ?? ""),
+      reason: "Saved design color source does not match selected variant",
+    });
+  } else {
     check(
       !sources.size &&
         isColorMatch(design.color ?? design.variant_id?.split("_")[0], variant),
+      "NEEDS_REVIEW",
+      409,
+      {
+        checkName: "design_color_mismatch",
+        productId: String(product.id ?? design.product_id ?? ""),
+        variantId: String(variant?.id ?? design.variant_id ?? color ?? ""),
+        reason: "Saved design color does not match selected variant",
+      },
     );
+  }
   const byColor = design.placements_by_color || {};
   const perColor = design.sync_placements_across_colors
     ? (byColor.synced_all ?? byColor.__synced__)
@@ -929,15 +944,18 @@ export async function artwork(
             reason: "Explicit mirror decision is required for calibrated print production",
           },
         );
-        check(
-          trustedCoords.placements.every(
-            (p) =>
+        const invalidAspectPlacement = trustedCoords.placements.find(
+          (p) =>
+            !(
               typeof p.widthCm === "number" &&
               typeof p.heightCm === "number" &&
               p.widthCm > 0 &&
               p.heightCm > 0 &&
-              Math.abs(p.widthCm / p.heightCm / (p.rect.width / p.rect.height) - 1) <= 0.001,
-          ),
+              Math.abs(p.widthCm / p.heightCm / (p.rect.width / p.rect.height) - 1) <= 0.001
+            ),
+        );
+        check(
+          !invalidAspectPlacement,
           "NEEDS_REVIEW",
           409,
           {
@@ -945,6 +963,7 @@ export async function artwork(
             productId: diagProductId,
             variantId: diagVariantId,
             faceId,
+            placementId: invalidAspectPlacement?.id,
             expected: "<= 0.1% physical/pixel ratio delta",
             received: trustedCoords.placements.map((p) => ({
               id: p.id,

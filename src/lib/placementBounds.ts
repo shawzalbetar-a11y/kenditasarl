@@ -78,12 +78,17 @@ export function placementBounds(
   if (calibrated && calibrated.width > 0 && calibrated.height > 0) {
     const cNw = calibrated.nativeWidth || nw;
     const cNh = calibrated.nativeHeight || nh;
-    fabricLeft = family === "phone_case" ? (calibrated.x / cNw) * nw : Math.round((calibrated.x / cNw) * nw);
-    fabricTop = family === "phone_case" ? (calibrated.y / cNh) * nh : Math.round((calibrated.y / cNh) * nh);
+    const scaledLeft = (calibrated.x / cNw) * nw;
+    const scaledTop = (calibrated.y / cNh) * nh;
     const scaledW = (calibrated.width / cNw) * nw;
     const scaledH = (calibrated.height / cNh) * nh;
-    fabricWidth = family === "phone_case" ? scaledW : Math.round(scaledW);
-    fabricHeight = family === "phone_case" ? scaledH : Math.round(scaledH);
+    // Preserve full floating-point precision for calibrated placements so premature integer
+    // rounding never introduces artificial physical/pixel aspect drift. Hats keep their
+    // aspect-locked integer solver for backward-compatible raster alignment.
+    fabricLeft = family === "hat" ? Math.round(scaledLeft) : scaledLeft;
+    fabricTop = family === "hat" ? Math.round(scaledTop) : scaledTop;
+    fabricWidth = family === "hat" ? Math.round(scaledW) : scaledW;
+    fabricHeight = family === "hat" ? Math.round(scaledH) : scaledH;
     calibratedWidthCm = calibrated.physicalWidthCm;
     calibratedHeightCm = calibrated.physicalHeightCm;
     if (

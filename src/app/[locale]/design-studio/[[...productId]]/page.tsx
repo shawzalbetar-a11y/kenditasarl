@@ -5,11 +5,12 @@ import { canUpdateSavedDesign, templateRevision } from "@/lib/faceCoordinates";
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useTranslations, useLocale } from 'next-intl';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { getProductMedia } from '@/lib/products';
 import { getCustomizationConfig, CustomizationConfig } from '@/lib/customizationConfig';
+import { areSizesEquivalent, getStockAndKeyForSize, isColorMatch } from '@/lib/colorTranslations';
 import { resolveImagePrintAreaGeometry } from '@/lib/coordinateMapping';
 import { getHatPlacementForFace } from '@/lib/printPlacementConfig';
 import { resolveProductStudioProfile } from '@/lib/productStudioProfile';
@@ -44,9 +45,31 @@ export default function DesignStudioPage() {
   const requestedVariantId = searchParams.get('variantId');
   const requestedBrandId = searchParams.get('brandId');
   const requestedModelId = searchParams.get('modelId');
+  const designIdParam = searchParams.get('designId');
   const previewToken = searchParams.get('previewToken');
   const quantityParam = searchParams.get('quantity');
   const initialQuantity = quantityParam ? Math.max(1, parseInt(quantityParam, 10) || 1) : 1;
+
+  // Snapshot URL selection params in a ref so FabricCanvas window.history.replaceState() NEVER re-triggers loadProduct()
+  const loadSeqRef = useRef(0);
+  const initialParamsRef = useRef({
+    color: selectedColor,
+    size: selectedSize,
+    variantId: requestedVariantId,
+    brandId: requestedBrandId,
+    modelId: requestedModelId,
+    quantity: initialQuantity,
+    designId: designIdParam,
+  });
+  initialParamsRef.current = {
+    color: selectedColor,
+    size: selectedSize,
+    variantId: requestedVariantId,
+    brandId: requestedBrandId,
+    modelId: requestedModelId,
+    quantity: initialQuantity,
+    designId: designIdParam,
+  };
 
   // Safe parsing of productId for catch-all route [[...productId]]
   const paramId = params.productId;
@@ -62,6 +85,9 @@ export default function DesignStudioPage() {
   }
 
   const [activeProductId, setActiveProductId] = useState<string>(initialProductId);
+  useEffect(() => {
+    setActiveProductId(initialProductId);
+  }, [initialProductId]);
   const [productData, setProductData] = useState<any>(null);
   const [loading, setLoading] = useState(!!initialProductId);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +126,20 @@ export default function DesignStudioPage() {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const seq = ++loadSeqRef.current;
+    const isStale = () => controller.signal.aborted || seq !== loadSeqRef.current;
+
+    const liveQs = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const initColor = liveQs?.get('color') ?? initialParamsRef.current.color;
+    const initSize = liveQs?.get('size') ?? initialParamsRef.current.size;
+    const initVariantId = liveQs?.get('variantId') ?? initialParamsRef.current.variantId;
+    const initBrandId = liveQs?.get('brandId') ?? initialParamsRef.current.brandId;
+    const initModelId = liveQs?.get('modelId') ?? initialParamsRef.current.modelId;
+    const initDesignId = liveQs?.get('designId') ?? initialParamsRef.current.designId;
+    const liveQtyRaw = liveQs?.get('quantity');
+    const initQuantity = liveQtyRaw ? Math.max(1, parseInt(liveQtyRaw, 10) || 1) : initialParamsRef.current.quantity;
+
     async function loadProduct() {
       if (!db || !activeProductId) {
         setLoading(false);
@@ -121,6 +161,7 @@ export default function DesignStudioPage() {
           return null;
         });
         const pDoc = await getDoc(pDocRef);
+        if (isStale()) return;
         let data: any = pDoc.exists() ? pDoc.data() : null;
         let isDraftPreview = false;
         let isAdminTestCheckout = false;
@@ -140,7 +181,9 @@ export default function DesignStudioPage() {
           const previewRes = await fetch(`/api/products/draft-preview?${previewQuery.toString()}`, {
             headers,
             cache: 'no-store',
+            signal: controller.signal,
           });
+          if (isStale()) return;
           if (!previewRes.ok) {
             if (data.is_active === false || data.isActive === false) {
               setError(t('productNotFound'));
@@ -149,6 +192,7 @@ export default function DesignStudioPage() {
             }
           } else {
             const previewJson = await previewRes.json();
+            if (isStale()) return;
             data = previewJson.product || data;
             preloadedVariants = Array.isArray(previewJson.variants) ? previewJson.variants : null;
             isAdminTestCheckout = previewJson.isAdminTestCheckout === true;
@@ -158,13 +202,17 @@ export default function DesignStudioPage() {
           const geoQuery = new URLSearchParams({ productId: activeProductId });
           const geoRes = await fetch(`/api/phone-cases/variant-geometry?${geoQuery.toString()}`, {
             cache: 'no-store',
+            signal: controller.signal,
           });
+          if (isStale()) return;
           if (geoRes.ok) {
             const gJson = await geoRes.json();
+            if (isStale()) return;
             if (gJson.product) data = gJson.product;
             if (Array.isArray(gJson.variants)) preloadedVariants = gJson.variants;
           }
         }
+        if (isStale()) return;
 
         if (data) {
 
@@ -177,16 +225,17 @@ export default function DesignStudioPage() {
             const config = templateConfig(template, revision), coordinateRevision = await templateRevision(config);
             const variants = (await getDocs(collection(pDoc.ref, "variants"))).docs
               .filter(v => template.variantIds.includes(v.id)).map(v => ({ ...v.data(), id: v.id } as Record<string, any>));
-            const matches = (v: Record<string, any>) => [v.hex, v.color, v.colorName_ar, v.colorName_tr, v.colorName_en].some(c => c && c.toLowerCase() === selectedColor?.toLowerCase());
-            const variant = selectedColor ? variants.find(matches) : variants[0];
+            const matches = (v: Record<string, any>) => [v.hex, v.color, v.colorName_ar, v.colorName_tr, v.colorName_en].some(c => c && c.toLowerCase() === initColor?.toLowerCase());
+            const variant = initColor ? variants.find(matches) : variants[0];
             if (!variant) { setError(t("templateUnavailable")); return; }
             const faces = Object.fromEntries(template.faces.map(f => [f.id, f.mockup]));
             await Promise.all(template.faces.map(async f => {
               const image = new Image(); image.src = f.mockup; await image.decode();
               if (f.space === "FULL_MOCKUP_NATIVE" && (image.naturalWidth !== f.nativeWidth || image.naturalHeight !== f.nativeHeight)) throw Error("mockup");
             }));
+            if (isStale()) return;
             const revisionKey = "draft_design_" + activeProductId + "@" + revision;
-            const designId = searchParams.get("designId");
+            const designId = initDesignId;
             let needsReview = false;
             if (designId) {
               const design = await getDoc(doc(db, "designs", designId));
@@ -195,12 +244,13 @@ export default function DesignStudioPage() {
             } else if (!localStorage.getItem(revisionKey) && sessionStorage.getItem("template-start:" + activeProductId) !== revision) {
               needsReview = Object.keys(localStorage).some(k => k === "draft_design_" + activeProductId || k.startsWith("draft_design_" + activeProductId + "@"));
             }
+            if (isStale()) return;
             if (needsReview) { setReconfigure(revision); return; }
             const sizes = Array.from(new Set(variants.flatMap(v => Object.keys(v.sizes || {}).concat(v.size ? [v.size] : []))));
             setProductData({
               ...data, ...(template.mugMeta ? { mug_meta: template.mugMeta } : {}), id: activeProductId, config, customization_config: config, coordinateRevision, variant, variants,
               basePrice: data.base_price, faces, raw_images: [], colors: Array.from(new Set(variants.map(v => v.hex || v.color))),
-              sizes, selectedColor: variant.hex || variant.color, selectedSize: selectedSize || sizes[0], initialQuantity
+              sizes, selectedColor: variant.hex || variant.color, selectedSize: initSize || sizes[0], initialQuantity: initQuantity
             });
             return;
           }
@@ -234,14 +284,14 @@ export default function DesignStudioPage() {
 
           const resolvedFaces: Record<string, string> = {};
 
-          // Step 1: For each canonical face, prioritize BLANK mockups matching selectedColor, then any BLANK mockup
+          // Step 1: For each canonical face, prioritize BLANK mockups matching initColor, then any BLANK mockup
           candidateFaces.forEach(faceKey => {
-            let matchingBlank = selectedColor
+            let matchingBlank = initColor
               ? productImagesList.find((img: any) =>
                 img.type === 'blank' &&
                 canonicalFaceId(img.face) === faceKey &&
                 img.colorHex &&
-                (img.colorHex.toLowerCase() === selectedColor.toLowerCase())
+                (img.colorHex.toLowerCase() === initColor.toLowerCase())
               )
               : null;
 
@@ -330,13 +380,19 @@ export default function DesignStudioPage() {
             let catalogBrands: PhoneBrandRecord[] = [];
             let catalogModels: PhoneModelRecord[] = [];
             try {
-              const catRes = await fetch('/api/phone-catalog', { cache: 'no-store' });
+              const catRes = await fetch('/api/phone-catalog', {
+                cache: 'no-store',
+                signal: controller.signal,
+              });
+              if (isStale()) return;
               if (catRes.ok) {
                 const catJson = await catRes.json();
+                if (isStale()) return;
                 catalogBrands = Array.isArray(catJson.brands) ? catJson.brands : [];
                 catalogModels = Array.isArray(catJson.models) ? catJson.models : [];
               }
-            } catch (e) {
+            } catch (e: any) {
+              if (e?.name === 'AbortError' || isStale()) return;
               console.warn("Could not fetch phone catalog:", e);
             }
 
@@ -349,10 +405,11 @@ export default function DesignStudioPage() {
               maskRevision?: string;
               calibrationRevision?: string;
             } | null = null;
-            const designIdFromUrl = searchParams.get('designId');
+            const designIdFromUrl = initDesignId;
             if (designIdFromUrl) {
               try {
                 const dSnap = await getDoc(doc(db, 'designs', designIdFromUrl));
+                if (isStale()) return;
                 if (dSnap.exists()) {
                   const dData: any = dSnap.data();
                   const snapMeta = dData.phone_case_snapshot || (() => {
@@ -373,14 +430,16 @@ export default function DesignStudioPage() {
               } catch {}
             }
 
+            if (isStale()) return;
+
             const selection = resolvePhoneCaseVariantSelection({
               brands: catalogBrands,
               models: catalogModels,
               variants: allVariants as PhoneCaseVariantRecord[],
-              requestedVariantId: requestedVariantId || savedRef?.variantId,
-              requestedBrandId: requestedBrandId || savedRef?.brandId,
-              requestedModelId: requestedModelId || savedRef?.modelId,
-              requestedColor: selectedColor,
+              requestedVariantId: initVariantId || savedRef?.variantId,
+              requestedBrandId: initBrandId || savedRef?.brandId,
+              requestedModelId: initModelId || savedRef?.modelId,
+              requestedColor: initColor,
             });
 
             const activeVariant = selection.selectedVariant;
@@ -397,7 +456,7 @@ export default function DesignStudioPage() {
             });
 
             const modelColors = selection.modelVariants.map((v) => v.hex).filter(Boolean);
-            const activeHex = activeVariant?.hex || modelColors[0] || selectedColor || '';
+            const activeHex = activeVariant?.hex || modelColors[0] || initColor || '';
             const phoneFaces: Record<string, string> = {};
             const phoneFacesConfig: any = {};
 
@@ -418,10 +477,13 @@ export default function DesignStudioPage() {
                   phone_case_meta: data.phone_case_meta || config.phone_case_meta,
                 };
 
+            const computedCoordRev = globalThis.crypto?.subtle ? await templateRevision(finalizedPhoneConfig) : "";
+            if (isStale()) return;
+
             setProductData({
               ...data,
               id: activeProductId,
-              coordinateRevision: globalThis.crypto?.subtle ? await templateRevision(finalizedPhoneConfig) : "",
+              coordinateRevision: computedCoordRev,
               basePrice: Number(activeVariant?.price ?? data.base_price ?? 199),
               category_id: data.category_id,
               config: finalizedPhoneConfig,
@@ -432,7 +494,7 @@ export default function DesignStudioPage() {
               sizes: ['Standard'],
               selectedColor: activeHex,
               selectedSize: 'Standard',
-              initialQuantity,
+              initialQuantity: initQuantity,
               faces: phoneFaces,
               raw_images: productImagesList,
               phoneCaseBrands: selection.availableBrands,
@@ -528,20 +590,69 @@ export default function DesignStudioPage() {
             ? studioProfile.defaultSelectedSize
             : (derivedSizes[0] || studioProfile.defaultSelectedSize);
 
+          // Validate incoming URL color & size against this product's REAL variants so switching
+          // products never leaks a previous product's color (e.g. #000000 onto a #ffffff-only Hat/Mug)
+          // or size (e.g. 11oz onto a T-shirt).
+          const resolvedColorList = derivedColors.length > 0 ? derivedColors : ['white', 'black', 'navy', '#DC2626', '#4B5563'];
+          const matchedColorVariant = selectedColor && allVariants.length > 0
+            ? allVariants.find((v: any) => isColorMatch(selectedColor, v))
+            : null;
+          const colorMatchesProduct = Boolean(
+            selectedColor && (
+              matchedColorVariant ||
+              resolvedColorList.some((c: string) => c.trim().toLowerCase() === selectedColor.trim().toLowerCase())
+            )
+          );
+          const firstInStockVariant = allVariants.find((v: any) => {
+            if (v?.sizes && typeof v.sizes === 'object' && Object.keys(v.sizes).length > 0) {
+              return Object.values(v.sizes).some((q: any) => Number(q) > 0);
+            }
+            return Number(v?.stock ?? 0) > 0;
+          }) || allVariants[0] || null;
+
+          const effectiveSelectedColor = colorMatchesProduct
+            ? (matchedColorVariant?.hex || matchedColorVariant?.color || initColor!)
+            : (firstInStockVariant?.hex || firstInStockVariant?.color || resolvedColorList[0] || 'white');
+
+          const activeColorVariant = allVariants.find((v: any) => isColorMatch(effectiveSelectedColor, v)) || firstInStockVariant;
+          const activeVariantSizes = activeColorVariant?.sizes && typeof activeColorVariant.sizes === 'object'
+            ? Object.keys(activeColorVariant.sizes).filter(Boolean)
+            : derivedSizes;
+          const matchedSizeEntry = initSize && activeColorVariant?.sizes
+            ? getStockAndKeyForSize(activeColorVariant.sizes, initSize)
+            : null;
+          const matchedDerivedSize = initSize
+            ? derivedSizes.find((s: string) => areSizesEquivalent(s, initSize))
+            : undefined;
+          const firstInStockSizeForVariant = activeVariantSizes.find((s: string) => {
+            if (activeColorVariant?.sizes && typeof activeColorVariant.sizes === 'object') {
+              return Number(activeColorVariant.sizes[s] ?? 0) > 0;
+            }
+            return true;
+          });
+          const effectiveSelectedSize =
+            matchedSizeEntry?.key ||
+            matchedDerivedSize ||
+            firstInStockSizeForVariant ||
+            defaultSizeFallback;
+
+          const nonPhoneRev = globalThis.crypto?.subtle ? await templateRevision(config) : "";
+          if (isStale()) return;
+
           setProductData({
             ...data,
             id: activeProductId,
-            coordinateRevision: globalThis.crypto?.subtle ? await templateRevision(config) : "",
+            coordinateRevision: nonPhoneRev,
             basePrice: data.base_price || 250,
             category_id: data.category_id,
             config: finalizedConfig,
-            variant: variantData,
+            variant: activeColorVariant || variantData,
             variants: allVariants,
-            colors: derivedColors.length > 0 ? derivedColors : ['white', 'black', 'navy', '#DC2626', '#4B5563'],
+            colors: resolvedColorList,
             sizes: derivedSizes,
-            selectedColor: selectedColor || (derivedColors[0] || 'white'),
-            selectedSize: selectedSize || defaultSizeFallback,
-            initialQuantity: initialQuantity,
+            selectedColor: effectiveSelectedColor,
+            selectedSize: effectiveSelectedSize,
+            initialQuantity: initQuantity,
             faces: resolvedFaces,
             raw_images: productImagesList,
             isDraftPreview,
@@ -555,16 +666,22 @@ export default function DesignStudioPage() {
           setError(t('productNotFound'));
           setActiveProductId(''); // Revert to empty state to show selector
         }
-      } catch (err) {
+      } catch (err: any) {
+        if (err?.name === 'AbortError' || isStale()) return;
         console.error("Failed to load product for editor", err);
         setError(t('errorLoadingProduct'));
       } finally {
-        setLoading(false);
+        if (!isStale()) {
+          setLoading(false);
+        }
       }
     }
 
     loadProduct();
-  }, [activeProductId, selectedColor, selectedSize, requestedVariantId, requestedBrandId, requestedModelId, previewToken, initialQuantity, searchParams, t, locale]);
+    return () => {
+      controller.abort();
+    };
+  }, [activeProductId, previewToken, designIdParam, locale]);
 
   const handleSelectProduct = (id: string) => {
     setError(null);
@@ -573,7 +690,7 @@ export default function DesignStudioPage() {
       router.push(`/design-studio/${baseId}?${queryStr}`);
       return;
     }
-    setActiveProductId(id);
+    router.push(`/design-studio/${id}`);
   };
 
   return (
@@ -854,6 +971,7 @@ export default function DesignStudioPage() {
         ) : (
           <div className="h-full flex-1 min-h-0 flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-hidden">
             <FabricCanvas
+              key={activeProductId}
               productId={activeProductId}
               basePrice={productData.basePrice}
               productFaces={productData.faces}
@@ -864,6 +982,7 @@ export default function DesignStudioPage() {
               onChangeProduct={() => {
                 setActiveProductId('');
                 setProductData(null);
+                router.replace('/design-studio');
               }}
             />
           </div>

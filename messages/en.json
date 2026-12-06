@@ -435,6 +435,15 @@
     },
     "templateToolLimits": "Tools unavailable for this print area: {tools}.",
     "checkoutReview": "Review the cart and reselect any item whose design or variant could not be verified.",
+    "checkoutSizeUnavailable": "The selected size is no longer available. Please choose an available size.",
+    "checkoutColorUnavailable": "The selected color is no longer available for this product. Please choose an available color.",
+    "checkoutStockExceeded": "The requested quantity exceeds the available stock.",
+    "checkoutPhoneVariantUnavailable": "The selected phone model or variant is unavailable. Please reselect the model and color.",
+    "checkoutProductSettingsChanged": "Product settings have changed. Please reload the page.",
+    "checkoutPrintAreaUnverified": "Could not verify the selected print area. Please choose an approved print area.",
+    "checkoutNoPrintableContent": "No printable content was found inside the selected print area.",
+    "checkoutProductUnavailable": "The selected product is currently unavailable.",
+    "checkoutSignInRequired": "Please sign in to add your design to the cart.",
     "emptyCanvasError": "No design elements added. You can order the product plain without print.",
     "advancedDesignSpace": "Advanced Design Studio",
     "designSpaceDesc": "Customize your product with text, images, and stickers freely.",
@@ -902,7 +911,11 @@
     "reviewDesignsNoticeTitle": "Review all your custom designs before checkout",
     "reviewDesignsNoticeBody": "Tap any customized product preview to inspect it closer. Only parts inside the approved print areas will be printed, so please check your text, colors, sizes, and placements.",
     "enlargePreview": "Enlarge preview",
-    "closePreview": "Close preview"
+    "closePreview": "Close preview",
+    "previewFaceImageMissing": "Face image unavailable",
+    "previousFace": "Previous face",
+    "nextFace": "Next face",
+    "switchFace": "Switch face"
   },
   "Checkout": {
     "brand": "Brand",

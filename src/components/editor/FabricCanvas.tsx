@@ -30,7 +30,7 @@ import ValidationModal from './ValidationModal';
 import AssetGalleryModal, { GalleryAsset, GalleryCategory } from './AssetGalleryModal';
 import MultiVariantMatrixModal, { VariantMatrixItem } from './MultiVariantMatrixModal';
 import UserMediaSidebar, { UserUploadItem, RecentAssetItem } from './UserMediaSidebar';
-import { getLocalizedColorName } from '@/lib/colorTranslations';
+import { areSizesEquivalent, getLocalizedColorName, getStockAndKeyForSize, isColorMatch } from '@/lib/colorTranslations';
 import { 
   getPricingSettings, 
   subscribeToPricingSettings,
@@ -657,16 +657,17 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       ? productData.phoneCaseAllModels
       : (Array.isArray(productData?.phoneCaseModels) ? productData.phoneCaseModels : []);
     const variants: PhoneCaseVariantRecord[] = Array.isArray(productData?.variants) ? productData.variants : [];
+    // Single source of truth: use interactive state ONLY (never snap back to stale initial URL params)
     return resolvePhoneCaseVariantSelection({
       brands,
       models,
       variants,
-      requestedVariantId: phoneVariantId || variantIdFromUrl || undefined,
-      requestedBrandId: phoneBrandId || brandIdFromUrl || undefined,
-      requestedModelId: phoneModelId || modelIdFromUrl || undefined,
+      requestedVariantId: phoneVariantId || undefined,
+      requestedBrandId: phoneBrandId || undefined,
+      requestedModelId: phoneModelId || undefined,
       requestedColor: selectedColor,
     });
-  }, [studioProfile.family, productData, phoneVariantId, phoneBrandId, phoneModelId, selectedColor, variantIdFromUrl, brandIdFromUrl, modelIdFromUrl]);
+  }, [studioProfile.family, productData, phoneVariantId, phoneBrandId, phoneModelId, selectedColor]);
 
   const activePhoneVariant: PhoneCaseVariantRecord | null = useMemo(() => {
     if (studioProfile.family !== 'phone_case') return null;
@@ -682,10 +683,16 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     });
   }, [studioProfile.family, productData, activePhoneVariant, locale]);
 
+  // Never fall back to another model/variant's cached geometry if activePhoneVariant changed
   const activePhoneGeometry: ResolvedPhoneCaseVariantGeometry | null =
     phoneCaseGeometryResolution?.ok
       ? phoneCaseGeometryResolution
-      : (productData?.activePhoneCaseGeometry?.ok ? productData.activePhoneCaseGeometry : null);
+      : (productData?.activePhoneCaseGeometry?.ok &&
+         activePhoneVariant &&
+         productData.activePhoneCaseGeometry.modelId === activePhoneVariant.modelId &&
+         isColorEqual(productData.activePhoneCaseGeometry.hex, activePhoneVariant.hex)
+          ? productData.activePhoneCaseGeometry
+          : null);
 
   const phoneGeometryError: string | null =
     studioProfile.family === 'phone_case'
@@ -704,11 +711,15 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   const [activePhoneRevision, setActivePhoneRevision] = useState<string>('');
 
   useEffect(() => {
+    let cancelled = false;
     if (studioProfile.family === 'phone_case' && activePhoneGeometry && effectiveStudioConfig) {
       templateRevision(effectiveStudioConfig).then((rev: string) => {
-        if (rev) setActivePhoneRevision(rev);
+        if (!cancelled && rev) setActivePhoneRevision(rev);
       });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [studioProfile.family, activePhoneGeometry, effectiveStudioConfig]);
 
   const activeRevision =
@@ -728,13 +739,6 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       ? phoneCaseColors
       : (Array.isArray(productData?.colors) && productData.colors.length > 0 ? productData.colors : ['white', 'black', 'navy', '#DC2626', '#4B5563']);
 
-  useEffect(() => {
-    if (!studioProfile.hasApparelSizes && Array.isArray(availableSizes) && availableSizes.length > 0) {
-      if (!availableSizes.some((s: string) => s.trim().toLowerCase() === (selectedSize || '').trim().toLowerCase())) {
-        setSelectedSize(availableSizes[0]);
-      }
-    }
-  }, [studioProfile.hasApparelSizes, availableSizes, selectedSize]);
   const [isMatrixModalOpen, setIsMatrixModalOpen] = useState(false);
   const [totalOrderQuantity, setTotalOrderQuantity] = useState<number>(resolvedInitialQuantity);
   const [variantMatrix, setVariantMatrix] = useState<VariantMatrixItem[]>([
@@ -743,6 +747,40 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
   const [syncAllColors, setSyncAllColors] = useState<boolean>(false);
   const syncAllColorsRef = useRef(syncAllColors);
   syncAllColorsRef.current = syncAllColors;
+
+  useEffect(() => {
+    const validSizeMatch = Array.isArray(availableSizes) && availableSizes.length > 0
+      ? availableSizes.find((s: string) => areSizesEquivalent(s, selectedSize || ''))
+      : undefined;
+    const nextSize = !validSizeMatch && Array.isArray(availableSizes) && availableSizes.length > 0
+      ? availableSizes[0]
+      : (validSizeMatch || selectedSize);
+
+    const hasRealVariants = Array.isArray(productData?.variants) && productData.variants.length > 0;
+    const colorValid = studioProfile.family === 'phone_case'
+      ? Boolean(activePhoneVariant && isColorMatch(selectedColor, activePhoneVariant))
+      : (!hasRealVariants || productData.variants.some((v: any) => isColorMatch(selectedColor, v)) || availableColors.some((c: string) => isColorEqual(c, selectedColor)));
+    const nextColor = !colorValid
+      ? (studioProfile.family === 'phone_case' && activePhoneVariant?.hex
+          ? activePhoneVariant.hex
+          : (availableColors[0] || selectedColor))
+      : selectedColor;
+
+    if (nextSize && nextSize !== selectedSize) {
+      setSelectedSize(nextSize);
+    }
+    if (nextColor && nextColor !== selectedColor) {
+      setSelectedColor(nextColor);
+    }
+    if ((nextSize && nextSize !== selectedSize) || (nextColor && nextColor !== selectedColor)) {
+      setVariantMatrix((prev) => {
+        if (!prev || prev.length <= 1) {
+          return [{ color: nextColor, size: nextSize, quantity: totalOrderQuantity || 1 }];
+        }
+        return prev;
+      });
+    }
+  }, [availableSizes, availableColors, selectedSize, selectedColor, studioProfile.family, productData?.variants, activePhoneVariant, totalOrderQuantity]);
 
   // Per-color placements management with unification toggle
   const [placementsByColor, setPlacementsByColor] = useState<Record<string, string[]>>(() => {
@@ -1540,34 +1578,30 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     if (!productData?.variants || !Array.isArray(productData.variants) || productData.variants.length === 0) {
       return 999;
     }
-    const colorClean = color.trim().toLowerCase();
     const variantPool = studioProfile.family === 'phone_case' && phoneModelId
       ? productData.variants.filter((v: any) => v.modelId === phoneModelId)
       : productData.variants;
-    const variant = variantPool.find((v: any) => {
-      const vColor = (v.color || v.hex || v.id || '').trim().toLowerCase();
-      const vHex = (v.hex || '').trim().toLowerCase();
-      const vNameAr = (v.colorName_ar || '').trim().toLowerCase();
-      const vNameTr = (v.colorName_tr || '').trim().toLowerCase();
-      const vNameEn = (v.colorName_en || '').trim().toLowerCase();
-      return vColor === colorClean || vHex === colorClean || vNameAr === colorClean || vNameTr === colorClean || vNameEn === colorClean;
-    });
+    const variant = variantPool.find((v: any) =>
+      isColorMatch(color, v) || (v.id && v.id.trim().toLowerCase() === color.trim().toLowerCase())
+    );
 
-    if (!variant) return 999;
+    if (!variant) return 0;
+    const hasMappedSizes = Boolean(variant.sizes && typeof variant.sizes === 'object' && Object.keys(variant.sizes).length > 0);
     if (size) {
-      if (variant.sizes && typeof variant.sizes[size] === 'number') {
-        return variant.sizes[size];
+      if (hasMappedSizes) {
+        const entry = getStockAndKeyForSize(variant.sizes, size);
+        return entry ? entry.stock : 0;
       }
       if (typeof variant.stock === 'number') {
         return variant.stock;
       }
-      return 999;
+      return 0;
     }
-    if (typeof variant.stock === 'number') return variant.stock;
-    if (variant.sizes && typeof variant.sizes === 'object') {
-      return Object.values(variant.sizes).reduce((a: number, b: any) => a + (Number(b) || 0), 0);
+    if (hasMappedSizes) {
+      return Object.values(variant.sizes).reduce((a: number, b: any) => a + Math.max(0, Number(b) || 0), 0);
     }
-    return 999;
+    if (typeof variant.stock === 'number') return Math.max(0, variant.stock);
+    return 0;
   }, [productData, studioProfile.family, phoneModelId]);
 
   const isSizeAvailable = useCallback((size: string, color?: string): boolean => {
@@ -2651,20 +2685,17 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       }
     }
 
-    // 3. Fallback to productFaces prop
+    // 3. Fallback to productFaces prop (strictly exact face match; NEVER substitute front for back/sides)
     if (productFaces[face as keyof typeof productFaces]) {
       return productFaces[face as keyof typeof productFaces];
     }
     for (const [k, v] of Object.entries(productFaces)) {
       if (isFaceMatching(k, face) && v) return v as string;
     }
-    // If face is sleeve, check for any sleeve mockup before front
-    if (isFaceMatching(face, 'right') || isFaceMatching(face, 'left')) {
-      for (const [k, v] of Object.entries(productFaces)) {
-        if ((isFaceMatching(k, 'right') || isFaceMatching(k, 'left')) && v) return v as string;
-      }
+    if (isFaceMatching(face, 'front')) {
+      return productFaces['front'] || '';
     }
-    return productFaces['front'] || '';
+    return '';
   }, [productData, productFaces, studioProfile.family, activePhoneVariant, activePhoneGeometry, phoneModelId, locale]);
 
   const currentFaceMockupUrl = getFaceMockupForColor(activeFace, selectedColor);
@@ -4336,10 +4367,32 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                 4500
               );
             }
-            if (parsed.selectedSize && !sizeFromUrl && !initialSize) setSelectedSize(parsed.selectedSize);
-            if (parsed.selectedColor && !colorFromUrl && !initialColor) setSelectedColor(parsed.selectedColor);
+            const draftValidSize = parsed.selectedSize
+              ? availableSizes.find((s: string) => areSizesEquivalent(s, parsed.selectedSize))
+              : undefined;
+            const draftValidColor = parsed.selectedColor
+              ? (availableColors.find((c: string) => isColorEqual(c, parsed.selectedColor)) ||
+                  (Array.isArray(productData?.variants)
+                    ? productData.variants.find((v: any) => isColorMatch(parsed.selectedColor, v))?.hex
+                    : undefined))
+              : undefined;
+            if (draftValidSize && !sizeFromUrl && !initialSize) setSelectedSize(draftValidSize);
+            if (draftValidColor && !colorFromUrl && !initialColor) setSelectedColor(draftValidColor);
             if (Array.isArray(parsed.variantMatrix) && parsed.variantMatrix.length > 0 && !quantityFromUrl && !initialQuantity) {
-              setVariantMatrix(parsed.variantMatrix);
+              const sanitizedMatrix = parsed.variantMatrix
+                .map((m: VariantMatrixItem) => {
+                  const mColor = availableColors.find((c: string) => isColorEqual(c, m.color)) ||
+                    (Array.isArray(productData?.variants)
+                      ? productData.variants.find((v: any) => isColorMatch(m.color, v))?.hex
+                      : undefined);
+                  const mSize = availableSizes.find((s: string) => areSizesEquivalent(s, m.size));
+                  if (!mColor || !mSize || !(Number(m.quantity) > 0)) return null;
+                  return { color: mColor, size: mSize, quantity: Number(m.quantity) };
+                })
+                .filter((m: VariantMatrixItem | null): m is VariantMatrixItem => Boolean(m));
+              if (sanitizedMatrix.length > 0) {
+                setVariantMatrix(sanitizedMatrix);
+              }
             }
             if (typeof parsed.totalOrderQuantity === 'number' && parsed.totalOrderQuantity > 0 && !quantityFromUrl && !initialQuantity) {
               setTotalOrderQuantity(parsed.totalOrderQuantity);
@@ -6792,7 +6845,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
     faceName: string,
     faceJsonStr: string,
     productMockupUrl?: string,
-    facePrintArea?: any
+    facePrintArea?: any,
+    faceColor?: string
   ): Promise<{ imageUrl: string; designUrl: string }> => {
     try {
       const parsed = typeof faceJsonStr === 'string' ? JSON.parse(faceJsonStr) : faceJsonStr;
@@ -6802,6 +6856,9 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         return name !== 'background' && name !== 'mockup' && name !== 'print_area_guide' && name !== 'guideline';
       });
 
+      const isTargetPanorama =
+        faceName === 'mug_full_wrap' || parsed?.mugPanoramaSheet === true;
+
       // If face has no user objects, return the clean garment mockup image
       if (userObjs.length === 0) {
         return { imageUrl: productMockupUrl || '', designUrl: '' };
@@ -6809,9 +6866,13 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
 
       const resolvedFacePrintArea = studioProfile.family === 'phone_case' && activePhoneGeometry
         ? activePhoneGeometry.printArea
-        : configFaces[faceName]?.printArea;
-      const fnw = (Number(resolvedFacePrintArea?.nativeWidth) >= 800 ? Number(resolvedFacePrintArea?.nativeWidth) : null) || nativeWidth;
-      const fnh = (Number(resolvedFacePrintArea?.nativeHeight) >= 800 ? Number(resolvedFacePrintArea?.nativeHeight) : null) || nativeHeight;
+        : facePrintArea || configFaces[isTargetPanorama ? 'front' : faceName]?.printArea;
+      const fnw = isTargetPanorama
+        ? MUG_PANORAMA_SHEET_WIDTH
+        : (Number(resolvedFacePrintArea?.nativeWidth) >= 800 ? Number(resolvedFacePrintArea?.nativeWidth) : null) || Number(parsed?.width) || nativeWidth;
+      const fnh = isTargetPanorama
+        ? MUG_PANORAMA_SHEET_HEIGHT
+        : (Number(resolvedFacePrintArea?.nativeHeight) >= 800 ? Number(resolvedFacePrintArea?.nativeHeight) : null) || Number(parsed?.height) || nativeHeight;
 
       // Render design inside offscreen canvas 1:1 with garment space
       const offscreenEl = document.createElement('canvas');
@@ -6837,7 +6898,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
           applyPrintBoundaryClip(obj, fnw, fnh);
         }
       });
-      if (isPanoramicFace) {
+      if (isTargetPanorama) {
         previewLegacyMugPanoramaObjects(staticCanvas, parsed);
       }
       staticCanvas.renderAll();
@@ -6849,6 +6910,20 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         printDataUrl = '';
       }
       staticCanvas.dispose();
+
+      // Panoramic mugs MUST always return a composited 3D mug preview (never the flat print sheet)
+      if (isTargetPanorama) {
+        const mugComposite = printDataUrl
+          ? await renderMugWrapThumbnailDataUrl(
+              printDataUrl,
+              mugMeta,
+              faceColor || selectedColor || '#ffffff',
+              selectedSize || '11oz',
+              900
+            )
+          : '';
+        return { imageUrl: mugComposite || printDataUrl, designUrl: printDataUrl };
+      }
 
       if (!productMockupUrl) {
         return { imageUrl: printDataUrl, designUrl: printDataUrl };
@@ -7602,8 +7677,9 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       }
       const cleanCanvasJsonString = rawCanvasJsonString;
 
-      // 3. Generate preview images for all designed faces & colors
+      // 3. Generate preview images & record per-face blank mockups for all designed faces & colors
       const previewImagesByFace: Record<string, string> = {};
+      const blankImagesByFace: Record<string, string> = {};
 
       for (const [stateKey, jsonContent] of Object.entries(cleanFacesData)) {
         try {
@@ -7616,13 +7692,29 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
             faceName = parts[1];
           }
 
-          if (faceName === activeFace && isColorEqual(faceColor, selectedColor)) {
+          const isTargetPanorama = faceName === 'mug_full_wrap';
+          const faceMockup = isTargetPanorama ? '' : getFaceMockupForColor(faceName, faceColor);
+          if (faceMockup && /^https?:\/\//i.test(faceMockup)) {
+            blankImagesByFace[stateKey] = faceMockup;
+            if (isColorEqual(faceColor, selectedColor) && !blankImagesByFace[faceName]) {
+              blankImagesByFace[faceName] = faceMockup;
+            }
+          }
+
+          const isMatchingActiveFace =
+            isColorEqual(faceColor, selectedColor) &&
+            (faceName === activeFace ||
+              (isTargetPanorama &&
+                studioProfile.family === 'mug' &&
+                isMugPanoramicWorkspaceRef.current &&
+                isFaceMatching('front', activeFace)));
+
+          if (isMatchingActiveFace) {
             const printPayload = await exportDesignData();
             faceDataUrl = printPayload?.mockupImage || printPayload?.printReadyImage || '';
           } else {
-            const faceMockup = getFaceMockupForColor(faceName, faceColor);
-            const faceArea = configFaces[faceName]?.printArea || currentPrintArea;
-            const prevRes = await generateFaceMockupPreview(faceName, jsonContent, faceMockup, faceArea);
+            const faceArea = configFaces[isTargetPanorama ? 'front' : faceName]?.printArea || currentPrintArea;
+            const prevRes = await generateFaceMockupPreview(faceName, jsonContent, faceMockup, faceArea, faceColor);
             faceDataUrl = prevRes.imageUrl || prevRes.designUrl || '';
           }
 
@@ -7645,8 +7737,13 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         }
       }
 
-      const currentStateKey = getFaceStateKey(activeFace, selectedColor);
-      const primaryPreviewUrl = previewImagesByFace[currentStateKey] || previewImagesByFace[activeFace] || Object.values(previewImagesByFace)[0] || "";
+      const currentStateKey = getFaceStateKey(activeFace, selectedColor, isPanoNow);
+      const primaryPreviewUrl =
+        previewImagesByFace[currentStateKey] ||
+        previewImagesByFace[getFaceStateKey(activeFace, selectedColor)] ||
+        previewImagesByFace[activeFace] ||
+        Object.values(previewImagesByFace)[0] ||
+        "";
 
       if (!db) throw new Error("Firestore not initialized");
 
@@ -7748,6 +7845,7 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         preview_image_url: primaryPreviewUrl,
         print_ready_url: primaryPreviewUrl,
         preview_images: previewImagesByFace,
+        ...(Object.keys(blankImagesByFace).length > 0 ? { blank_images: blankImagesByFace } : {}),
         placements_by_color: placementsByColor,
         sync_placements_across_colors: syncPlacementsAcrossColors,
         selected_placement_ids: currentSelectedPlacementIds,
@@ -7777,8 +7875,14 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
         setIsSaveDialogOpen(false);
         showToast(t('saveSuccess'), 'success');
       } else if (action === 'cart' || action === 'buy_now') {
-        const itemsToCart = variantMatrix?.length ? variantMatrix : [{ color:selectedColor,size:selectedSize,quantity:totalOrderQuantity || 1 }];
+        const rawItemsToCart = variantMatrix?.length ? variantMatrix : [{ color: selectedColor, size: selectedSize, quantity: totalOrderQuantity || 1 }];
         const allVariantsList: any[] = Array.isArray(productData?.variants) ? productData.variants : [];
+        const itemsToCart = rawItemsToCart.map((item) => {
+          if (studioProfile.family === 'phone_case' && rawItemsToCart.length === 1 && activePhoneVariant?.hex) {
+            return { color: activePhoneVariant.hex, size: 'Standard', quantity: item.quantity || totalOrderQuantity || 1 };
+          }
+          return item;
+        });
         await checkoutCall("cart/add", {
           lines: itemsToCart.map((item, idx) => {
             const matchedPhoneVar =
@@ -7786,20 +7890,32 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                 ? (allVariantsList.find(
                     (v) =>
                       v.modelId === (phoneModelId || activePhoneVariant?.modelId) &&
-                      isColorEqual(v.hex, item.color) &&
+                      (isColorEqual(v.hex, item.color) || isColorMatch(item.color, v)) &&
                       v.isActive !== false,
-                  ) || (activePhoneVariant && isColorEqual(activePhoneVariant.hex, item.color) ? activePhoneVariant : null))
+                  ) || (activePhoneVariant && (isColorEqual(activePhoneVariant.hex, item.color) || isColorMatch(item.color, activePhoneVariant)) ? activePhoneVariant : null))
                 : null;
+            const matchedStandardVar =
+              studioProfile.family !== 'phone_case'
+                ? allVariantsList.find((v) => isColorMatch(item.color, v))
+                : null;
+            const canonicalSize =
+              studioProfile.family === 'phone_case'
+                ? 'Standard'
+                : (matchedStandardVar?.sizes ? getStockAndKeyForSize(matchedStandardVar.sizes, item.size)?.key : null) || item.size;
+            const canonicalColor =
+              matchedPhoneVar?.hex || matchedStandardVar?.hex || matchedStandardVar?.color || item.color;
             return {
               product_id: productId,
-              variant_id: matchedPhoneVar ? matchedPhoneVar.id : `${item.color}_${item.size}`,
+              variant_id: matchedPhoneVar ? matchedPhoneVar.id : `${canonicalColor}_${canonicalSize}`,
               ...(matchedPhoneVar
                 ? {
                     variant_doc_id: matchedPhoneVar.id,
                     brand_id: matchedPhoneVar.brandId,
                     model_id: matchedPhoneVar.modelId,
                   }
-                : {}),
+                : matchedStandardVar?.id
+                  ? { variant_doc_id: matchedStandardVar.id }
+                  : {}),
               ...(cartItemIdFromUrl && idx === 0 && itemsToCart.length === 1 && !saveOpts?.saveAsCopy
                 ? { replace_cart_item_id: cartItemIdFromUrl }
                 : {}),
@@ -7807,8 +7923,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                 ? { admin_test_token: productData.adminTestToken }
                 : {}),
               locale,
-              color: item.color,
-              size: item.size,
+              color: canonicalColor,
+              size: canonicalSize,
               design_id: currentDesignIdRef.current,
               design_type: "custom",
               quantity: item.quantity,
@@ -7839,8 +7955,48 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       }
     } catch (err: any) {
       console.error("Design Save Error Details:", err);
-      const rawErrorMsg = err instanceof Error ? err.message : (typeof err === 'string' ? err : JSON.stringify(err));
-      showToast(err instanceof CheckoutProblem ? t('checkoutReview') : rawErrorMsg || t('saveError'), 'error');
+      if (err instanceof CheckoutProblem) {
+        const cn = err.checkName || '';
+        let msg = t('checkoutReview');
+        if (err.message === 'AUTH') {
+          msg = t('checkoutSignInRequired');
+        } else if (err.message === 'NO_STOCK' || cn === 'sku_stock_exceeded') {
+          msg = t('checkoutStockExceeded');
+        } else if (cn === 'sku_size_unavailable') {
+          msg = t('checkoutSizeUnavailable');
+        } else if (cn === 'sku_color_unavailable' || cn === 'design_color_mismatch') {
+          msg = t('checkoutColorUnavailable');
+        } else if (
+          cn === 'sku_phone_variant_not_found' ||
+          cn === 'sku_phone_model_mismatch' ||
+          cn === 'sku_variant_inactive' ||
+          cn === 'phone_brand_or_model_inactive'
+        ) {
+          msg = t('checkoutPhoneVariantUnavailable');
+        } else if (cn === 'coordinates_digest_mismatch' || cn === 'print_area_match') {
+          msg = t('checkoutProductSettingsChanged');
+        } else if (cn === 'printable_content_required') {
+          msg = t('checkoutNoPrintableContent');
+        } else if (cn === 'product_unavailable') {
+          msg = t('checkoutProductUnavailable');
+        } else if (
+          cn === 'aspect_ratio_locked' ||
+          cn === 'coordinates_trusted' ||
+          cn === 'missing_face_coordinates' ||
+          cn === 'output_bleed_unsupported' ||
+          cn === 'mirror_decision_required' ||
+          cn === 'selected_placements_allowed' ||
+          cn === 'face_enabled' ||
+          cn === 'phone_geometry_invalid'
+        ) {
+          const faceLabel = err.faceId ? getFaceDisplayName(err.faceId) : '';
+          msg = faceLabel ? `${t('checkoutPrintAreaUnverified')} (${faceLabel})` : t('checkoutPrintAreaUnverified');
+        }
+        showToast(msg, 'error', 8000);
+      } else {
+        const rawErrorMsg = err instanceof Error ? err.message : (typeof err === 'string' ? err : JSON.stringify(err));
+        showToast(rawErrorMsg || t('saveError'), 'error');
+      }
     } finally {
       // MANDATORY: Always restore button loading state under all circumstances
       setIsSaving(false);
@@ -8978,9 +9134,13 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
       {/* ========================================================================= */}
       <div className="studio-workspace-container flex-1 min-h-0 flex flex-col lg:flex-row w-full overflow-hidden relative bg-white lg:bg-[#FAF8F5] rounded-3xl border border-gray-200/90 shadow-sm select-none !pt-0">
         
-        {/* Toast Notification Banner */}
+        {/* Toast Notification Banner — rendered above all studio modals & sticky navbar */}
         {toastNotification && (
           <div
+            role="alert"
+            aria-live="assertive"
+            data-testid="studio-toast"
+            data-toast-type={toastNotification.type}
             onClick={() => {
               if (toastTimerRef.current) {
                 clearTimeout(toastTimerRef.current);
@@ -8988,10 +9148,10 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
               }
               setToastNotification(null);
             }}
-            className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-top-4 duration-200 cursor-pointer pointer-events-auto"
+            className="fixed top-20 left-1/2 -translate-x-1/2 z-[250] max-w-[92vw] sm:max-w-xl animate-in fade-in slide-in-from-top-4 duration-200 cursor-pointer pointer-events-auto"
           >
             <div className={cn(
-              "px-5 py-2.5 rounded-2xl shadow-xl border backdrop-blur-md flex items-center gap-2.5 font-bold text-sm select-none transition-all hover:scale-105 active:scale-95",
+              "px-5 py-3 rounded-2xl shadow-2xl border backdrop-blur-md flex items-center gap-2.5 font-bold text-sm select-none transition-all hover:scale-[1.02] active:scale-95",
               toastNotification.type === 'success' ? "bg-green-600/95 text-white border-green-500 shadow-green-600/20" :
               toastNotification.type === 'error' ? "bg-red-600/95 text-white border-red-500 shadow-red-600/20" :
               "bg-gray-900/95 text-white border-gray-800"
@@ -10623,8 +10783,8 @@ export default function FabricCanvas({ productId, basePrice, productFaces, produ
                 </button>
               </div>
               <div className="grid grid-cols-6 gap-1.5">
-                {['S', 'M', 'L', 'XL', '2XL', '3XL'].map((s: string) => {
-                  const isSelected = (selectedSize || '').trim().toUpperCase() === s;
+                {availableSizes.map((s: string) => {
+                  const isSelected = areSizesEquivalent(selectedSize || '', s);
                   const inStock = isSizeAvailable(s, selectedColor);
                   return (
                     <button

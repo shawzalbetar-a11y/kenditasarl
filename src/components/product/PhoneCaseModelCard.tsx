@@ -15,16 +15,24 @@ import { getLocalizedPhoneCaseBodyType } from "@/lib/phoneCase";
 
 interface PhoneCaseModelCardProps {
   card: ProjectedPhoneCaseCard;
+  preferredColorHex?: string;
 }
 
-export default function PhoneCaseModelCard({ card }: PhoneCaseModelCardProps) {
+export default function PhoneCaseModelCard({ card, preferredColorHex }: PhoneCaseModelCardProps) {
   const locale = useLocale();
   const t = useTranslations("Categories.phoneCases");
 
-  const [selectedColorHex, setSelectedColorHex] = useState<string>(card.defaultColorHex);
+  // Track by immutable variantId so color/mode updates never drift to a mismatched model/variant
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(card.defaultVariantId);
+
+  const preferredColorVariant = preferredColorHex
+    ? card.colors.find((c) => c.hex.toLowerCase() === preferredColorHex.toLowerCase())
+    : undefined;
 
   const activeColor =
-    card.colors.find((c) => c.hex.toLowerCase() === selectedColorHex.toLowerCase()) ||
+    card.colors.find((c) => c.variantId === selectedVariantId) ||
+    preferredColorVariant ||
+    card.colors.find((c) => c.variantId === card.defaultVariantId) ||
     card.colors[0];
 
   const brandName =
@@ -76,7 +84,13 @@ export default function PhoneCaseModelCard({ card }: PhoneCaseModelCardProps) {
   const showStudioCta = card.catalogMode !== "ready" && activeColor.blankStudioSupported;
 
   return (
-    <div className="group relative w-full rounded-2xl bg-white border border-gray-200/90 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">{targetDetailMode==="blank"&&<div className="absolute start-3 top-14 z-10"><SetIndicator id={card.productId} variant={activeColor.variantId}/></div>}
+    <div
+      data-testid={`phone-case-card-${card.modelId}`}
+      data-phone-brand-id={card.brandId}
+      data-phone-model-id={card.modelId}
+      data-phone-variant-id={activeColor.variantId}
+      className="group relative w-full rounded-2xl bg-white border border-gray-200/90 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"
+    >{targetDetailMode==="blank"&&<div className="absolute start-3 top-14 z-10"><SetIndicator id={card.productId} variant={activeColor.variantId}/></div>}
       {/* Top Mode & Featured Badges */}
       <div className="absolute top-3 start-3 z-10 flex flex-col gap-1.5 pointer-events-none">
         {card.catalogMode === "blank" ? (
@@ -156,7 +170,7 @@ export default function PhoneCaseModelCard({ card }: PhoneCaseModelCardProps) {
         <div className="flex items-center justify-between gap-2 pt-1">
           <div className="flex items-center gap-1.5 flex-wrap">
             {card.colors.map((c) => {
-              const active = c.hex.toLowerCase() === activeColor.hex.toLowerCase();
+              const active = c.variantId === activeColor.variantId;
               const isLight =
                 c.hex.toLowerCase() === "#ffffff" ||
                 c.hex.toLowerCase() === "#fff" ||
@@ -167,7 +181,7 @@ export default function PhoneCaseModelCard({ card }: PhoneCaseModelCardProps) {
                 <button
                   key={c.variantId}
                   type="button"
-                  onClick={() => setSelectedColorHex(c.hex)}
+                  onClick={() => setSelectedVariantId(c.variantId)}
                   aria-label={label}
                   title={`${label} (${c.price} ₺)`}
                   className={cn(

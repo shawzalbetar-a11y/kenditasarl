@@ -892,14 +892,27 @@ export function getLocalizedFaceLabel(
   productFamilyOrType: string = 'apparel',
   locale: string = 'ar'
 ): string {
-  const f = (face || '').trim().toLowerCase();
+  const raw = (face || '').trim();
+  const sepIdx = raw.indexOf(':::');
+  const stripped = sepIdx >= 0 ? raw.slice(sepIdx + 3) : raw;
+  const f = stripped.trim().toLowerCase();
   const isHat = productFamilyOrType === 'hat' || normalizeGarmentType(productFamilyOrType) === 'hat';
   const isMug = productFamilyOrType === 'mug' || normalizeGarmentType(productFamilyOrType) === 'mug';
   const isPhoneCase = productFamilyOrType === 'phone_case' || normalizeGarmentType(productFamilyOrType) === 'phone_case';
 
+  if (f === 'mug_full_wrap' || f === 'full_wrap' || f === 'panorama') {
+    return locale === 'tr'
+      ? 'Tam Çevre Baskı'
+      : locale === 'en'
+        ? 'Full Wrap Panorama'
+        : 'طباعة بانورامية كاملة';
+  }
+
   if (isPhoneCase) {
-    if (f === 'front') return locale === 'tr' ? 'Arka Yüzey' : locale === 'en' ? 'Case Back' : 'ظهر الكفر';
-    return face;
+    if (f === 'front' || f === 'back') {
+      return locale === 'tr' ? 'Arka Yüzey' : locale === 'en' ? 'Case Back' : 'ظهر الكفر';
+    }
+    return stripped || face;
   }
 
   if (isHat) {
@@ -911,10 +924,13 @@ export function getLocalizedFaceLabel(
     if (f === 'left_shoulder' || f === 'left' || f === 'left_side') {
       return locale === 'tr' ? 'Sol Yan' : locale === 'en' ? 'Left Side' : 'الجانب الأيسر';
     }
-    return face;
+    return stripped || face;
   }
 
-  if (f === 'front') return locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front' : 'الواجهة الأمامية';
+  if (f === 'front') {
+    if (isMug) return locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front' : 'الجهة الأمامية';
+    return locale === 'tr' ? 'Ön Yüz' : locale === 'en' ? 'Front' : 'الواجهة الأمامية';
+  }
   if (f === 'back') {
     if (isMug) return locale === 'tr' ? 'Karşı Yüz' : locale === 'en' ? 'Opposite' : 'الجهة المقابلة';
     return locale === 'tr' ? 'Arka Yüz' : locale === 'en' ? 'Back' : 'الجهة الخلفية';
@@ -926,7 +942,129 @@ export function getLocalizedFaceLabel(
     return locale === 'tr' ? 'Sol Kol' : locale === 'en' ? 'Left Sleeve' : 'الكتف الأيسر';
   }
   if (f === 'collar') return locale === 'tr' ? 'Yaka' : locale === 'en' ? 'Collar' : 'الياقة';
-  return face;
+  if (f === 'other') {
+    return locale === 'tr' ? 'Diğer Yüz' : locale === 'en' ? 'Other Side' : 'جهة أخرى';
+  }
+  return stripped || face;
+}
+
+export interface ResolveBlankImageForFaceParams {
+  rawImages?: any[];
+  targetFace: string;
+  selectedColor?: string;
+  variantData?: Record<string, any> | null;
+  allowSingleColorFallback?: boolean;
+  isPhoneCase?: boolean;
+  phoneBlankUrl?: string | null;
+}
+
+function isSafeHttpUrl(url: unknown): url is string {
+  return typeof url === 'string' && /^https?:\/\//i.test(url.trim());
+}
+
+function normalizeColorToken(val: unknown): string {
+  return String(val ?? '').trim().toLowerCase();
+}
+
+function doesImageMatchColor(img: any, selectedColor?: string, variantData?: Record<string, any> | null): boolean {
+  const targetTokens = new Set(
+    [
+      selectedColor,
+      variantData?.hex,
+      variantData?.color,
+      variantData?.colorHex,
+      variantData?.colorName,
+      variantData?.colorName_en,
+      variantData?.colorName_ar,
+      variantData?.colorName_tr,
+    ]
+      .map(normalizeColorToken)
+      .filter(Boolean)
+  );
+  if (targetTokens.size === 0) return false;
+  const imgTokens = [
+    img?.colorHex,
+    img?.color,
+    img?.colorName,
+    img?.colorName_en,
+    img?.colorName_ar,
+    img?.colorName_tr,
+  ]
+    .map(normalizeColorToken)
+    .filter(Boolean);
+  return imgTokens.some((tok) => targetTokens.has(tok));
+}
+
+/**
+ * Strictly resolves the blank mockup image URL for a single target face.
+ * NEVER borrows the front mockup for back/shoulder/side faces, and NEVER
+ * mismatches phone-case models or multi-color garment variants.
+ */
+export function resolveBlankImageUrlForFace(params: ResolveBlankImageForFaceParams): string {
+  const {
+    rawImages,
+    targetFace,
+    selectedColor,
+    variantData,
+    allowSingleColorFallback = false,
+    isPhoneCase = false,
+    phoneBlankUrl,
+  } = params;
+
+  const rawFace = String(targetFace || '').trim();
+  const sepIdx = rawFace.indexOf(':::');
+  const face = (sepIdx >= 0 ? rawFace.slice(sepIdx + 3) : rawFace).trim().toLowerCase();
+  if (!face || face === 'mug_full_wrap') return '';
+
+  if (isPhoneCase) {
+    return isSafeHttpUrl(phoneBlankUrl) ? phoneBlankUrl.trim() : '';
+  }
+
+  const faceBlanks = (Array.isArray(rawImages) ? rawImages : []).filter(
+    (img) =>
+      img &&
+      typeof img === 'object' &&
+      img.type === 'blank' &&
+      isFaceMatching(img.face, face) &&
+      isSafeHttpUrl(img.url)
+  );
+
+  if (faceBlanks.length > 0) {
+    // 1. Exact color match for this exact face
+    const colorMatched = faceBlanks.find((img) => doesImageMatchColor(img, selectedColor, variantData));
+    if (colorMatched) return colorMatched.url.trim();
+
+    // 2. Uncolored blank image for this exact face
+    const uncolored = faceBlanks.find(
+      (img) => !normalizeColorToken(img.colorHex) && !normalizeColorToken(img.color)
+    );
+    if (uncolored) return uncolored.url.trim();
+
+    // 3. Single-color product fallback (e.g., Mug whose sole variant is white while blanks share one tag)
+    if (allowSingleColorFallback) {
+      const distinctColors = new Set(
+        faceBlanks
+          .map((img) => normalizeColorToken(img.colorHex || img.color))
+          .filter(Boolean)
+      );
+      if (distinctColors.size <= 1) {
+        return faceBlanks[0].url.trim();
+      }
+    }
+  }
+
+  // 4. Variant-level exact face fallback (strictly face-specific: never front for back)
+  if (variantData && typeof variantData === 'object') {
+    if (face === 'front') {
+      const candidate = variantData.blankImageUrl || variantData.blank_image_front || variantData.mockup_front;
+      if (isSafeHttpUrl(candidate)) return candidate.trim();
+    } else if (face === 'back') {
+      const candidate = variantData.blank_image_back || variantData.mockup_back;
+      if (isSafeHttpUrl(candidate)) return candidate.trim();
+    }
+  }
+
+  return '';
 }
 
 export interface ResolveProductPlacementsParams {
@@ -995,10 +1133,22 @@ export function resolveProductPlacements(params: ResolveProductPlacementsParams)
 
   if (normalizedType !== 'hat') {
     const allowed: string[] | undefined = Array.isArray(config?.allowedPlacements) ? config.allowedPlacements : undefined;
-    if (allowed && allowed.length > 0) {
-      return allCatalog.filter((p) => allowed.includes(p.id));
+    const baseList = allowed && allowed.length > 0
+      ? allCatalog.filter((p) => allowed.includes(p.id))
+      : allCatalog;
+    const hasConfiguredFaces = Boolean(config?.faces && typeof config.faces === 'object' && Object.keys(config.faces).length > 0);
+    if (!hasConfiguredFaces && (!availableFaces || availableFaces.length === 0)) {
+      return baseList;
     }
-    return allCatalog;
+    return baseList.filter((spec) => {
+      const faceCfg = resolveFaceConfigEntry(config, spec.targetFace);
+      if (faceCfg?.enabled === false) return false;
+      if (hasConfiguredFaces && !faceCfg) return false;
+      if (availableFaces && availableFaces.length > 0) {
+        return availableFaces.some((af) => isFaceMatching(af, spec.targetFace));
+      }
+      return true;
+    });
   }
 
   const allowed: string[] | undefined = Array.isArray(config?.allowedPlacements) ? config.allowedPlacements : undefined;

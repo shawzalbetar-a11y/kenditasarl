@@ -1,7 +1,7 @@
 "use client";
 
-import {CollectionShelf} from '@/components/discovery/Collections';
-import { useState, useEffect, useMemo } from 'react';
+import { CollectionShelf } from '@/components/discovery/Collections';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { Minus, Plus, Paintbrush, ShieldCheck, Check, X, ChevronLeft, ChevronRight, ShoppingCart, Smartphone, Lock, AlertCircle } from 'lucide-react';
@@ -16,6 +16,7 @@ import DesignStudioLink from '@/components/product/DesignStudioLink';
 import {
   resolvePhoneCaseVariantSelection,
   resolvePhoneCaseVariantGeometry,
+  getPhoneCaseVariantStock,
   getLocalizedPhoneCatalogName,
   getLocalizedPhoneCaseBodyType,
   getLocalizedPhoneCaseMaterial,
@@ -107,12 +108,69 @@ export default function ProductDetailsPage() {
   const [modelColorSwitchNotice, setModelColorSwitchNotice] = useState<string | null>(null);
   const [requestedVariantUnavailable, setRequestedVariantUnavailable] = useState<boolean>(false);
 
+  // Monotonic fetch sequence + ref snapshot of URL params so replaceState NEVER re-triggers fetchProduct()
+  const fetchSeqRef = useRef(0);
+  const loadedProductIdRef = useRef<string>('');
+  const initialQueryRef = useRef({
+    color: defaultColorParam,
+    size: defaultSizeParam,
+    qty: defaultQtyParam,
+    variantId: defaultVariantIdParam,
+    brandId: defaultBrandIdParam,
+    modelId: defaultModelIdParam,
+    type: defaultTypeParam,
+  });
+  initialQueryRef.current = {
+    color: defaultColorParam,
+    size: defaultSizeParam,
+    qty: defaultQtyParam,
+    variantId: defaultVariantIdParam,
+    brandId: defaultBrandIdParam,
+    modelId: defaultModelIdParam,
+    type: defaultTypeParam,
+  };
+
   useEffect(() => {
+    const controller = new AbortController();
+    const seq = ++fetchSeqRef.current;
+    const isStale = () => controller.signal.aborted || seq !== fetchSeqRef.current;
+
+    // Read URL params once per product load (preferring live window.location.search for direct links / back-forward)
+    const liveQs = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const initColor = liveQs?.get('color') ?? initialQueryRef.current.color;
+    const initSize = liveQs?.get('size') ?? initialQueryRef.current.size;
+    const initQty = liveQs?.get('quantity') ?? initialQueryRef.current.qty;
+    const initVariantId = liveQs?.get('variantId') ?? initialQueryRef.current.variantId;
+    const initBrandId = liveQs?.get('brandId') ?? initialQueryRef.current.brandId;
+    const initModelId = liveQs?.get('modelId') ?? initialQueryRef.current.modelId;
+    const initType = (liveQs?.get('type') as 'ready' | 'blank' | null) ?? initialQueryRef.current.type;
+
+    // Prevent cross-product state leakage when navigating between T-shirt / Mug / Hat / Phone Case
+    if (loadedProductIdRef.current !== id) {
+      loadedProductIdRef.current = id;
+      setLoading(true);
+      setProduct(null);
+      setVariants([]);
+      setRawVariants([]);
+      setPhoneBrands([]);
+      setPhoneModels([]);
+      setSelectedBrandId(initBrandId || '');
+      setSelectedModelId(initModelId || '');
+      setSelectedVariantId(initVariantId || '');
+      setSelectedColor(initColor || null);
+      setSelectedSize(initSize || null);
+      setViewType(initType || 'ready');
+      setActiveImage(0);
+      setModelColorSwitchNotice(null);
+      setRequestedVariantUnavailable(false);
+    }
+
     async function fetchProduct() {
       if (!db || !id) return;
       try {
         const docRef = doc(db, 'products', id);
         const docSnap = await getDoc(docRef);
+        if (isStale()) return;
         let data: any = docSnap.exists() ? docSnap.data() : null;
         let preloadedVariants: any[] | null = null;
         let draftAuthorized = false;
@@ -131,7 +189,9 @@ export default function ProductDetailsPage() {
           const previewRes = await fetch(`/api/products/draft-preview?${qs.toString()}`, {
             headers,
             cache: 'no-store',
+            signal: controller.signal,
           });
+          if (isStale()) return;
           if (!previewRes.ok) {
             if (data.is_active === false || data.isActive === false) {
               setProduct(null);
@@ -139,6 +199,7 @@ export default function ProductDetailsPage() {
             }
           } else {
             const pJson = await previewRes.json();
+            if (isStale()) return;
             data = pJson.product || data;
             preloadedVariants = Array.isArray(pJson.variants) ? pJson.variants : null;
             adminTestAuthorized = pJson.isAdminTestCheckout === true;
@@ -148,13 +209,17 @@ export default function ProductDetailsPage() {
           const geoQs = new URLSearchParams({ productId: id });
           const geoRes = await fetch(`/api/phone-cases/variant-geometry?${geoQs.toString()}`, {
             cache: 'no-store',
+            signal: controller.signal,
           });
+          if (isStale()) return;
           if (geoRes.ok) {
             const gJson = await geoRes.json();
+            if (isStale()) return;
             if (gJson.product) data = gJson.product;
             if (Array.isArray(gJson.variants)) preloadedVariants = gJson.variants;
           }
         }
+        if (isStale()) return;
         setIsDraftPreview(draftAuthorized);
         setIsAdminTestCheckout(adminTestAuthorized);
 
@@ -162,7 +227,7 @@ export default function ProductDetailsPage() {
           const rawVariantDocs = preloadedVariants
             ? preloadedVariants
             : (await getDocs(collection(docRef, 'variants'))).docs.map(v => ({ id: v.id, ...v.data() }));
-          setRawVariants(rawVariantDocs);
+          if (isStale()) return;
 
           let fetchedVariants: any[] = [];
           rawVariantDocs.forEach((vData: any) => {
@@ -193,49 +258,43 @@ export default function ProductDetailsPage() {
             }
           });
 
-          setVariants(fetchedVariants);
-
           const isPhoneProduct = resolveProductStudioProfile({
             ...data,
             category_id: data.category_id || data.category,
           }).family === 'phone_case';
 
+          let cBrands: PhoneBrandRecord[] = [];
+          let cModels: PhoneModelRecord[] = [];
+          let pSel: ReturnType<typeof resolvePhoneCaseVariantSelection> | null = null;
+
           if (isPhoneProduct) {
             try {
-              const catRes = await fetch('/api/phone-catalog', { cache: 'no-store' });
+              const catRes = await fetch('/api/phone-catalog', {
+                cache: 'no-store',
+                signal: controller.signal,
+              });
+              if (isStale()) return;
               if (catRes.ok) {
                 const catJson = await catRes.json();
-                const cBrands: PhoneBrandRecord[] = Array.isArray(catJson.brands) ? catJson.brands : [];
-                const cModels: PhoneModelRecord[] = Array.isArray(catJson.models) ? catJson.models : [];
-                setPhoneBrands(cBrands);
-                setPhoneModels(cModels);
-
-                const pSel = resolvePhoneCaseVariantSelection({
-                  brands: cBrands,
-                  models: cModels,
-                  variants: rawVariantDocs as PhoneCaseVariantRecord[],
-                  requestedVariantId: defaultVariantIdParam,
-                  requestedBrandId: defaultBrandIdParam,
-                  requestedModelId: defaultModelIdParam,
-                  requestedColor: defaultColorParam,
-                });
-                const requestedExplicitVarMissing = Boolean(
-                  defaultVariantIdParam && pSel.selectedVariant?.id !== defaultVariantIdParam,
-                );
-                const requestedExplicitModelMissing = Boolean(
-                  defaultModelIdParam && pSel.selectedModelId !== defaultModelIdParam,
-                );
-                setRequestedVariantUnavailable(requestedExplicitVarMissing || requestedExplicitModelMissing);
-                setSelectedBrandId(pSel.selectedBrandId);
-                setSelectedModelId(pSel.selectedModelId);
-                if (pSel.selectedVariant) {
-                  setSelectedVariantId(pSel.selectedVariant.id);
-                  if (pSel.selectedVariant.hex) setSelectedColor(pSel.selectedVariant.hex);
-                  setSelectedSize('Standard');
-                }
+                if (isStale()) return;
+                cBrands = Array.isArray(catJson.brands) ? catJson.brands : [];
+                cModels = Array.isArray(catJson.models) ? catJson.models : [];
               }
-            } catch {}
+            } catch (catErr: any) {
+              if (catErr?.name === 'AbortError' || isStale()) return;
+            }
+            pSel = resolvePhoneCaseVariantSelection({
+              brands: cBrands,
+              models: cModels,
+              variants: rawVariantDocs as PhoneCaseVariantRecord[],
+              requestedVariantId: initVariantId,
+              requestedBrandId: initBrandId,
+              requestedModelId: initModelId,
+              requestedColor: initColor,
+            });
           }
+
+          if (isStale()) return;
 
           const images = Array.isArray(data.images) ? data.images.map((img: any) => ({
             url: typeof img === 'string' ? img : img.url,
@@ -243,6 +302,31 @@ export default function ProductDetailsPage() {
               ? (isPhoneProduct && img.face === 'front' ? t('phoneCaseBackFace') : t(img.face))
               : (isPhoneProduct ? t('phoneCaseBackFace') : t('front'))
           })) : [];
+
+          // Commit product, variants, catalog, and resolved initial selection atomically in one React batch
+          setRawVariants(rawVariantDocs);
+          setVariants(fetchedVariants);
+          if (isPhoneProduct && pSel) {
+            setPhoneBrands(cBrands);
+            setPhoneModels(cModels);
+            const requestedExplicitVarMissing = Boolean(
+              initVariantId && pSel.selectedVariant?.id !== initVariantId,
+            );
+            const requestedExplicitModelMissing = Boolean(
+              initModelId && pSel.selectedModelId !== initModelId,
+            );
+            const requestedExplicitBrandMissing = Boolean(
+              initBrandId && pSel.selectedBrandId !== initBrandId,
+            );
+            setRequestedVariantUnavailable(
+              requestedExplicitVarMissing || requestedExplicitModelMissing || requestedExplicitBrandMissing,
+            );
+            setSelectedBrandId(pSel.selectedBrandId);
+            setSelectedModelId(pSel.selectedModelId);
+            setSelectedVariantId(pSel.selectedVariant?.id || '');
+            setSelectedColor(pSel.selectedVariant?.hex || null);
+            setSelectedSize('Standard');
+          }
 
           setProduct({
             id: docSnap.id,
@@ -258,6 +342,7 @@ export default function ProductDetailsPage() {
           }
           if (linkedIds.length > 0) {
             const rdDocs = await Promise.all(linkedIds.map((rid: string) => getDoc(doc(db, 'designs', rid))));
+            if (isStale()) return;
             const rdData = rdDocs
               .filter(d => d.exists() && d.data().is_template === true) // Strict check
               .map(d => ({ id: d.id, ...d.data() }));
@@ -277,9 +362,9 @@ export default function ProductDetailsPage() {
               } catch (e) { }
             }
 
-            const targetColorParam = defaultColorParam || savedPref?.color;
-            const targetSizeParam = defaultSizeParam || savedPref?.size;
-            const targetQtyParam = defaultQtyParam || savedPref?.quantity;
+            const targetColorParam = initColor || savedPref?.color;
+            const targetSizeParam = initSize || savedPref?.size;
+            const targetQtyParam = initQty || savedPref?.quantity;
 
             const matchedColorVariant = targetColorParam
               ? fetchedVariants.find(v => isColorEqual(v.color, targetColorParam))
@@ -313,23 +398,31 @@ export default function ProductDetailsPage() {
               limit(5)
             );
             const simSnap = await getDocs(q);
+            if (isStale()) return;
             const simProds = await Promise.all(simSnap.docs.filter(sDoc => sDoc.id !== docSnap.id).map(async sDoc => {
               const sData = sDoc.data();
               const frontImage = await getProductFrontImage(sDoc.id, undefined, undefined, sData);
               return { id: sDoc.id, ...sData, media: { front: frontImage } };
             }));
+            if (isStale()) return;
             // limit to 4 if we got 5
             setSimilarProducts(simProds.slice(0, 4));
           }
         }
-      } catch (error) {
+      } catch (error: any) {
+        if (error?.name === 'AbortError' || isStale()) return;
         console.error("Error fetching product:", error);
       } finally {
-        setLoading(false);
+        if (!isStale()) {
+          setLoading(false);
+        }
       }
     }
     fetchProduct();
-  }, [id, defaultColorParam, defaultSizeParam, defaultQtyParam, defaultVariantIdParam, defaultBrandIdParam, defaultModelIdParam, previewToken]);
+    return () => {
+      controller.abort();
+    };
+  }, [id, previewToken]);
 
   // Derived unique colors and sizes based on variants
   const isPhoneCaseProduct = useMemo(
@@ -337,18 +430,44 @@ export default function ProductDetailsPage() {
     [product]
   );
 
+  // Single source of truth for Phone Case selection — never snaps back to stale URL params once loaded
   const phoneCaseSelection = useMemo(() => {
-    if (!isPhoneCaseProduct) return null;
+    if (!isPhoneCaseProduct || rawVariants.length === 0) return null;
     return resolvePhoneCaseVariantSelection({
       brands: phoneBrands,
       models: phoneModels,
       variants: rawVariants as PhoneCaseVariantRecord[],
-      requestedVariantId: selectedVariantId || defaultVariantIdParam,
-      requestedBrandId: selectedBrandId || defaultBrandIdParam,
-      requestedModelId: selectedModelId || defaultModelIdParam,
+      requestedVariantId: selectedVariantId || undefined,
+      requestedBrandId: selectedBrandId || undefined,
+      requestedModelId: selectedModelId || undefined,
       requestedColor: selectedColor,
     });
-  }, [isPhoneCaseProduct, phoneBrands, phoneModels, rawVariants, selectedVariantId, selectedBrandId, selectedModelId, selectedColor, defaultVariantIdParam, defaultBrandIdParam, defaultModelIdParam]);
+  }, [isPhoneCaseProduct, phoneBrands, phoneModels, rawVariants, selectedVariantId, selectedBrandId, selectedModelId, selectedColor]);
+
+  // Synchronize browser Back/Forward navigation on the same product without re-fetching Firestore
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isPhoneCaseProduct || rawVariants.length === 0) return;
+    const onPopState = () => {
+      const qs = new URLSearchParams(window.location.search);
+      const nextSel = resolvePhoneCaseVariantSelection({
+        brands: phoneBrands,
+        models: phoneModels,
+        variants: rawVariants as PhoneCaseVariantRecord[],
+        requestedVariantId: qs.get('variantId'),
+        requestedBrandId: qs.get('brandId'),
+        requestedModelId: qs.get('modelId'),
+        requestedColor: qs.get('color'),
+      });
+      setSelectedBrandId(nextSel.selectedBrandId);
+      setSelectedModelId(nextSel.selectedModelId);
+      setSelectedVariantId(nextSel.selectedVariant?.id || '');
+      if (nextSel.selectedVariant?.hex) setSelectedColor(nextSel.selectedVariant.hex);
+      const nextType = qs.get('type');
+      if (nextType === 'ready' || nextType === 'blank') setViewType(nextType);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [isPhoneCaseProduct, phoneBrands, phoneModels, rawVariants]);
 
   const phoneCaseGeometryResolution = useMemo(() => {
     if (!isPhoneCaseProduct || !product) return null;
@@ -430,9 +549,15 @@ export default function ProductDetailsPage() {
     return `${typeLabel} • ${faceLabel}`;
   };
 
-  // Get current variant to check stock
-  const currentVariant = scopedVariants.find(v => isColorEqual(v.color, selectedColor) && isSizeEqual(v.size, selectedSize)) || scopedVariants.find(v => isColorEqual(v.color, selectedColor));
-  const maxStock = currentVariant ? currentVariant.stock : 0;
+  // Get current variant to check stock (for phone cases, strictly derived from phoneCaseSelection.selectedVariant by immutable ID)
+  const currentVariant = isPhoneCaseProduct
+    ? (phoneCaseSelection?.selectedVariant
+        ? scopedVariants.find((v) => v.id === phoneCaseSelection.selectedVariant!.id) || null
+        : null)
+    : (scopedVariants.find(v => isColorEqual(v.color, selectedColor) && isSizeEqual(v.size, selectedSize)) || scopedVariants.find(v => isColorEqual(v.color, selectedColor)));
+  const maxStock = isPhoneCaseProduct
+    ? getPhoneCaseVariantStock(phoneCaseSelection?.selectedVariant)
+    : (currentVariant ? currentVariant.stock : 0);
 
   const isVariantInStock = (color: string, size: string) => {
     const v = scopedVariants.find(v => isColorEqual(v.color, color) && isSizeEqual(v.size, size));
@@ -452,16 +577,17 @@ export default function ProductDetailsPage() {
       return indexA - indexB;
     });
 
-  // Keep size valid if stock is empty for selected
+  // Keep size valid if stock is empty for selected (non-phone products only)
   useEffect(() => {
+    if (isPhoneCaseProduct) return;
     if (availableSizes.length > 0 && selectedSize && !availableSizes.some(s => isSizeEqual(s, selectedSize))) {
       setSelectedSize(availableSizes[0]);
     }
-  }, [availableSizes, selectedSize]);
+  }, [isPhoneCaseProduct, availableSizes, selectedSize]);
 
-  // Save preferences and update URL parameters when selection changes (preserving Brand/Model/Variant for phone cases across refresh!)
+  // Save preferences and update URL parameters ONLY after product has finished loading (never re-triggers fetchProduct)
   useEffect(() => {
-    if (typeof window === 'undefined' || !id) return;
+    if (typeof window === 'undefined' || !id || loading || !product || product.id !== id) return;
     try {
       if (!isPhoneCaseProduct && (selectedColor || selectedSize || quantity)) {
         localStorage.setItem(`product_pref_${id}`, JSON.stringify({
@@ -512,7 +638,7 @@ export default function ProductDetailsPage() {
     } catch (e) {
       // Safe fallback if window is not available
     }
-  }, [id, isPhoneCaseProduct, phoneCaseSelection?.selectedBrandId, phoneCaseSelection?.selectedModelId, phoneCaseSelection?.selectedVariant?.id, selectedColor, selectedSize, quantity, viewType]);
+  }, [id, loading, product, isPhoneCaseProduct, phoneCaseSelection?.selectedBrandId, phoneCaseSelection?.selectedModelId, phoneCaseSelection?.selectedVariant?.id, selectedColor, selectedSize, quantity, viewType]);
 
   // Reset quantity if it exceeds new maxStock when color/size changes
   useEffect(() => {
@@ -855,7 +981,13 @@ export default function ProductDetailsPage() {
           </div>
         )}
 
-        <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+        <div
+          className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10"
+          data-testid="product-selection-header"
+          data-phone-brand-id={isPhoneCaseProduct ? (phoneCaseSelection?.selectedBrandId || '') : undefined}
+          data-phone-model-id={isPhoneCaseProduct ? (phoneCaseSelection?.selectedModelId || '') : undefined}
+          data-phone-variant-id={isPhoneCaseProduct ? (phoneCaseSelection?.selectedVariant?.id || '') : undefined}
+        >
           <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-[var(--color-text)] leading-tight">
               {isPhoneCaseProduct && activePhoneModelName
@@ -929,18 +1061,23 @@ export default function ProductDetailsPage() {
               onTouchMove={onTouchMove}
               onTouchEnd={onTouchEnd}
             >
-              {displayImages[activeImage] && (
-                <>
-                  <img
-                    src={displayImages[activeImage].url}
-                    alt={title}
-                    className="w-full h-full object-cover transition-opacity duration-300"
-                  />
-                  <div className="absolute top-4 start-4 bg-white/90 backdrop-blur text-[var(--color-secondary)] px-3 py-1 rounded-full text-sm font-bold shadow-sm z-10">
-                    {displayImages[activeImage].name}
-                  </div>
-                </>
-              )}
+              {(() => {
+                const activeDisplayImg = displayImages[activeImage] || displayImages[0];
+                if (!activeDisplayImg) return null;
+                return (
+                  <>
+                    <img
+                      data-testid="product-main-image"
+                      src={activeDisplayImg.url}
+                      alt={activePhoneModelName ? `${title} — ${activePhoneModelName}` : title}
+                      className="w-full h-full object-cover transition-opacity duration-300"
+                    />
+                    <div className="absolute top-4 start-4 bg-white/90 backdrop-blur text-[var(--color-secondary)] px-3 py-1 rounded-full text-sm font-bold shadow-sm z-10">
+                      {activeDisplayImg.name}
+                    </div>
+                  </>
+                );
+              })()}
 
               {/* Navigation Arrows for multi-image gallery */}
               {displayImages.length > 1 && (
@@ -1058,6 +1195,7 @@ export default function ProductDetailsPage() {
                           <button
                             key={brand.id}
                             type="button"
+                            data-testid={`phone-brand-${brand.id}`}
                             onClick={() => {
                               const prevColor = selectedColor;
                               const nextSel = resolvePhoneCaseVariantSelection({
@@ -1105,6 +1243,7 @@ export default function ProductDetailsPage() {
                           <button
                             key={model.id}
                             type="button"
+                            data-testid={`phone-model-${model.id}`}
                             onClick={() => {
                               const prevColor = selectedColor;
                               const nextSel = resolvePhoneCaseVariantSelection({
@@ -1116,6 +1255,7 @@ export default function ProductDetailsPage() {
                                 requestedColor: prevColor,
                               });
                               setRequestedVariantUnavailable(false);
+                              setSelectedBrandId(nextSel.selectedBrandId);
                               setSelectedModelId(nextSel.selectedModelId);
                               setSelectedVariantId(nextSel.selectedVariant?.id || '');
                               if (nextSel.selectedVariant?.hex) {
@@ -1160,42 +1300,88 @@ export default function ProductDetailsPage() {
               <div className="mb-8">
                 <div className="flex items-center justify-between mb-3">
                   <span className="font-semibold">{isPhoneCaseProduct ? `${t('phoneCaseColorLabel')}:` : `${t?.('color') || 'اللون'}:`}</span>
-                  <span className="text-sm font-bold text-zinc-700">
-                    {scopedVariants.find(v => v.color === selectedColor)?.[`name_${locale}`] || scopedVariants.find(v => v.color === selectedColor)?.name_en || ''}
+                  <span className="text-sm font-bold text-zinc-700" data-testid="selected-color-label">
+                    {isPhoneCaseProduct && phoneCaseSelection?.selectedVariant
+                      ? ((phoneCaseSelection.selectedVariant as any)[`colorName_${locale}`] ||
+                          phoneCaseSelection.selectedVariant.colorName_en ||
+                          phoneCaseSelection.selectedVariant.hex ||
+                          '')
+                      : (scopedVariants.find(v => v.color === selectedColor)?.[`name_${locale}`] ||
+                          scopedVariants.find(v => v.color === selectedColor)?.name_en ||
+                          '')}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  {uniqueColors.map((color: string) => {
-                    const hasStockInAnySize = uniqueSizes.some(size => isVariantInStock(color, size));
-                    return (
-                      <button
-                        key={color}
-                        disabled={!hasStockInAnySize}
-                        onClick={() => {
-                          setModelColorSwitchNotice(null);
-                          setSelectedColor(color);
-                          if (isPhoneCaseProduct && phoneCaseSelection) {
-                            const mv = phoneCaseSelection.modelVariants.find((v) => isColorEqual(v.hex, color));
-                            if (mv) setSelectedVariantId(mv.id);
-                          }
-                        }}
-                        className={cn(
-                          "w-10 h-10 rounded-full flex items-center justify-center transition-transform shadow-sm border border-black/10",
-                          selectedColor === color ? "ring-2 ring-offset-2 ring-[var(--color-primary)] scale-110" : "hover:scale-110",
-                          !hasStockInAnySize && "opacity-30 cursor-not-allowed scale-100"
-                        )}
-                        style={{ backgroundColor: COLOR_MAP[color] || color }}
-                        title={variants.find(v => v.color === color)?.[`name_${locale}`] || color}
-                      >
-                        {selectedColor === color && (
-                          <Check size={16} className={COLOR_MAP[color] === '#FFFFFF' ? 'text-black' : 'text-white'} />
-                        )}
-                        {!hasStockInAnySize && (
-                          <X size={16} className="text-red-500 absolute drop-shadow-md" />
-                        )}
-                      </button>
-                    );
-                  })}
+                  {isPhoneCaseProduct && phoneCaseSelection ? (
+                    phoneCaseSelection.modelVariants.map((mv) => {
+                      const mvStock = getPhoneCaseVariantStock(mv);
+                      const isActiveVar = phoneCaseSelection.selectedVariant?.id === mv.id;
+                      const mvColor = mv.hex;
+                      const isLight = mvColor.toLowerCase() === '#ffffff' || mvColor.toLowerCase() === '#fff';
+                      const label =
+                        (locale === 'tr' ? mv.colorName_tr : locale === 'en' ? mv.colorName_en : mv.colorName_ar) ||
+                        mv.colorName_en ||
+                        mvColor;
+                      return (
+                        <button
+                          key={mv.id}
+                          type="button"
+                          data-testid={`phone-variant-${mv.id}`}
+                          onClick={() => {
+                            setRequestedVariantUnavailable(false);
+                            setModelColorSwitchNotice(null);
+                            setSelectedBrandId(mv.brandId);
+                            setSelectedModelId(mv.modelId);
+                            setSelectedVariantId(mv.id);
+                            setSelectedColor(mv.hex);
+                          }}
+                          className={cn(
+                            "w-10 h-10 rounded-full flex items-center justify-center transition-transform shadow-sm border border-black/10 relative cursor-pointer",
+                            isActiveVar ? "ring-2 ring-offset-2 ring-[var(--color-primary)] scale-110" : "hover:scale-110",
+                            mvStock <= 0 && "opacity-45"
+                          )}
+                          style={{ backgroundColor: COLOR_MAP[mvColor] || mvColor }}
+                          title={label}
+                          aria-label={label}
+                        >
+                          {isActiveVar && (
+                            <Check size={16} className={isLight ? 'text-black' : 'text-white'} />
+                          )}
+                          {mvStock <= 0 && (
+                            <X size={16} className="text-red-500 absolute drop-shadow-md" />
+                          )}
+                        </button>
+                      );
+                    })
+                  ) : (
+                    uniqueColors.map((color: string) => {
+                      const hasStockInAnySize = uniqueSizes.some(size => isVariantInStock(color, size));
+                      return (
+                        <button
+                          key={color}
+                          disabled={!hasStockInAnySize}
+                          onClick={() => {
+                            setModelColorSwitchNotice(null);
+                            setSelectedColor(color);
+                          }}
+                          className={cn(
+                            "w-10 h-10 rounded-full flex items-center justify-center transition-transform shadow-sm border border-black/10",
+                            selectedColor === color ? "ring-2 ring-offset-2 ring-[var(--color-primary)] scale-110" : "hover:scale-110",
+                            !hasStockInAnySize && "opacity-30 cursor-not-allowed scale-100"
+                          )}
+                          style={{ backgroundColor: COLOR_MAP[color] || color }}
+                          title={variants.find(v => v.color === color)?.[`name_${locale}`] || color}
+                        >
+                          {selectedColor === color && (
+                            <Check size={16} className={COLOR_MAP[color] === '#FFFFFF' ? 'text-black' : 'text-white'} />
+                          )}
+                          {!hasStockInAnySize && (
+                            <X size={16} className="text-red-500 absolute drop-shadow-md" />
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
                 </div>
                 {modelColorSwitchNotice && (
                   <p className="mt-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl w-fit">
